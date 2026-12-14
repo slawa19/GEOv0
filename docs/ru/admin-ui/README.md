@@ -82,9 +82,7 @@ Admin UI всегда обращается к backend по HTTP: режим mock
 
 ## Проверка текущей реализации
 
-Phase 4 operator path включает контекстную аналитику, детерминированные советы,
-синхронизацию latest-request и keyboard-доступную навигацию графа. Проверяйте его
-behavioral unit-тестами и Admin Playwright smoke, а не статусом старой spec.
+Текущие операторские экраны после `032 S5`: Dashboard, Participants, Trustlines, Debts, Graph (визуальный граф и drill-down без legacy-аналитики/советов), Integrity (удержания эквивалентов), AuditLog, Equivalents, FeatureFlags, Config. Проверяйте изменения behavioral unit-тестами и Admin Playwright smoke, а не статусом старых spec.
 
 ```powershell
 npm --prefix admin-ui run test

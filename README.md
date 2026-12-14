@@ -89,10 +89,7 @@ GEO starts from a different premise:
 
 GEO v0.1 is intentionally modest: we want to **succeed in one cooperative or municipality first**, then evolve.
 
-For a narrative introduction, see:
-
-- `docs/en/concept/article1-fixing-money-without-revolution.md`
-- `docs/en/concept/article2-fixing-money-without-revolution.md`
+For conceptual background, see [`docs/ru/00-overview.md`](docs/ru/00-overview.md) and [`docs/ru/01-concepts.md`](docs/ru/01-concepts.md) (historical English articles are archived in git tag `archive/docs-en-pl-frozen-2026`).
 
 ---
 
@@ -151,8 +148,8 @@ Payments in GEO:
 
 Formally:
 
-- Routing: BFS / k‑shortest paths over the trust graph (v0.1)
-- Execution: **two‑phase commit (2PC)** along the path(s) to guarantee atomicity
+- Routing: k‑shortest paths / multi-path over the trust graph (v0.1)
+- Execution: **atomic single-transaction execution** via `Book` (`app/core/ledger/book.py`, `app/core/payments/service.py`, `app/core/money_boundary.py`) under PostgreSQL locking (replaced the legacy 2PC model in programme 019)
 
 ### Clearing
 
@@ -182,17 +179,24 @@ Clearing cycles:
 ## Repository Layout
 
 ```text
-GEOv0-PROJECT/
+GEOv0/
 ├── README.md                 # This file (English GitHub README)
+├── AGENTS.md                 # Operational rules, gates and review discipline for AI agents
 ├── app/                      # Backend application code (FastAPI)
+├── api/                      # OpenAPI schema (api/openapi.yaml)
+├── migrations/               # Alembic migrations (PostgreSQL)
+├── admin-ui/                 # Admin UI (Vue 3 + Element Plus)
+├── simulator-ui/v2/          # Simulator UI v2 (Vue 3 + Canvas 2D)
+├── seeds/                    # Community definitions & seed recipes
+├── fixtures/                 # Simulator scenarios & schemas
+├── scripts/                  # Local runners, verification and DB utilities
+├── tests/                    # Backend pytest suite (PostgreSQL)
+├── tooling-tests/            # Tooling/policy pytest suite (no DB)
+├── specs/                    # Program specs, backlog and closure registry
 ├── docker/                   # Docker configuration
-├── tests/                    # Tests
-├── requirements.txt          # Python dependencies
 └── docs/
     ├── README.md             # Documentation authority and navigation
-    ├── en/                   # Dated translations / historical context
-    ├── ru/                   # Current accepted decisions and domain docs
-    └── pl/                   # Dated translations / historical context
+    └── ru/                   # Maintained documentation tree (RU)
 ```
 
 Start at [docs/README.md](docs/README.md). Do not assume filename parity across languages means semantic or date parity.
@@ -208,7 +212,7 @@ What exists now:
 - **MVP Backend**: Python/FastAPI implementation of the GEO v0.1 protocol.
   - Participants & Auth (Ed25519 challenge-response)
   - TrustLines CRUD
-  - Payments (Pathfinding & 2PC execution)
+  - Payments (Pathfinding & single-transaction atomic `Book` execution)
   - Clearing (Cycle detection & execution)
   - Balance & Limits checks
 - **Documentation**: Comprehensive conceptual and technical docs.
@@ -686,8 +690,8 @@ Test commands remain in [Testing (single entry point)](#testing-single-entry-poi
 High‑level areas where help is needed:
 
 - **Client implementation**
-  - Flutter client for end‑users
-  - Simple admin UI (web)
+  - End-user PWA client ([`docs/ru/pwa/`](docs/ru/pwa/README.md); deferred until backend/admin/demo stabilization)
+  - Admin UI (`admin-ui/`)
 - **Behavior simulator**
   - Load testing GEO hubs
   - Visualizing trust/debt graphs
@@ -698,15 +702,9 @@ High‑level areas where help is needed:
 
 ### Translations
 
-Current accepted project decisions are maintained in **RU**. EN and PL are useful translations and historical context, but repository-wide parity is not claimed.
+Current accepted project decisions are maintained in **RU** (`docs/ru/`). Historical frozen EN/PL translations were archived to git tag `archive/docs-en-pl-frozen-2026` (`specs/055-repo-cleanup-and-docs-refresh/spec.md`).
 
-If you want to help:
-
-- Fix wording / clarity in any language
-- Add missing translations
-- Record the source document and synchronization date when updating a translation
-
-Please follow [`docs/ru/06-contributing.md`](docs/ru/06-contributing.md) and existing file naming conventions.
+If you want to contribute to documentation, please follow [`docs/ru/06-contributing.md`](docs/ru/06-contributing.md) and [`docs/ru/documentation-rules.md`](docs/ru/documentation-rules.md).
 
 ---
 
@@ -741,7 +739,7 @@ Current maintainer of this repository:
 Feedback, questions, or proposals for pilots (in EN/RU/PL):
 
 - Please open a GitHub issue in this repo, or
-- Reach out via the contact channels mentioned in `docs/ru/00-overview.md` / `docs/en/00-overview.md`.
+- Reach out via the contact channels mentioned in [`docs/ru/00-overview.md`](docs/ru/00-overview.md).
 
 If you are a:
 
