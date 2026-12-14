@@ -378,7 +378,7 @@ Runtime gate (реализация):
   - `recipient_group_weights`
   - `amount_model.UAH` (min/max/p50)
 
-Рекомендуемые стартовые значения — как в документе `plans/simulator-realistic-scenario-v2-2026-01-30.md`.
+Рекомендуемые стартовые значения задаются актуальным описанием реалистичных сценариев (`docs/ru/simulator/realistic-scenarios.md` и `seeds/communities/*/recipe.json`; ранняя черновая заметка `plans/simulator-realistic-scenario-v2-2026-01-30.md` устарела).
 
 ### 10.5 Definition of Done (на уровне realistic-v2)
 При `intensity=50–70%`, длительность 2–3 минуты (real mode) и `SIMULATOR_REAL_AMOUNT_CAP>=500`:
