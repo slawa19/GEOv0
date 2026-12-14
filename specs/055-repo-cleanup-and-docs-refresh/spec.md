@@ -1,7 +1,7 @@
 # 055 — Ревизия репозитория, уборка мусора, оптимизация структуры и обновление документации и ссылок
 
 - **Date:** 2026-12-14, против `main` на `7615a710`.
-- **Status:** `AUTHORIZED 2026-12-14` (владелец согласился со всеми рекомендациями П1a–П5; реализация по срезам на ветке `chore/055-repo-cleanup`).
+- **Status:** `✅ ЗАКРЫТА 2026-12-14` (`T5500`–`T5590` закрыты по §19.5 на ветке `chore/055-repo-cleanup` после Gate 2 ревью и фикса `7d768997`; live PG backend-тир вынесен на PR CI `required-backend`).
 - **Status authority:** метка описательная; завершённость устанавливают критерии приёмки и записанные evidence с SHA, точной командой и exit code (`AGENTS.md` §1).
 - **Owner surface:** только перечисленные ниже поверхности по срезам после авторизации владельца и ответов на вопросы П1–П5:
   - **Срез 1a (локальная среда, не коммитится, НЕОБРАТИМО):**
@@ -214,7 +214,7 @@
 | `T5507` | Срез 5b: обновление входных документов (`README.md`, `.github/copilot-instructions.md`, `docs/README.md`, `docs/ru/documentation-rules.md`, `docs/ru/admin-ui/README.md`, `docs/ru/backend/pydantic-alias-serialization.md`, `simulator-ui/v2/README.md`) | `[x]` |
 | `T5508` | Срез 5c: обновление `docs/ru/03-architecture.md` (ADR помечаются `Superseded by ...`), `05-deployment.md`, `06-contributing.md` и `verify first` аудит баннеров `UNFINISHED.md` и `docs/ru/simulator/backend/**` | `[x]` |
 | `T5509` | Финальный link-scan (0 битых в активных, 0 `C:/Users` в evidence, двойная контрпроверка), post-cleanup `git grep`, сбор тестов до/после и `verify_local.ps1 -TaskSlug p055_full` | `[x]` |
-| `T5590` | Закрывающее ревью Gate 2 (две независимые модели, проверка маппинга §15 и сохранности правил `AGENTS.md`) на замороженном диапазоне | `[!]` |
+| `T5590` | Закрывающее ревью Gate 2 (две независимые модели, проверка маппинга §15 и сохранности правил `AGENTS.md`) на замороженном диапазоне | `[x]` |
 
 ---
 
@@ -254,3 +254,18 @@
   - Backend `--collect-only`: `4442 tests collected in 5.32s` (`exit 0`, ровно baseline `4442`). Локальный PostgreSQL на `127.0.0.1:5432` не запущен (`Test-NetConnection` = `False`), поэтому полный live PostgreSQL backend-прогон не выполнялся локально и вынесен на PR CI job `required-backend`.
   - Tooling (`verify_local.ps1 -TaskSlug p055_final -ToolingOnly -ToolingPartition all`): `688 passed in 664.71s (0:11:04)`, `exit 0` (ровно baseline `688`).
   - UI (`verify_local.ps1 -TaskSlug p055_final_ui -UiOnly` после `npm.cmd --prefix simulator-ui/v2 ci` для восстановления отсутствующего `eslint-plugin-vue` в `node_modules`): `exit 0` (Admin UI lint `0 errors, 5 warnings`, unit `67` files / `483` tests passed, build `6.43s`; Simulator UI v2 lint `0 errors`, unit `230` files / `2472` tests passed, build `2.32s`).
+- **2026-12-14 (`T5590` — Gate 2 консолидация и закрытие программы):** Проведены два независимых read-only ревью по замороженному диапазону `7615a710..151da90c`:
+  - **Codex Astra** (`gpt-6-astra`, `high`, `.local-run/codex-review/055-gate2/astra.md`, `exit 0`): `P0: 0, P1: 1, P2: 2`, `VERDICT-055-GATE2: WEAK`, `READY-TO-CLOSE: NO`.
+  - **Antigravity Gemini Pro** (субагент `Gate 2 Diff Reviewer`): `P0: 0, P1: 2, P2: 2`, `VERDICT-055-GATE2: WEAK`, `READY-TO-CLOSE: NO`.
+
+  **Консолидация и исправления (`7d768997`):**
+
+  | Замечание Gate 2 | Источник | Проверка и принятое решение |
+  |---|---|---|
+  | Удаление нормативных обязательств при сжатии `AGENTS.md` (§6 clean tree, §8 SSE lifecycle/tests, §10 untrack/delete proof, §15 приоритет над иерархией, закрытый 5-пунктовый список `только`, 4 правила безопасности служебных вызовов) | Astra `[P1]`, Gemini `[P1]` | **Подтверждено** по `7615a710:AGENTS.md` и `docs/codex-orchestrator-rule.md:270-271` — все правила полностью восстановлены в `AGENTS.md`, обновлена карта `.local-run/codex-review/055-spec-gate1/agents-preservation-map.md` |
+  | Несуществующий путь `tests/unit/test_payments_idempotency.py` в `.github/copilot-instructions.md:31` | Gemini `[P1]`, Astra `[P2]` | **Подтверждено** (`Test-Path` = `False`) — исправлен на `tests/integration/test_payments_idempotency.py` (`Test-Path` = `True`) |
+  | Устаревшая формулировка «Codex (§3) остаётся основным ревьюером ... при любом оркестраторе» в `docs/external-review-runbook.md:215` | Astra `[P2]` | **Подтверждено** — согласовано с симметричной матрицей §1 (`docs/external-review-runbook.md:18`) |
+  | Несуществующие экраны `Debts` и `FeatureFlags` в `docs/ru/admin-ui/README.md:85` | Gemini `[P2]` | **Подтверждено** по `admin-ui/src/router/index.ts` (8 активных экранов, `/feature-flags` → `/config`) — исправлено |
+  | Неверная ссылка `behaviorProfiles` → `seeds/communities/*/recipe.json` и устаревшие дефолты без оговорки в `docs/ru/simulator/backend/behavior-model-spec.md:381` | Gemini `[P2]` | **Подтверждено** по `app/config.py:298` (`SIMULATOR_REAL_AMOUNT_CAP = None`) и `docs/ru/simulator/realistic-scenarios.md` — заменено на `scripts/generate_simulator_seed_scenarios.py` / `fixtures/simulator/*-realistic-v2/scenario.json`, добавлено примечание актуализации |
+
+  **Повторная проверка после `7d768997`:** link+anchor scanner (`tracked_md=293`, `active_md=227`, `CONTROLS: neg=1 pos=0`) = `broken=0`; `git diff --check 7615a710..HEAD` = `exit 0`; `0` правок в исключённых поверхностях и коде/тестах/скриптах/UI после `fa3cc578`. Программа `055` закрыта.
