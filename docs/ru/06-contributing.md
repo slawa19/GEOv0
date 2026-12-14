@@ -114,7 +114,7 @@ Start-Process http://localhost:8000/docs
 ## 2. Структура проекта
 
 ```
-GEOv0-PROJECT/
+GEOv0/
 ├── app/
 │   ├── __init__.py
 │   ├── main.py              # Точка входа FastAPI
@@ -301,14 +301,14 @@ strict = true
 ```python
 # app/core/payments/service.py
 
-class PaymentEngine:
+class PaymentService:
     """
     Исполнение платежей.
     
     Отвечает за:
-    - Маршрутизацию
-    - 2PC координацию
-    - Применение изменений
+    - Маршрутизацию и проверку ёмкости
+    - Блокировки линий (money_boundary) и 1-TX запись через Book
+    - Идемпотентность по tx_id
     """
     
     def __init__(
@@ -392,15 +392,15 @@ class PaymentCreate(BaseModel):
 async def create_payment(
     request: PaymentCreate,
     current_user: Annotated[Participant, Depends(get_current_user)],
-    payment_engine: Annotated[PaymentEngine, Depends(get_payment_engine)],
+    payment_service: Annotated[PaymentService, Depends(get_payment_service)],
 ) -> PaymentResponse:
     """
     Создать новый платёж.
     
-    Находит маршруты через сеть доверия и исполняет платёж
-    с использованием двухфазного коммита.
+    Находит маршруты через сеть доверия и атомарно исполняет платёж
+    в одной транзакции PostgreSQL через Book.
     """
-    tx = await payment_engine.create_payment(
+    tx = await payment_service.create_payment(
         from_pid=current_user.pid,
         to_pid=request.to,
         equivalent=request.equivalent,
@@ -616,16 +616,17 @@ Closes #123"
 Для значимых решений создаём ADR в `docs/adr/`:
 
 ```markdown
-# ADR-001: Выбор 2PC для координации платежей
+<!-- Пример шаблона ADR (исторический шаблон; текущее ядро использует 1-TX через Book, см. specs/019) -->
+# ADR-001: Выбор модели координации платежей
 
 ## Статус
-Принято
+Принято (исторический пример шаблона)
 
 ## Контекст
 Нужен механизм координации платежей через несколько участников...
 
 ## Решение
-Используем двухфазный коммит (2PC) с координатором на hub'е...
+(Исторический пример: в раннем MVP проектировался 2PC с координатором на hub'е; с программы 019 заменён атомарным 1-TX исполнением через `Book`.)
 
 ## Последствия
 - Простая реализация

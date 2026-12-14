@@ -1,6 +1,6 @@
-# GEO Simulator UI — Demo Fast Mock v2 (WIP)
+# GEO Simulator UI (v2)
 
-This folder is the *current* home for the demo-fast-mock v2 implementation.
+This folder is the current home for the Simulator UI (v2) implementation.
 
 The previous prototype `simulator-ui/v1/` was removed 2026-10-16 (041 `T4106`); it is kept in git under the tag `legacy/simulator-ui-v1-removed`.
 

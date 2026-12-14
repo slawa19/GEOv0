@@ -82,9 +82,7 @@ Admin UI всегда обращается к backend по HTTP: режим mock
 
 ## Проверка текущей реализации
 
-Phase 4 operator path включает контекстную аналитику, детерминированные советы,
-синхронизацию latest-request и keyboard-доступную навигацию графа. Проверяйте его
-behavioral unit-тестами и Admin Playwright smoke, а не статусом старой spec.
+Текущие операторские экраны после `032 S5` (`admin-ui/src/router/index.ts`): `Dashboard`, `Integrity` (удержания эквивалентов), `Trustlines`, `Graph` (визуальный граф и drill-down без legacy-аналитики/советов), `Participants`, `Config`, `Audit Log`, `Equivalents` (маршрут `/feature-flags` перенаправляет на `/config` со времён `032 S4`, отдельной страницы `Debts` нет). Проверяйте изменения behavioral unit-тестами и Admin Playwright smoke, а не статусом старых spec.
 
 ```powershell
 npm --prefix admin-ui run test

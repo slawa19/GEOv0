@@ -1,20 +1,20 @@
 # AGENTS.md — GEOv0
 
-Front-door и обязательный контракт для ИИ-агентов и automation в этом репозитории. Здесь правила принятия решений, маршрутизация по активным поверхностям и лестница проверок. Продуктовые детали живут в коде, `api/openapi.yaml` и `docs/ru/`; этот файл не журнал проекта.
+Front-door и обязательный контракт для ИИ-агентов и automation в этом репозитории. Здесь правила принятия решений, маршрутизация по активным поверхностям и лестница проверок. Продуктовые детали живут в коде, `api/openapi.yaml` и `docs/ru/`; этот файл не журнал проекта. Подробные разборы прошлых инцидентов вынесены в [`docs/agent-incidents-and-rationale.md`](docs/agent-incidents-and-rationale.md).
 
-**Как читать.** Правила сформулированы как обязательства, а не пожелания. Большинство написано после конкретного инцидента — где инцидент известен, он назван с датой. Правило с историей переживает редактуру; голый императив выбрасывают при первой чистке.
+**Как читать.** Правила сформулированы как обязательства, а не пожелания. Большинство написано после конкретного инцидента — повод назван одной строкой со ссылкой. Правило с историей переживает редактуру; голый императив выбрасывают при первой чистке.
 
-**Как менять.** Правьте тем же PR, который меняет реальность. Если правило разошлось с кодом или tooling — исправьте правило, а не обходите его молча: документ, которому агенты перестали верить, хуже отсутствующего. Файл остаётся коротким: навигация и контракт.
+**Как менять.** Правьте тем же PR, который меняет реальность. Если правило разошлось с кодом или tooling — исправьте правило, а не обходите его молча: документ, которому агенты перестали верить, хуже отсутствующего.
 
 ## Маршрутизация
 
 | Вопрос | Ответ |
 |---|---|
-| «Что делать дальше» | [`specs/README.md`](specs/README.md) — реестр программ 001–007, порядок волн, **статус авторизации** |
-| Находка без программы | [`specs/BACKLOG.md`](specs/BACKLOG.md) |
-| Я главная сессия (Codex Astra) | [`docs/codex-orchestrator-rule.md`](docs/codex-orchestrator-rule.md) §7 — цель, инварианты, решения, приёмка, commit/push/слияние; исполнение через оркестратора нижнего уровня, короткие задачи — по §15 ниже |
-| Я оркестратор нижнего уровня | [`docs/codex-orchestrator-rule.md`](docs/codex-orchestrator-rule.md) — обязателен целиком; один поток через owner-slice агентов и read-only ревьюеров, итоговый отчёт главной сессии по §7; §0 — автономное доведение **явно начатой** фазы |
-| Кто и как делает внешнее ревью | [`docs/external-review-runbook.md`](docs/external-review-runbook.md) — матрица «оркестратор → ревьюер» и механика обоих направлений |
+| «Что делать дальше» | [`specs/README.md`](specs/README.md) — реестр программ `001`–`055`, порядок работ, **статус авторизации** |
+| Находка без программы | [`specs/BACKLOG.md`](specs/BACKLOG.md) (реестр §17 «не переоткрывать»; архив — [`specs/BACKLOG-ARCHIVE.md`](specs/BACKLOG-ARCHIVE.md)) |
+| Я главная сессия (`Claude Fable` или `Codex Astra`) | [`docs/codex-orchestrator-rule.md`](docs/codex-orchestrator-rule.md) §7 — цель, инварианты, решения, приёмка, commit/push/слияние; короткие задачи — по §15 |
+| Я оркестратор нижнего уровня | [`docs/codex-orchestrator-rule.md`](docs/codex-orchestrator-rule.md) — обязателен целиком; один поток через owner-slice агентов и read-only ревьюеров; §0 — автономное доведение **явно начатой** фазы |
+| Кто и как делает внешнее ревью | [`docs/external-review-runbook.md`](docs/external-review-runbook.md) — симметричная матрица «оркестратор → ревьюер» и механика |
 | REST wire contract | `api/openapi.yaml` — авторитет №1 |
 | Доменные решения и семантика | `docs/ru/09-decisions-and-defaults.md` + профильный документ в `docs/ru/` |
 | Структура и статусы документации | `docs/ru/documentation-rules.md` |
@@ -26,45 +26,30 @@ Front-door и обязательный контракт для ИИ-агенто
 
 ## 1. Доказательства и расхождения
 
-Код, git history, runtime-наблюдение, тесты и документация — **свидетельства**, а не безусловные источники истины по отдельности.
-
-- Git показывает, что и когда было доставлено, но не доказывает корректность поведения.
+Код, git history, runtime-наблюдение, тесты и документация — **свидетельства**, а не безусловные источники истины по отдельности:
+- Git показывает, что и когда доставлено, но не доказывает корректность поведения.
 - Код показывает реализованный механизм, но не доказывает наблюдаемый эффект и намерение владельца.
 - Runtime и тесты показывают поведение только на фактически пройденных путях и в конкретном окружении.
 - Документация и спеки показывают намерение и контекст, но могут отставать от реализации.
 - Поле `Status`, старый отчёт, fixture или screenshot не доказывают текущее состояние без сверки с `git log` и owner surface.
 
 **Запрещено автоматически подгонять код под документацию или документацию под код.** При расхождении сначала письменно разделите:
-
 1. **Current behavior** — что делает текущий код/runtime, с `path:line`, selector и фактическим результатом.
 2. **Intended behavior** — что обещают актуальные контракты и решения владельца, с датой и ссылкой.
 3. **Optimal target** — какое поведение лучше сохраняет доменные инварианты, пользовательскую ценность, безопасность данных и сопровождаемость.
 
 Только после этого выбирайте: исправить код, исправить документ, изменить оба согласованно или оставить расхождение как явно зарегистрированный долг. При конфликте намерений спрашивайте владельца.
 
-Перед планированием проверяйте рабочее дерево и историю:
-
-```powershell
-$ownerPath = "app/core/payments"
-$contractMarker = "tx.updated"
-git status --short
-git log --oneline --decorate -30
-git log --oneline -- $ownerPath
-git grep -n $contractMarker
-```
-
-Не храните в документах протухающие числа вроде текущего HEAD или количества проходящих тестов. Храните команду/selector либо указатель на владельца значения; исторические SHA и датированные результаты допустимы.
+Перед планированием проверяйте рабочее дерево и историю (`git status --short`, `git log --oneline --decorate -30`, `git log --oneline -- <ownerPath>`, `git grep -n <marker>`). Не храните в документах протухающие числа вроде текущего HEAD или числа проходящих тестов — храните команду/selector либо указатель на владельца значения.
 
 ### Дисциплина доказательства
 
-- **Доказательство должно быть свежее того кода, который оно описывает.** Прежде чем заявить живой дефект по сохранённому артефакту (`_audit/`, старый review, ndjson, screenshot), сравните дату артефакта с `git log -- <описываемый путь>`. Сохранённый отчёт доказывает только то, что было верно на момент съёмки.
-- **Никаких гипотез из памяти сессии.** Откройте свежий вывод, **дословно процитируйте провалившуюся проверку** с парой `actual`/`threshold` или точным сообщением, и только потом рассуждайте.
-- **Зелёная метрика — не доказательство.** Откройте фактический артефакт и посмотрите на него. Сводка «N passed» не показывает, что именно было собрано.
-- **Отсутствующее измерение обязано отличаться от нулевого.** «0 находок» и «проверка не запускалась» — разные состояния; иначе непроведённая проверка выглядит как идеальный результат.
-- **Аудируйте ту стадию, которая владеет дефектом**, а не ту, до которой удобно дотянуться. Исправление в стадии X не чинит дефект, рождённый в стадии Y. Дешёвая изолированная диагностика одной стадии лучше дорогого сквозного прогона.
-- **Дорогой сквозной прогон — это вера, а не шаг отладки.** Playwright, Postgres и full-stack запускаются как milestone, а не как цикл отладки.
-- **Критерии приёмки перепроверяются заново, когда меняется описываемый ими код.** Критерий, который больше нельзя удовлетворить, — дефект спеки, а не пробел реализации.
-- **Не связывайте в один срез независимые провалы с разными корневыми причинами.** Каждый класс — отдельный мини-план.
+- **Доказательство должно быть свежее того кода, который оно описывает.** Сравнивайте дату сохранённого артефакта (`_audit/`, старый review, ndjson, screenshot) с `git log -- <описываемый путь>`.
+- **Никаких гипотез из памяти сессии.** Откройте свежий вывод, **дословно процитируйте провалившуюся проверку** с парой `actual`/`threshold` или точным сообщением.
+- **Зелёная метрика — не доказательство.** Откройте фактический артефакт; сводка «N passed» не показывает, что именно было собрано.
+- **Отсутствующее измерение обязано отличаться от нулевого.** «0 находок» и «проверка не запускалась» — разные состояния.
+- **Аудируйте ту стадию, которая владеет дефектом.** Дешёвая изолированная диагностика одной стадии лучше дорогого сквозного прогона; Playwright, Postgres и full-stack запускаются как milestone, а не как цикл отладки.
+- **Критерии приёмки перепроверяются заново, когда меняется описываемый ими код.** Не связывайте в один срез независимые провалы с разными корневыми причинами.
 
 ---
 
@@ -74,8 +59,7 @@ git grep -n $contractMarker
 
 - Не охотьтесь за редкими edge cases, если нет реального сигнала, риска для денег/целостности/безопасности или дешёвого общего правила.
 - Не overengineer: новая абстракция должна убирать подтверждённое дублирование или защищать контракт, а не предсказывать гипотетическое будущее. Не вводите framework, outbox, service layer или generalized abstraction ради полноты.
-- Не тюнингуйте алгоритм под один fixture, screenshot, строку или тест.
-- Не смешивайте независимые причины в один refactoring slice.
+- Не тюнингуйте алгоритм под один fixture, screenshot, строку или тест; не смешивайте независимые причины в один refactoring slice.
 - Для локальной находки предпочитайте минимальную правку. Новый модуль/контракт или межмодульная миграция требуют спеки и последовательного плана до реализации.
 
 ---
@@ -83,21 +67,16 @@ git grep -n $contractMarker
 ## 3. Активные и защищённые поверхности
 
 Активные product surfaces:
-
-- backend: `app/`, `api/openapi.yaml`, `migrations/`, `tests/`;
-- Admin UI: `admin-ui/`;
-- Simulator UI: `simulator-ui/v2/`;
-- canonical data and generators: `seeds/` (описания сообществ и рецепты сида), `fixtures/simulator/`, релевантные `scripts/`;
-- актуальная документация: прежде всего `README.md`, `docs/ru/00-overview.md`, `docs/ru/09-decisions-and-defaults.md` и доменные документы под `docs/ru/`.
+- backend: `app/`, `api/openapi.yaml`, `migrations/`, `tests/`, `tooling-tests/`;
+- Admin UI: `admin-ui/`; Simulator UI v2: `simulator-ui/v2/`;
+- canonical data and generators: `seeds/`, `fixtures/simulator/`, релевантные `scripts/`;
+- актуальная документация: `README.md`, `docs/ru/00-overview.md`, `docs/ru/09-decisions-and-defaults.md` и доменные документы под `docs/ru/`.
 
 Защищённые/read-only по умолчанию:
-
-- `simulator-ui/v1/` — legacy prototype, удалён 2026-10-16 (041 `T4106`), тег `legacy/simulator-ui-v1-removed`;
-- любые `archive/`, архивные планы и исторические отчёты;
+- `simulator-ui/v1/` (удалён 2026-10-16, `legacy/simulator-ui-v1-removed`), любые `archive/`, архивные планы и исторические отчёты;
 - уже применённые Alembic migrations;
-- generated/public fixture copies и visual baselines, если задача не про их осознанную регенерацию;
-- `_audit/`, `_audit_xfer/` — дампы внешнего аудита: историческое evidence, не текущая спецификация (см. §12 о их статусе в рабочем дереве);
-- `plans/` — приватный untracked каталог рабочих заметок; читать можно, планировать по нему нельзя.
+- generated/public fixture copies и visual baselines (если задача не про их осознанную регенерацию);
+- `_audit/`, `_audit_xfer/` (историческое evidence в `.gitignore`); `plans/` (приватный untracked каталог — читать можно, планировать по нему нельзя).
 
 Не исправляйте архив содержательно и не используйте его как текущую спецификацию. Если архивная ссылка нужна, пометьте её исторической. Удаление legacy/archive требует отдельного cleanup-slice, reference scan и сохранения истории в git/tag.
 
@@ -105,768 +84,276 @@ git grep -n $contractMarker
 
 ## 4. Стек, точки входа и readiness
 
-- Backend: Python 3.11 (target в CI и tooling), FastAPI, Pydantic v2, SQLAlchemy async, Alembic; PostgreSQL — единственный движок и для локальной разработки, и для тестов (программа 017, `DATABASE_URL` только `postgresql+asyncpg`).
+- Backend: Python 3.11, FastAPI, Pydantic v2, SQLAlchemy async, Alembic; PostgreSQL — единственный движок и для разработки, и для тестов (программа `017`, `DATABASE_URL` только `postgresql+asyncpg`).
 - Admin UI: Vue 3, TypeScript, Vite, Pinia, Element Plus; Vitest и Playwright.
-- Simulator UI v2: Vue 3, TypeScript, Vite, Vitest/happy-dom и Playwright. Node 22.13 в CI.
-- Backend app: `app/main.py`. REST schema: `api/openapi.yaml`.
-- Локальный стек: `scripts/run_local.ps1`, `scripts/run_full_stack.ps1`, `scripts/run_simulator_ui.ps1`.
-- Test discovery, markers и `cache_dir` для прямого pytest: `pytest.ini` (не дублируйте настройки в новом месте).
-- npm-команды: `admin-ui/package.json`, `simulator-ui/v2/package.json`.
+- Simulator UI v2: Vue 3, TypeScript, Vite, Vitest/happy-dom и Playwright (Node 22.13 в CI).
+- Точки входа: `app/main.py`, `api/openapi.yaml`, `scripts/run_local.ps1`, `scripts/run_full_stack.ps1`, `scripts/run_simulator_ui.ps1`, `pytest.ini`, `admin-ui/package.json`, `simulator-ui/v2/package.json`.
 
 ### Deterministic readiness check
 
-Одна короткая локальная проба перед работой. Если она прошла — **прекращайте исследовать окружение и запускайте requested-команду**. Без закрытого списка блокеров агенты уходят в бесконечную разведку.
+Одна короткая локальная проба перед работой (`Test-Path .\.venv\Scripts\python.exe`, импорт `fastapi, sqlalchemy, pytest, alembic`, `node --version; npm --version`, `git status --short`). Если она прошла — **прекращайте исследовать окружение и запускайте requested-команду**.
 
-```powershell
-Test-Path .\.venv\Scripts\python.exe
-.\.venv\Scripts\python.exe -c "import fastapi, sqlalchemy, pytest, alembic; print('READY')"
-node --version; npm --version
-git status --short
-```
-
-**Блокером считается только:** отсутствие Python-интерпретатора (`.venv` и `python` в PATH); `ImportError` ядровых зависимостей; отсутствие `npm` для задачи, затрагивающей UI; недоступный Postgres для любой задачи, которая гоняет backend-тир (с 2026-09-23, стадия 2c программы 017, тир идёт только на Postgres, а маркера `postgres` больше нет). Всё остальное — не повод продолжать разведку.
-
-До любого вывода «окружение сломано» проверьте фактические executable paths и версии. На Windows используйте PowerShell; не вставляйте bash heredoc в PowerShell.
+**Блокером считается только:** отсутствие Python-интерпретатора; `ImportError` ядровых зависимостей; отсутствие `npm` для UI-задачи; недоступный Postgres для backend-тира. До любого вывода «окружение сломано» проверьте фактические executable paths и версии. На Windows используйте PowerShell; не вставляйте bash heredoc в PowerShell.
 
 ---
 
 ## 5. Canonical path и честный статус gates
 
-Canonical path — задокументированный repo entrypoint или точный selector, который требуется задачей. Прямой вызов внутреннего helper или голый `python -m pytest` — debug path и не заменяет canonical path. **Всегда маркируйте debug-only результат.** Принять debug-only прогон как достаточный — решение владельца, а не агента.
+Canonical path — задокументированный repo entrypoint или точный selector, требуемый задачей. Прямой вызов внутреннего helper или голый `python -m pytest` — debug path и не заменяет canonical path; **всегда маркируйте debug-only результат**. Canonical local entrypoint — `scripts/verify_local.ps1` (тот же, что в CI).
 
-Canonical local entrypoint — `scripts/verify_local.ps1`. Он же используется в CI, поэтому расхождение «локально прошло, на CI упало» рождается не в самой команде.
-
-### Параметры canonical runner
+### Параметры canonical runner (`scripts/verify_local.ps1`)
 
 | Параметр | Что делает |
 |---|---|
-| `-TaskSlug <slug>` | Изолирует basetemp, pytest cache и artifact root под `.local-run/test-runs/<slug>/` и даёт имя тестовой базы: при незаданном `TEST_DATABASE_URL` раннер выводит `postgresql+asyncpg://geo:geo@127.0.0.1:5432/geov0_test_<slug>` и **только для этого выведенного имени** ставит `GEO_TEST_ALLOW_DB_RESET=1`; переданный извне URL по-прежнему требует опт-ина от того, кто его передал (017, стадия 2c, 2026-09-23). Тир сам создаёт базу, если её нет. Обязателен при параллельной работе. **Двойное подчёркивание в слаге запрещено** (2026-09-22, внешнее ревью `T1701`): провизионирование Postgres строит имена шаблона и клона как `<база тира>__<суффикс>`, и пока `__` не был зарезервирован, задача со слагом `a` дропала базу задачи `a__b` — воспроизведено на живом сервере. Страж отказывает на шаге проверки БД, до старта pytest |
-| `-BackendOnly` | Только backend-тесты и проверка единственного Alembic head; UI-шаги пропускаются. **Head-check переехал сюда из UI-половины 2026-09-21** (017, `T1701`): он про backend, а разделение обязательного гейта на два job'а оставило бы его в UI-половине и потеряло |
-| `-UiOnly` | Только UI-шаги; backend-тесты не запускаются. Взаимно исключающ с `-BackendOnly` и с любым backend-параметром — сочетание отказывает, а не молчит. Python UI-шагам не нужен: с 2026-10-07 (032 S4, 022 `T2207`) демо-снимки Simulator UI v2 — статические версионируемые ассеты, генератор и `prebuild`-хук удалены. Job `required-ui` Python всё равно ставит — для тира инструментов |
-| `-ToolingOnly`, `-ToolingPartition portable\|powershell\|all` | Только тир инструментов `tooling-tests/` — тесты инструментов без базы (025, `T2502.2`, 2026-10-03). Сессия (`tooling-tests/conftest.py`) отказывает при сужении флагом, переопределением `-o` ключей сбора, чужими `--rootdir`/`-c` или путём уже раздела, deselect, пустом разделе, skip и отсутствии PowerShell; точного числа элементов с 2026-10-16 нет (041 `T4109`), состав тира не проверяется: сужение через закоммиченную конфигурацию сбора или хуки conftest — та же категория, что удаление теста, не ловится. Без переключателей раннер берёт все разделы; `-BackendOnly`/`-UiOnly` — ни одного |
-| `-BackendSelector <paths>` | Позиционные pytest-пути; проходят через `scripts/validate_pytest_selectors.py` |
-| `-IncludeExpensive` | Marker-выражение снимается целиком (slow включается). Дефолт — `not slow` |
-| `-StaticDiagnostics` | Локально выводит Ruff и Black как non-blocking диагностику; в CI оба блокируют отдельно (Black — с 2026-10-30, 054 `T5411`, область `app`) |
-| `-Python <path>` | Явный интерпретатор (так вызывает CI) |
+| `-TaskSlug <slug>` | Изолирует basetemp, cache и artifacts под `.local-run/test-runs/<slug>/` и выводит `postgresql+asyncpg://geo:geo@127.0.0.1:5432/geov0_test_<slug>` с `GEO_TEST_ALLOW_DB_RESET=1` (внешний URL требует явного opt-in). Обязателен при параллельной работе. **Двойное подчёркивание `__` в слаге запрещено** (*повод:* внешнее ревью `017 T1701`, 2026-09-22 — [подробности](docs/agent-incidents-and-rationale.md#двойное-подчёркивание-в--taskslug)) |
+| `-BackendOnly` | Только backend-тесты и проверка единственного Alembic head; UI пропускается (*повод:* `017 T1701`, 2026-09-21 — [подробности](docs/agent-incidents-and-rationale.md#единая-postgresql-сессия-ci-и-отказ-от-sqlite)) |
+| `-UiOnly` | Только UI-шаги; взаимно исключающ с `-BackendOnly` и backend-параметрами (отказывает, а не молчит) |
+| `-ToolingOnly`, `-ToolingPartition portable\|powershell\|all` | Только тир инструментов `tooling-tests/` без базы (`025 T2502.2`). Сессия (`tooling-tests/conftest.py`) отказывает при сужении флагом, `--collect-only`, переопределении `-o` ключей сбора, чужом `--rootdir`/`-c`, deselect, пустом разделе, skip и отсутствии PowerShell |
+| `-BackendSelector <paths>` | Позиционные pytest-пути (проходят через `scripts/validate_pytest_selectors.py`) |
+| `-IncludeExpensive` | Снимает marker-выражение (включает `slow`); дефолт — `not slow` |
+| `-StaticDiagnostics` | Локально выводит Ruff и Black (в CI оба блокируют отдельно) |
+| `-Python <path>` | Явный интерпретатор (как в CI) |
 
-**`b4_counterexample` снят 2026-09-12 — и снятие важнее самого маркера.** Программа 015, фаза B: 107 контрпримеров приёмки шага 4 были написаны **до** журнала долгов, красны намеренно, и исключались из **каждого** тира, чтобы постоянно красный прогон не перестал быть сигналом для соседних сессий в общем дереве (§7). Контракт был записан заглавными буквами в `pytest.ini`: **шаг 4 снимает маркер, а не правит ассерты**. Слайс C шага 4 собрал `app/core/ledger/journal.py`, встроил его в четырёх продовых писателей и вооружил глобально; контрпримеры позеленели **через журнал**, ассерты не тронуты, маркер удалён из `pytest.ini`, `scripts/verify_local.ps1` и семи модулей. Теперь тот же файл `tests/unit/test_p015_b4_counterexample_marker_is_not_a_hiding_place.py` держит маркер **снаружи**: он краснеет, если маркер снова зарегистрирован в `pytest.ini`. С 2026-10-16 (041 `T4104`) это его единственная проверка: под `--strict-markers` незарегистрированный маркер навесить нельзя — сбор падает, а прежние сканы модулей и раннера были второй линией за ней. Вернуть его — значит вынести из гейта настоящее падение, то есть ровно то ложное зелёное, о котором следующий абзац.
+- **Маркер `b4_counterexample` снят (2026-09-12) и заблокирован** в `tests/unit/test_p015_b4_counterexample_marker_is_not_a_hiding_place.py` (*повод:* `015` фаза B — [подробности](docs/agent-incidents-and-rationale.md#b4_counterexample-и-снятие-красных-маркеров)).
+- **Единый PostgreSQL-тир (с 2026-09-23):** маркер `postgres` и `-BackendMarker` удалены; `tests/conftest.py` отказывает на SQLite или пустом `TEST_DATABASE_URL` (`UsageError`, exit `4`). Без `-IncludeExpensive` селектор на одни `slow`-тесты даёт exit `5` (`no tests collected`) — всегда сверяйте число собранных тестов.
+- **Запрет флагов сужения на полном backend-тире (2026-10-16):** сессия не уже `tests` завершается exit `4` в конце сборки при `--deselect`, `--ignore`, `--ignore-glob`, `-k`, `--lf`, `--sw`/`--sw-skip`, выражении маркеров != `not slow`/пусто, `-o` ключей сбора или чужих `--rootdir`/`-c` (*повод:* `041 T4101` — [подробности](docs/agent-incidents-and-rationale.md#запрет-флагов-сужения-тира-вместо-точного-счёта)).
 
-**Маркер `postgres` и параметр `-BackendMarker` сняты 2026-09-23** (017, стадия 2c, `T1702`). Тир один и идёт на PostgreSQL: `tests/conftest.py` отказывает на SQLite-URL и на отсутствующем URL ещё до сбора тестов (UsageError, exit `4`) — и в раннере, и в прямом `python -m pytest`, где URL задаётся явно. Суффикс `_postgres.py` в именах модулей остался историческим.
-
-**Marker-семантика — источник ложного зелёного.** По умолчанию runner подставляет `-m "not slow"`; селектор, указывающий только на `slow`-тесты, без `-IncludeExpensive` даёт `no tests collected` и pytest exit `5`, и canonical wrapper на этом падает громко. Всегда сверяйте число собранных тестов с ожидаемым.
-
-**Запрет флагов сужения на полном backend-тире** (041 `T4101`, 2026-10-16, F-041-1; заменил точный счёт `EXPECTED_SELECTED_ITEMS` 035 C1, история — в git). Сессия, чьи позиционные пути не уже каталога `tests` (в том числе `-BackendSelector tests`), завершается exit `4` в конце сборки (и под `--collect-only`), если её опции несут `--deselect`, `--ignore`, `--ignore-glob`, `-k`, `--lf`, `--sw`/`--sw-skip` выражение маркеров, отличное от `not slow` и от пустого (`-IncludeExpensive`; `(not slow)` тоже отказ), переопределение `-o`/`--override-ini` ключей сбора (`testpaths`, `norecursedirs`, `python_files`, `python_classes`, `python_functions`; добавлено 2026-10-16 по внешнему ревью: `PYTEST_ADDOPTS=-o norecursedirs=unit` молча выбрасывал `tests/unit` из зелёного канонического прогона) или чужие `--rootdir`/`-c`. Опции читаются из сессии, поэтому `PYTEST_ADDOPTS` и `addopts` не обходят запрет; прочие ключи `-o` (`cache_dir` и т. п.) разрешены. Разрешены `--ff`/`--nf`, `-x`/`--maxfail`; путь-селектор уже `tests` не судится. Пять случаев A10 по-прежнему сверяются поимённо (§11). Ошибку сборки гард не судит (exit `2` pytest'а). **Числа, которое надо поддерживать, нет**: добавление и удаление теста ничего не правит. Чего гард не видит — **состав тира**: тест, удалённый или заменённый без флага, проходит; **сужение через закоммиченную конфигурацию сбора или хуки conftest** (ключи сбора в самом `pytest.ini`, `collect_ignore`, `pytest_ignore_collect`, правка `items`) — та же категория, что удаление теста, не ловится; это принято решением владельца 2026-10-16 (спека 041). Не видит и `--noconftest` и опций, завершающих pytest до сборки; известные на 2026-10-16 классы — в докстринге `tests/tier_count.py`, список не доказательство полноты.
-
-### Что реально проверяет CI
-
-`.github/workflows/quality.yml`. Не все jobs автоматические — заявление «CI зелёный» без указания job'а бессмысленно:
+### Что реально проверяет CI (`.github/workflows/quality.yml`)
 
 | Job | Триггеры | Блокирует |
 |---|---|---|
-| `required-backend` (одна сессия всего тира `verify_local.ps1 -BackendOnly` на сервисе `postgres:16`, ubuntu) | PR, push в main, dispatch, schedule | да |
-| `required-ui` (`verify_local.ps1 -UiOnly` и шаг `-ToolingOnly -ToolingPartition powershell`, windows) | те же | да |
-| `ui-smoke` (Chromium smoke обоих UI; админка — на настоящем бэкенде: `postgres:16`, сид `riverside-town-50`, uvicorn) | PR, push в main, dispatch, schedule | да |
-| `static-diagnostics` (Ruff, тир инструментов `-ToolingPartition portable`, Black) | те же | **да** — все три; Black блокирует с 2026-10-30 (054 `T5411`: один механический коммит `app/`, область `app`, миграции исключены в `pyproject.toml`) |
-| `simulator-super-smoke`, `admin-e2e`, `simulator-visual-e2e` | только schedule / workflow_dispatch | — |
-| `container-smoke` | только schedule / workflow_dispatch | — |
+| `required-backend` (`verify_local.ps1 -BackendOnly` на `postgres:16`, ubuntu) | PR, push в main, dispatch, schedule | да |
+| `required-ui` (`verify_local.ps1 -UiOnly` + `-ToolingOnly -ToolingPartition powershell`, windows) | те же | да |
+| `ui-smoke` (Chromium smoke обоих UI; админка на `postgres:16` + сид `riverside-town-50`) | те же | да |
+| `static-diagnostics` (Ruff `app migrations`, `-ToolingPartition portable`, Black `app`) | те же | да (Black с 2026-10-30, `054 T5411`) |
+| `simulator-super-smoke`, `admin-e2e`, `simulator-visual-e2e`, `container-smoke` | только schedule / `workflow_dispatch` | — |
 
-Следствия: на обычном PR **не** проверяются полные Admin E2E, Simulator visual E2E и container-паритет. **Postgres-конкурентность проверяется с 2026-09-21** (017, `T1701`): расписанный job `postgres` упразднён, обе его pytest-сессии — матрица конкурентности и маркерный тир — переехали в обязательный `required-backend`, и это был смысл среза. **С 2026-09-23** (стадия 2c) три сессии job'а — матрица, маркерный тир и дефолтный тир на SQLite — стали одной сессией всего тира на PostgreSQL; три теста матрицы собираются тиром сами и поимённо держатся `tooling-tests/portable/test_p017_required_gate_runs_on_postgres.py`. `simulator-super-smoke` с 2026-10-04 (028 E9, `43b6f16a`) идёт на ubuntu с сервисом `postgres:16` (`.github/workflows/quality.yml`, `services: postgres` у job'а), как `required-backend`; до этого job шёл на `windows-latest` без сервиса и падал pytest exit `4`. Playwright smoke обоих UI при этом проверяется — `ui-smoke` вызывает `test:e2e:smoke` и блокирует; с 2026-10-07 (032 S4) smoke админки идёт против засеянного бэкенда и утверждает участника сида, mock-режима у админки нет. Не сокращайте это до «E2E на PR нет»: smoke — тоже Playwright. Mypy в репозитории не настроен и не запускается. Пиннутый Ruff для `app migrations` обязан быть зелёным; Black остаётся известным repository-wide долгом, поэтому:
+На обычном PR **не** проверяются полные Admin E2E, Simulator visual E2E и container-паритет (но блокирующий Playwright smoke идёт в `ui-smoke`). Ruff (`app migrations`) и Black (`app`) оба очищены и являются блокирующими CI-гейтами. Не заявляйте «CI green» или «все gates green» — называйте конкретный job, SHA и exit code.
 
-- не заявляйте «CI green» или «все gates green» — называйте конкретный job, SHA и exit code;
-- перечисляйте точные команды, exit code и непройденные surfaces.
+### Команды проверок
 
-### Cheap gates — после каждого безопасного micro-batch
-
-```powershell
-.\scripts\verify_local.ps1 -TaskSlug agent_payments_review -BackendOnly -BackendSelector tests/integration/test_payments_idempotency.py
-.\scripts\verify_local.ps1 -TaskSlug agent_payments_review -BackendOnly -BackendSelector tests/contract/test_openapi_contract.py
-```
-
-Вторую команду запускайте при изменении API/schema/serialization.
-
-```powershell
-npm --prefix admin-ui run test
-npm --prefix admin-ui run build
-npm --prefix simulator-ui/v2 run typecheck
-npm --prefix simulator-ui/v2 run test:unit
-npm --prefix simulator-ui/v2 run build
-```
-
-При изменениях lint-policy или широком TS/Vue refactor добавьте `npm --prefix admin-ui run lint` / `npm --prefix simulator-ui/v2 run lint`. Запускайте только затронутые surfaces.
-
-### Full local gate — milestone перед merge крупного slice
-
-```powershell
-.\scripts\verify_local.ps1 -TaskSlug premerge_payment_slice
-```
-
-Покрывает backend-tier на PostgreSQL, единственность Alembic head, тир инструментов (оба раздела), а также lint/test/build обоих UI. **Исключает `slow`.** Команда не является утверждением, что baseline уже зелёный: каждый известный baseline failure фиксируйте дословно и отделяйте от регрессий текущего slice.
-
-### Postgres gate
-
-С 2026-09-23 это не отдельный гейт: каждый backend-тест идёт на PostgreSQL, и все команды выше уже его используют через выведенный URL. Явный URL нужен, только если база выбрана вами, — тогда и опт-ин ваш:
-
-```powershell
-$taskSlug = "agent_payments_review"
-$env:TEST_DATABASE_URL = "postgresql+asyncpg://geo:geo@127.0.0.1:5432/geov0_test_$taskSlug"
-$env:GEO_TEST_ALLOW_DB_RESET = "1"
-.\scripts\verify_local.ps1 -TaskSlug $taskSlug -BackendOnly `
-  -BackendSelector tests/integration/test_payment_audit_serialization_failure_postgres.py
-```
-
-**Хост — `127.0.0.1`, а не `localhost`** (исправлено 2026-09-13, `T1550`). Локальный PostgreSQL слушает только IPv4, а `localhost` сначала пробует `::1` и получает отказ примерно через 2 s — на **каждое** соединение: замерено 0.13–0.14 s против 2.16–2.19 s. Тесты открывают новое соединение на каждую сессию, поэтому гейт через `localhost` шёл около 30 минут вместо 3. Страж URL хост не проверяет, так что оба адреса ему равны; разница только во времени.
-
-Нет PostgreSQL на машине — `docs/ru/backend/postgres-local-portable.md`. Никогда не выставляйте `GEO_TEST_ALLOW_DB_RESET=1`, пока фактически не проверили, что URL указывает на отдельную тестовую DB. Не используйте developer/prod DB.
-
-### E2E и дорогие проверки
-
-```powershell
-.\scripts\verify_admin_e2e.ps1 -TaskSlug agent_admin_e2e -BackendPort <свободный> -UiPort <свободный>
-npm --prefix simulator-ui/v2 run test:e2e
-.\scripts\verify_local.ps1 -TaskSlug agent_simulator_super_smoke -BackendOnly `
-  -BackendSelector tests/integration/test_simulator_super_smoke.py -IncludeExpensive
-```
-
-Admin e2e без бэкенда не запускается: `admin-ui/playwright.config.ts` требует `ADMIN_E2E_BACKEND_ORIGIN` и `ADMIN_E2E_TOKEN`; `scripts/verify_admin_e2e.ps1` поднимает одноразовую базу `geov0_dev_<slug>-<id>`, сид и uvicorn и выставляет обе переменные (`-Smoke` — только блокирующий smoke). Мутационные тесты идут отдельным сериализованным проектом после read-only.
-
-Это milestone после unit/component gates, перед merge затрагивающего их контракта или по явному запросу. Обновление screenshots допустимо только после ручной проверки, что визуальное изменение намеренно.
+- **Cheap gates (после micro-batch):** `.\scripts\verify_local.ps1 -TaskSlug <slug> -BackendOnly -BackendSelector <test_path>` (плюс `tests/contract/test_openapi_contract.py` при изменении API/schema); `npm --prefix admin-ui run test` / `build` / `lint`; `npm --prefix simulator-ui/v2 run typecheck` / `test:unit` / `build` / `lint`.
+- **Full local gate (milestone):** `.\scripts\verify_local.ps1 -TaskSlug <slug>` (покрывает backend на PostgreSQL, Alembic head, `tooling-tests/`, lint/test/build обоих UI; исключает `slow`).
+- **Хост Postgres — всегда `127.0.0.1`, а не `localhost`** (*повод:* `015 T1550`, 2026-09-13 — IPv6 `::1` давал задержку ~2 с на соединение — [подробности](docs/agent-incidents-and-rationale.md#хост-127001-вместо-localhost-в-windows-postgres)). Никогда не выставляйте `GEO_TEST_ALLOW_DB_RESET=1` для developer/prod БД (`docs/ru/backend/postgres-local-portable.md`).
+- **E2E и дорогие проверки (milestone):** `.\scripts\verify_admin_e2e.ps1 -TaskSlug <slug> -BackendPort <p1> -UiPort <p2>`, `npm --prefix simulator-ui/v2 run test:e2e`, `.\scripts\verify_local.ps1 -TaskSlug <slug> -BackendOnly -BackendSelector tests/integration/test_simulator_super_smoke.py -IncludeExpensive`. Обновление screenshots — только после ручной проверки намеренности изменения.
 
 ---
 
 ## 6. Храповик для метрик долга
 
-Для любой метрики с монотонным направлением (число Ruff/Black-находок, покрытие, размер бандла, список известных падений):
-
-- Эталон — **константа в тесте или версионируемом конфиге**, а не число в markdown.
-- Тест падает **и при ухудшении, и при незаписанном улучшении** («стало лучше — обновите константу»). Улучшение всегда разрешено, но должно быть записано, иначе эталон тихо уползает выше реальности и заново впускает долг.
-- **Версия инструмента закреплена**, замер делается **на чистом дереве**, область проверки совпадает с CI (`app migrations` для Ruff, `app` для Black) — иначе число пляшет между локалью и CI.
-- Каждое движение эталона — **датированная строка с причиной**; расширение долга закрывается настоящими исправлениями или явными подавлениями.
-
-Именно двусторонность делает безопасной ссылку на константу вместо цитирования числа: разойтись с реальностью она не может.
-
-**Текущее состояние:** пиннутый Ruff для `app migrations` очищен и является блокирующим CI-гейтом. Black для `app` очищен одним механическим коммитом 2026-10-30 (054 `T5411`, коммит в `.git-blame-ignore-revs`) и с того же дня блокирует в CI; храповик закрыт на нуле. Применённые миграции в область Black не входят (`extend-exclude` в `pyproject.toml`, §3). Решение и evidence — T608 в [`specs/006-verification-integrity`](specs/006-verification-integrity/spec.md).
+Для любой метрики с монотонным направлением: эталон — константа в тесте/конфиге (не число в markdown); тест падает и при ухудшении, и при незаписанном улучшении; версия инструмента закреплена, замер делается на чистом дереве, область совпадает с CI; каждое движение — датированная строка с причиной. Пиннутый Ruff (`app migrations`) и Black (`app`) очищены на нуле и блокируют CI (`extend-exclude` в `pyproject.toml` исключает применённые миграции).
 
 ---
 
 ## 7. Изоляция агентов и runtime
 
 Параллельные агенты не имеют права делить изменяемую DB, basetemp, output directory или порт.
-
-```powershell
-$taskSlug = "agent_payments_review"
-.\scripts\verify_local.ps1 -TaskSlug $taskSlug -BackendOnly -BackendSelector tests/integration/test_payments_idempotency.py
-```
-
-`-TaskSlug` разводит по `.local-run/test-runs/<slug>/`: `pytest` (basetemp), `cache`, `artifacts` (экспортируется как `GEO_TEST_ARTIFACT_ROOT`) и default `TEST_DATABASE_URL` вида `postgresql+asyncpg://geo:geo@127.0.0.1:5432/geov0_test_<slug>` (см. §5).
-
-- Postgres DB name также уникален на agent/task.
-- Для backend/Admin/Simulator/Playwright резервируйте уникальные порты и явно передавайте поддерживаемые env/CLI параметры (`PW_E2E_PORT` для Playwright-smoke; CI использует 24731–24738 — не занимайте их вслепую). Диапазон ниже эфемерного диапазона ядра (ubuntu 32768–60999, Windows 49152–65535); почему перенесены — 041 `T4111`.
-- Если entrypoint жёстко фиксирует порт, такой прогон сериализуется; нельзя молча запускать два экземпляра.
-- Runtime artifacts пишутся только в уникальную ignored директорию задачи.
-- **Никаких каталогов вне папки проекта** (решение владельца 2026-09-21, повод — worktree `GEOv0-wt-017`, заведённый рядом с проектом, и каталог ревью в `%TEMP%`). Дополнительный worktree — только в игнорируемом `.local-run/worktrees/<slug>/`; `.claude/worktrees/` не игнорируется и ломает проверку чистого дерева у соседних сессий. Убирается worktree командой `git worktree remove`, а не удалением папки, и только после того, как его коммиты сохранены на `origin`.
-- Перед full-stack/browser проверкой проверьте, какой процесс уже слушает порт. После проверки остановите только свой процесс.
-
-Фиксированные shared `.pytest_geov0.db`, task-less basetemp, `test-results/` и default dev ports **не** являются безопасными для параллельной оркестрации.
+- Используйте `-TaskSlug <slug>` (разводит `.local-run/test-runs/<slug>/` и `geov0_test_<slug>`).
+- Резервируйте уникальные порты (CI использует `24731–24738` — не занимайте их вслепую; `PW_E2E_PORT` для smoke).
+- **Никаких каталогов вне папки проекта** (решение владельца 2026-09-21): дополнительный worktree — только в `.local-run/worktrees/<slug>/` (убирается через `git worktree remove` после сохранения коммитов на `origin`, не удалением папки).
+- Перед full-stack/browser проверкой проверьте, кто слушает порт; после проверки остановите только свой процесс.
 
 ---
 
 ## 8. Защищённые доменные контракты
 
-Эти поверхности меняются только намеренным согласованным набором: реализация + schema/config + behavioral tests + актуальная документация.
+Меняются только согласованным набором: реализация + schema/config + behavioral tests + актуальная документация.
 
-### REST, DB и serialization
-
-- `api/openapi.yaml` — канон REST schema. Markdown может объяснять контракт, но не создавать параллельную схему.
-- Применённые migrations не переписываются; создаётся новая migration с проверенным upgrade path. Alembic head обязан оставаться единственным (`scripts/check_alembic_heads.py`).
-- Денежные суммы и лимиты остаются decimal strings/`Decimal`; не вводите float в доменные вычисления.
-- Pydantic models с alias сериализуются через `model_dump(mode="json", by_alias=True)` там, где требуется wire payload.
-
-### Trustlines, payments и clearing
-
-- Направление trustline: `from -> to` означает **creditor -> debtor** и лимит риска кредитора, не обратное направление.
-- Payment сохраняет идемпотентность по `tx_id`, атомарность эффектов и допустимые переходы состояния; timeout/retry не должен удваивать эффект или оставлять частичный commit.
-- Routing не может расходовать больше доступной capacity и обязан уважать ограничения участников/маршрута.
-- Clearing не должен нарушать trust limits, долговые/балансовые инварианты, optimistic locking и транзакционную целостность; SQLite-прохождение не заменяет Postgres concurrency evidence.
-
-### Simulator SSE
-
-- Имена событий и wire shapes (`run_status`, `tx.updated`, `tx.failed`, `clearing.*`, `topology.*`, node/edge patches), replay/event IDs и порядок жизненного цикла — защищённый UI/backend контракт.
-- Edge refs на wire используют aliases `from`/`to`, не Python-имя `from_`.
-- Изменение SSE требует backend schema/serialization tests, OpenAPI/документации при релевантности, simulator smoke и затронутых UI normalization tests.
-
-Нельзя ослаблять инвариант или тест только ради зелёного прогона. Сначала установите, неверна реализация, ожидание или обе стороны.
+- **REST, DB и serialization:** `api/openapi.yaml` — канон REST; применённые migrations не переписываются, Alembic head один (`scripts/check_alembic_heads.py`); деньги — decimal strings/`Decimal` (без `float`); Pydantic models с alias сериализуются через `model_dump(mode="json", by_alias=True)`.
+- **Trustlines, payments и clearing:** направление `from -> to` = **creditor -> debtor** (лимит риска кредитора); платёж сохраняет идемпотентность по `tx_id`, атомарность эффектов и допустимые переходы; routing уважает ёмкость и ограничения; clearing держит trust limits, инварианты долга/баланса, optimistic locking и транзакционную целостность.
+- **Simulator SSE:** имена событий (`run_status`, `tx.updated`, `tx.failed`, `clearing.*`, `topology.*`, node/edge patches), replay/event IDs, порядок жизненного цикла и aliases `from`/`to` (не `from_`) защищены и требуют backend schema/serialization tests, OpenAPI/документации при релевантности, simulator smoke и затронутых UI normalization tests.
+- Нельзя ослаблять инвариант или тест ради зелёного прогона.
 
 ---
 
 ## 9. Правила изменения кода
 
-- **Универсальные правила вместо литералов под конкретный случай.** Дефект опирается на структурную роль или форму, а не на список слов, счётчик сигналов или строку из одного входа. **Дефект, для которого нет общего правила, документируется, а не патчится**: редкие хвосты качества — осознанный исход, а не бэклог.
-- **Нет сигнала в источнике — нет починки.** Не восстанавливайте смысл из формы (позиция, длина, регистр, ведущий номер). Честные варианты: починить стадию выше, чтобы сигнал появился, либо принять дефект. Никогда не угадывайте в сборщике.
-- **Anti-vacuum: любое правило, которое что-то отбрасывает или исключает — фильтр, `skip`, exclusion, marker-выражение, retry-предикат — обязано нести контрпроверку**, показывающую, что реальные случаи всё ещё считаются. Гарды, проходящие вхолостую, — типовой способ получить ложное зелёное (см. marker-ловушку в §5).
-- **Наличие содержимого ≠ наличие формы.** Не засчитывайте покрытие, если текст выжил, а его структурная роль потеряна.
-- **Никакой опоры на компенсацию ниже по потоку.** Запрещены рассуждения «это безопасно, потому что потом сработает fallback» и «валидатор можно ослабить, дальше разберётся мягкий приём». **Каждый этап обязан быть корректным сам по себе.**
-- **Нарушение целостности — это гейт, а не строка в логе.** Если рассогласование делает корректный результат невозможным, выберите явное действие: прервать с внятной ошибкой, откатиться к безопасному варианту, сохранить оригинал или явно пометить результат degraded. Молча продолжать нельзя.
-- **Каждый внешний и конкурентный вызов ненадёжен по умолчанию:** таймаут, ретраи, backoff, раздельная обработка transient и логических/политических отказов, логирование причины fallback. Схема `call -> except Exception -> fallback` без разбора классов отказа запрещена. Для БД transient serialization/deadlock обязан отличаться от логической ошибки: проглоченный `40001` отравляет транзакцию, а следующий отказ уже не попадает в retry-предикат (класс дефектов из программы 004).
-- **Не выдавайте эвристику за большее, чем она есть.** Нейминг и комментарии не должны завышать реальную надёжность.
-- **Если это можно протестировать без UI — оно не должно рождаться в слое UI.**
-- **Минимальные изменения в границах задачи.** Никаких попутных рефакторингов. **Существующие изменения пользователя в рабочем дереве обязаны быть сохранены.**
+- **Универсальные правила вместо литералов под конкретный случай.** Дефект, для которого нет общего правила, документируется, а не патчится.
+- **Нет сигнала в источнике — нет починки.** Не угадывайте смысл по косвенной форме ниже по потоку.
+- **Anti-vacuum:** любое правило, которое что-то отбрасывает или исключает (`filter`, `skip`, `exclusion`, marker, retry-предикат), обязано нести контрпроверку, показывающую, что реальные случаи всё ещё считаются.
+- **Наличие содержимого ≠ наличие формы.** Не опирайтесь на fallback/компенсацию ниже по потоку — каждый этап корректен сам по себе.
+- **Нарушение целостности — это гейт, а не строка в логе.** При рассогласовании — отказ/откат/явный статус `degraded`, молча продолжать нельзя.
+- **Каждый внешний и конкурентный вызов ненадёжен по умолчанию:** таймаут, ретраи, backoff, раздельная обработка transient и логических отказов; схема `except Exception -> fallback` без разбора классов отказа запрещена (проглоченный `40001` отравляет транзакцию).
+- Не выдавайте эвристику за большее, чем она есть; не рождайте в UI то, что можно проверить без UI; минимальные изменения в границах задачи с сохранением пользовательских правок.
 
 ---
 
 ## 10. Fixtures и generated copies
 
-- Admin UI фикстур не имеет: mock-режим, `admin-fixtures/` и public-копия удалены 2026-10-07 (032 S4); админка проверяется на засеянном бэкенде, редкие состояния — подменой ответа `page.route` в e2e. Демо-данные базы — рецепты `seeds/communities/<id>/` через `scripts/seed_db.py --source recipe`.
-- Simulator demo fixtures в `simulator-ui/v2/public/simulator-fixtures/` — статические версионируемые ассеты (снимки и плейлисты событий); генератор удалён 2026-10-07 (032 S4, 022 `T2207`). Правка — осознанный дифф с ревью; форму держит `tooling-tests/portable/test_p029_s4_demo_fixtures_of_every_equivalent_are_current.py`.
-- Регенерация обязана быть детерминированной: до/после проверить diff, metadata/counts и валидатор. Не включать случайные timestamps/order, если они не часть контракта.
-- Runtime DB, logs, PID, NDJSON, Playwright output и test dumps не являются fixtures и не коммитятся.
-
-Если generated copy предлагается untrack/delete, сначала докажите, что clean checkout может восстановить её без скрытого локального состояния и что offline/dev fallback не сломан.
+- Admin UI фикстур не имеет (mock-режим удалён 2026-10-07, `032 S4`); демо-данные БД — `seeds/communities/<id>/` через `scripts/seed_db.py --source recipe`.
+- Simulator demo fixtures (`simulator-ui/v2/public/simulator-fixtures/`) — статические версионируемые ассеты (`tooling-tests/portable/test_p029_s4_demo_fixtures_of_every_equivalent_are_current.py`).
+- Регенерация детерминирована; runtime DB/logs/PID/NDJSON/Playwright output не являются fixtures и не коммитятся.
+- Если generated copy предлагается untrack/delete, сначала докажите, что clean checkout может восстановить её без скрытого локального состояния и что offline/dev fallback не сломан.
 
 ---
 
 ## 11. Качество тестов
 
-- Проверяйте наблюдаемое поведение: пользовательский success/failure path, state transition, DB effect, API/event payload, DOM/a11y или visual contract.
-- Не добавляйте placeholder tests, `pass`, тесты без наблюдаемой проверки или no-op fixtures.
-- Не используйте реальный `sleep`, если можно управлять clock/event/barrier.
-- Backend test, зависящий от внешнего сервиса, времени или долгого сценария, обязан иметь marker `slow` и documented prerequisites. Зависимость от PostgreSQL сама по себе маркера не требует: с 2026-09-23 весь backend-тир идёт на PostgreSQL (§5), маркера `postgres` нет (формулировка исправлена 2026-10-08 — прежняя перечисляла Postgres среди причин для `slow`, и внешнее ревью 034 S1b читало её буквально). **Единственное исключение (2026-10-10, решение по закрытию 035):** ровно пять перечисленных случаев A10 с настоящим таймаутом пула могут идти без `slow`, потому что они проверяют фактический перевод таймаута и границы записи отказа, которых иначе нет в обязательном гейте; их список закреплён при сборе (`A10_REAL_POOL_TIMEOUT_CASES` в `tests/tier_count.py`, маркер `a10_real_pool_timeout`; сверка в `tests/conftest.py`, отказ с exit `4` при отсутствующем в запрошенной области, лишнем, помеченном `slow` или переклассифицированном члене; при исполнении пропуск (skip, skipif, xfail, runtime-skip) любого из пяти — ошибка с ненулевым выходом, а в сводке одна строка с суммой setup+call+teardown), настроенные намеренные ожидания в сумме 5.5 секунды, расширение требует отдельно записанного решения. Расписанного job'а, который запускал бы A10 с `-IncludeExpensive`, нет (единственное использование флага в CI — `test_simulator_super_smoke.py`): без исключения регресс этих мутаций не виден нигде, кроме ручного прогона. Playwright E2E запускается отдельными package scripts/jobs. Маркер — часть контракта запуска: тест без маркера попадёт в дефолтный tier, тест с `slow` не попадёт в него никогда.
-- Не называйте DB/API test unit-тестом. Различайте pure unit, component/service integration, DB integration, Postgres concurrency и E2E.
-- Тесты точного текста source/CSS/import wiring допустимы только как явно именованные policy/architecture guards. По возможности переносите policy в ESLint/static checker, а продуктовый контракт проверяйте через mount/emits/DOM/Playwright.
-- **Гард проверяет форму, а не истину.** Он не судит о правдивости прозы и корректности UX; его сообщение обязано называть границы проверки, что сделать вместо этого и команду, решающую, какой из вариантов верен. Гард, притворяющийся обратным, и есть ложное зелёное.
-- При удалении теста покажите, что он пуст, дублируется более сильным тестом либо проверяет удалённый контракт. «Старый» или «wiring-focused» без такого evidence недостаточно.
-
-**Качество тестов — тоже защищённый контракт.** Без явной просьбы не добавляйте тесты на заголовки/формулировки документов и тесты «тонкой проводки», подтверждающие лишь, что обёртка вызвала внутреннюю реализацию с теми же аргументами.
-
-**Документация исключена из проверок — решение владельца 2026-10-16.** Ни один тест ни одного тира не читает `README.md`, `AGENTS.md` или файлы `docs/**` как текст и не утверждает их содержимое: ни фраз, ни заголовков, ни команд в прозе. Повод — глобальная оценка 2026-10-16: `tests/unit/test_deployment_config.py` фиксировал текст README и **замороженных** переводов EN/PL (введено `eeb3f5fb` 2026-08-07, первый коммит волны 001), тир инструментов читал шесть документов; правка onboarding-текста роняла backend-тир. Ссылка на документ в сообщении об ошибке — не чтение документа и разрешена. Снятие существующих проверок — программа [041](specs/041-verification-diet/spec.md).
+- Проверяйте наблюдаемое поведение; не добавляйте placeholder tests, `pass` или реальный `sleep` там, где можно управлять clock/event/barrier.
+- Долгий или внешний backend-тест обязан иметь маркер `slow`. **Единственное исключение (2026-10-10):** 5 случаев `A10_REAL_POOL_TIMEOUT_CASES` в `tests/tier_count.py` (маркер `a10_real_pool_timeout`, ~5.5 с, запрет skip/xfail; *повод:* закрытие `035` — [подробности](docs/agent-incidents-and-rationale.md#исключение-a10-для-реальных-таймаутов-пула)). Расширение требует отдельно записанного решения.
+- Различайте pure unit, component/service integration, DB integration, Postgres concurrency и E2E. Тесты точного текста source/CSS/import допустимы только как явно именованные policy/architecture guards.
+- **Гард проверяет форму, а не истину** — сообщение обязано называть границы проверки. При удалении теста покажите, что он пуст, дублируется более сильным тестом или проверяет удалённый контракт. Без явной просьбы не добавляйте тесты «тонкой проводки».
+- **Документация исключена из проверок (решение владельца 2026-10-16):** ни один тест ни одного тира не читает `README.md`, `AGENTS.md` или `docs/**` как текст и не утверждает их содержимое (*повод:* глобальная оценка 2026-10-16 и `041` — [подробности](docs/agent-incidents-and-rationale.md#исключение-документации-из-текстовых-тестов)).
 
 ---
 
 ## 12. Наблюдаемость и артефакты
 
-- **Фича не завершена, если её результат нельзя найти, продиагностировать и проверить.**
-- Один центральный канал логирования, один формат записи, один источник уровня. Прямое использование системного логгера в продовом коде запрещено.
-- **Каждая пользовательская ошибка несёт идентификатор для корреляции** — чтобы сообщение из интерфейса можно было найти в логе.
-- Имена событий глобально уникальны и читаются как «что произошло», без синонимов для одного значения (для SSE это ещё и защищённый контракт, §8).
-- **Не логируйте** секреты, токены, полные payload и абсолютные локальные пути; не логируйте в каждой итерации тика симулятора — только счётчики и усечённый превью.
-- **У каждого семейства runtime-артефактов есть TTL и лимит числа**, объявленные константами в единственном модуле политики; чистка вызывается сразу после записи. Runtime-артефакты отделены от версионируемых фикстур, и чистка никогда не трогает фикстуры.
-  - **Исключение, 2026-10-10 — артефакты прогонов симулятора** под `simulator_state_dir()/runs` освобождены от обязательных TTL и лимита числа и от чистки сразу после записи: приняты изоляция тестов и явная уборка оператором, потому что наблюдавшийся рост был мал, а попытки автоматического хранения (034 S1b/S1c) внесли воспроизведённые опасности удаления; жёсткой границы диска не заявляется; пересмотр требует измеренного роста в эксплуатации или конкретной потребности развёртывания.
-  - **Исключение, 2026-10-10 — тестовые базы на общем сервере освобождены от автоматического удаления по TTL/числу и от уборки сразу после записи.** Место возвращает команда `scripts/cleanup_test_databases.py`: по умолчанию dry-run, удаление — только по просмотренному точному манифесту баз и в согласованное окно обслуживания. Причина: отсутствие соединений не доказывает, что параллельная задача отпустила свою базу или шаблон. Неизвестная принадлежность или возраст никогда не дают права на удаление. Процедура — `docs/ru/backend/postgres-local-portable.md`, раздел «Уборка тестовых баз».
-- **Весь runtime-вывод живёт под `.local-run/`.** У каждого семейства свой поддерево, объявленное кодом, а не привычкой: `.local-run/test-runs/<TaskSlug>/` — task-isolated test evidence (`scripts/verify_local.ps1`), `.local-run/playwright/<app>/` — Playwright results и report (`*/playwright.config.ts`), `.local-run/simulator/` — артефакты прогонов симулятора (`app/core/simulator/runtime_utils.py`). Параллельные агенты обязаны переопределять те из них, что не разведены по task slug (§7).
-- **Корень репозитория не свалка:** `*.db`, `*.log`, `*.pid`, `*.ndjson`, `test-results/` там появляться не должны, даже будучи ignored. **Ignore-правило не превращает мусор в допустимую архитектуру** — оно лишь прячет его от `git status`.
-- Артефакты, которые **не** ignored и **не** tracked, ломают проверку чистого дерева, на которую опираются гейты. `_audit/` и `_audit_xfer/` (дампы внешнего аудита, включая `.tar` с исходниками) находились в таком состоянии с 2026-08-11; **решение владельца 2026-08-12 — оставить локальными: оба каталога добавлены в `.gitignore`**. Они не коммитятся и остаются историческим evidence, а не текущей спецификацией.
-- **Отказ пост-доставочного шага не должен отменять уже доставленный результат.**
-- Когда вы поставляете инструмент, проверяющий правило, **задокументируйте, чего он не видит** — чтобы его молчание не принимали за доказательство.
+- **Фича не завершена, если её результат нельзя продиагностировать.** Один центральный логгер (прямое использование системного логгера в продовом коде запрещено); пользовательская ошибка несёт идентификатор корреляции; уникальные имена событий без синонимов.
+- **Не логируйте** секреты, токены, полные payload и абсолютные локальные пути; в тике симулятора — только счётчики и усечённый превью.
+- **TTL и лимит числа** задаются в модуле политики, чистка сразу после записи; фикстуры не трогаются. **Два исключения (2026-10-10):** артефакты прогонов симулятора (`simulator_state_dir()/runs`) и тестовые БД (уборка только через dry-run манифест `scripts/cleanup_test_databases.py`) освобождены от автоудаления (*повод:* защита параллельных сессий в `034` — [подробности](docs/agent-incidents-and-rationale.md#исключения-политики-автоочистки-для-прогонов-симулятора-и-тестовых-бд)).
+- **Весь runtime-вывод живёт под `.local-run/`:** `test-runs/<TaskSlug>/`, `playwright/<app>/`, `simulator/`, `codex-review/<id>/`. В корне репозитория `*.db`, `*.log`, `*.pid`, `*.ndjson`, `test-results/` запрещены; `_audit/` и `_audit_xfer/` локальны в `.gitignore`.
+- Отказ пост-доставочного шага не отменяет уже доставленный результат; у проверяющих инструментов документируется, чего они не видят.
 
 ---
 
 ## 13. Документация и спеки
 
-- **`specs/README.md` — точка входа «что делать дальше».** Реестр программ, порядок волн, границы owner surface и статус авторизации. Находки, не тянущие на программу, — в `specs/BACKLOG.md`.
-- `README.md` — onboarding/run entrypoint; подробные доменные решения живут в stable `docs/ru/`.
-- RU — единственное поддерживаемое дерево документации; EN/PL заморожены (см. Translation freeze в `docs/README.md`) и считаются переводами, а не нормативными контрактами.
-- `api/openapi.yaml` владеет REST schema; `docs/ru/09-decisions-and-defaults.md` и релевантный domain doc владеют принятыми решениями/семантикой.
-- `plans/`, review reports и датированные TODO не являются source of truth. Новый устойчивый контракт нельзя оставлять только там.
-- Не создавайте одинаковые active/archive копии и stubs на архив вместо обновления ссылок.
-- Ссылки в Markdown должны разрешаться от расположения файла; после переносов запускайте link scan.
-
-**Два уровня работы.**
-
-- **Только спека — нормальный случай.** Работа по конкретной находке, следствия ревью, измерения, отрицательные результаты, решения. Объём ограничен породившей находкой, проверка — прогоном тестов.
-- **Спека → план → задачи → реализация** — только когда работа вводит новый модуль или контракт, затрагивает несколько модулей, где важен порядок изменений, либо имеет альтернативы дизайна, о которых стоит спорить до кода.
-- Когда уровень неочевиден — **спросите владельца**. Угадывать «полный цикл» не является безопасным выбором по умолчанию: это тратит бюджет ревью на бумагу.
-
-**Не применяйте процесс спек к:** узким исправлениям с очевидным ожидаемым поведением, прямым просьбам прогнать тесты или диагностику, правкам форматирования, точечным обновлениям ожиданий в тестах.
-
-### Структура `specs/NNN-slug/spec.md`
-
-Канон выведен из 003 и 004 — самых полных спек репозитория. По нему ориентируются агенты и внешние ревьюеры, поэтому имена элементов обязательны для **новых и изменяемых** спек. Существующие спеки ему соответствуют не полностью; расхождения перечислены ниже как долг, чтобы аудит по этому разделу не выдавал их за новые находки.
-
-**Front matter — маркированный список сразу под заголовком, всегда:**
-
-- `**Date:**` — дата спеки.
-- `**Status:**` — например `SPECIFIED — implementation not authorized`.
-- `**Status authority:**` — обязательная оговорка, что метка описательная и завершённость устанавливают success criteria и записанные evidence, а не поле статуса. Это прямое применение §1: без неё `Status` начинает подменять доказательство.
-- `**Owner surface:**` — точные пути, которые программа имеет право менять, с явно исключёнными соседями.
-- Далее — контекстный пункт, объясняющий право программы на существование: `Origin`, `Depends on`, `Severity driver` или «почему это одна программа».
-
-**Тело:**
-
-| Заголовок | Что в нём | Когда |
-|---|---|---|
-| `## Problem` | Наблюдаемый вред и измеренная потребность, а не «хотелось бы лучше» | всегда |
-| `## Owner surface` | Развёрнутые границы, если front matter недостаточно | у программ по находкам |
-| `## Findings` | Пронумерованные находки с `path:line`, severity и датой проверки | у программ по находкам |
-| `## Current / Intended / Optimal` | Три состояния из §1, письменно разделённые | у программ по находкам |
-| `## Non-goals` | Что работа сознательно **не** делает и почему | всегда |
-| `## Verification plan` | См. ниже | всегда |
-| `## Tasks` | Таблица «ID / Задача / Статус» с легендой: `[x]` выполнено, `[ ]` в работе, `[!]` заблокировано или не авторизовано | всегда |
-| `## Changelog` | Датированные записи о фактически выполненном | как только работа началась |
-
-**Спека фичи** (образец — 007) не имеет находок, поэтому `Findings` и `Current / Intended / Optimal` заменяются на то, что реально решает: что уже есть и переиспользуется, чего нет вообще, и какие расхождения с продуктовой спекой обнаружились. Остальные элементы обязательны без изменений.
-
-Крупные многофазные программы (001, 002) расширяют набор файлами `plan.md` и `tasks.md` и могут нумеровать разделы — допустимое расширение, но не замена перечисленным элементам.
-
-**`## Verification plan` несёт anti-regression, а не только список тестов.** Отдельный заголовок `## Anti-regression` не требуется — 003–007 держат эту функцию внутри verification plan, и это работает. Требуются четыре элемента:
-
-1. **Репродьюсер, который обязан падать на текущем коде.** Тест, зелёный до исправления, ничего не доказывает.
-2. **Инварианты, обязанные выжить**, и контрпроверка для каждого правила, что-либо списывающего или исключающего (§9, anti-vacuum).
-3. **Существующие селекторы**, которые должны остаться зелёными, — перечислены поимённо.
-4. **Явное «запрещено»** для способов проверки, дающих ложное доказательство (пример из 003: синтетическая инъекция DBAPI-ошибок вместо реального расписания).
-
-**Программа, попадающая под триггеры внешнего ревью (§15), обязана нести отдельной задачей независимое ревью и публикацию evidence на точном HEAD** — образец T307 в 003, T408 в 004. Программе вне триггеров такая задача не нужна.
-
-**Известные расхождения канона и корпуса на 2026-08-11** (найдены внешним ревью, не переоткрывать как новое):
-
-- `007/spec.md` не несёт `Status authority` в front matter — единственная спека без него.
-- `Verification plan` в 005, 006 и 007 не перечисляет поимённо существующие селекторы и не содержит явного «запрещено» для способов проверки, дающих ложное доказательство. В 003 и 004 оба элемента есть.
-- ~~005 и 006 попадают под триггеры §15, но задачи независимого ревью не имеют~~ — закрыто 2026-08-11 добавлением T508 и T611. 007 под триггеры не попадает, для него это не долг.
-
-Открытые пункты закрываются при следующем изменении соответствующих спек, а не отдельной волной.
-
-**Никогда не пишите план или задачи задним числом.** План, созданный после кода, ничего не документирует и вводит следующего читателя в заблуждение о том, как принималось решение. Лекарство для завершённой работы — датированная запись в Changelog спеки. Документация обновляется в том же slice после выбора target behavior; не переписывайте исторический документ так, будто новое решение существовало всегда.
+- [`specs/README.md`](specs/README.md) — точка входа «что делать дальше»; [`specs/BACKLOG.md`](specs/BACKLOG.md) — узкие находки и реестр §17; `README.md` — onboarding; `docs/ru/` — единственное поддерживаемое дерево документации; `api/openapi.yaml` владеет REST; `docs/ru/09-decisions-and-defaults.md` и доменные доки — решениями/семантикой; `plans/` и review-отчёты — не source of truth.
+- Не создавайте одинаковые active/archive копии; ссылки в Markdown должны разрешаться от расположения файла; не пишите план/задачи задним числом; не переписывайте исторический документ так, будто новое решение существовало всегда.
+- **Два уровня работы:** только спека (нормальный случай) vs спека → план → задачи → реализация (новый модуль/контракт, межмодульный порядок, развилки дизайна; не применять к узким правкам, прогонам тестов и форматированию).
+- **Обязательный канон `specs/NNN-slug/spec.md`:** front matter (`Date`, `Status`, `Status authority`, `Owner surface`, контекстный пункт) + разделы `## Problem`, `## Findings`/`## Current / Intended / Optimal` (у находок), `## Non-goals`, `## Verification plan` (1. падающий репродьюсер, 2. инварианты + anti-vacuum, 3. селекторы, 4. явно «запрещено», 5. задача внешнего ревью при триггерах §15), `## Tasks` (`[x]` / `[ ]` / `[!]`), `## Changelog`.
 
 ---
 
 ## 14. Git и cleanup
 
-- Сохраняйте пользовательские изменения; до работы смотрите `git status --short` и diff затронутых файлов.
-- Не используйте destructive reset/checkout и не смешивайте несвязанные изменения.
-- Один cleanup-класс — один небольшой revertable commit: runtime artifacts, placeholders, generated copies, legacy surface, docs links не сваливаются вместе.
-- Не удаляйте файл только потому, что `git grep` не нашёл ссылку. Проверьте package scripts, dynamic imports, docs, generators, runtime entrypoints и историю через `git log -- $candidatePath`.
-- Для каждого кандидата явно назначьте: **safe delete**, **verify first** или **keep**, с причиной и командой проверки.
-- Перед массовым удалением сохраните baseline/tag или отдельную ветку; rollback — `git revert` конкретного batch, не переписывание истории.
-- После cleanup: `git diff --check`, targeted gates, reference scan и `git status --short`.
-
-Ветка, запущенная без PR, — худший случай: CI по ней не проходил, ревью не было, а `main` о работе не знает. Перед планированием сверяйтесь с `git branch -r --sort=-committerdate` и фактическим состоянием `main`.
+- Сохраняйте пользовательские изменения; не используйте destructive reset/checkout и не смешивайте несвязанные изменения; один cleanup-класс — один небольшой revertable commit.
+- Не удаляйте файл по одному `git grep` без проверки `package.json`, workflows, конфигов, динамических импортов и `git log -- <path>`; явно классифицируйте **safe delete** / **verify first** / **keep**.
+- Перед массовым удалением сохраните baseline/tag; откат — `git revert`, не переписывание истории. После cleanup: `git diff --check`, targeted gates, reference scan и `git status --short`. Перед планированием сверяйтесь с `git branch -r --sort=-committerdate` и `main`.
 
 ---
 
 ## 15. Оркестрация и независимое ревью
 
-**Иерархия из четырёх уровней — решение владельца 2026-10-27 (051).** Главная сессия Codex Astra
-держит цель, инварианты, dependency graph, decisions и evidence ledger, выбирает модель/effort,
-принимает итоговый отчёт и diff, выполняет commit/push/слияние. Один **оркестратор нижнего уровня**
-на поток формирует задания, принимает diff и проверки, назначает ревью и возвращает один итоговый
-отчёт главной сессии. **Агент-разработчик** владеет одной поверхностью (файлы/модуль, owner surface
-спеки), работает в отдельном worktree по §7 и сообщает находки вне scope без расширения diff.
-**Ревьюер** независимо проверяет перечисленные формы дефекта и работает только read-only.
-Делегируйте крупные непересекающиеся owner slices. Полный операционный протокол и формат передачи —
-`docs/codex-orchestrator-rule.md` §7. Предметные правила проекта имеют приоритет над иерархией;
-расхождение отмечается в отчёте, а не обходится.
+**Четырёхуровневая иерархия (`051`, 2026-10-27; актуализация симметрии `055`, 2026-12-14):**
+1. **Главная сессия (`Claude Fable` или `Codex Astra`)** — цель, инварианты, scope, выбор модели/effort, решения, приёмка итогового отчёта и diff, commit/push/слияние (`docs/codex-orchestrator-rule.md` §7).
+2. **Оркестратор нижнего уровня** — один поток: задания разработчикам, приёмка diff/проверок, назначение ревью, один итоговый отчёт главной сессии.
+3. **Агент-разработчик** — одна owner surface, изолированный worktree/slug/DB/порты (§7); §16 прямо в промпте; находки вне scope сообщает без расширения diff.
+4. **Ревьюер** — только read-only, ищет заданные формы дефекта.
 
-### Выбор модели и effort
-
-Проверено 2026-10-27: стабильная npm-сборка `codex-cli 0.160.1`, `codex --help` и
-`codex debug models --bundled` завершились с exit `0`. Таблица использует реальные ID из bundled
-каталога. Уровень — назначение задачи и effort, а не обещание цены или отдельная модель.
+Предметные правила проекта имеют приоритет над иерархией; расхождение отмечается в отчёте, а не обходится.
 
 | Уровень | Модель / reasoning effort | Задачи |
 |---|---|---|
-| Дешёвая | `gpt-6-luna`, `medium` (для простого — `low`) | поиск, инвентаризация, выжимки, простые инструменты |
+| Дешёвая | `gpt-6-luna`, `medium`/`low` | поиск, инвентаризация, выжимки, простые инструменты |
 | Стандартная | `gpt-6.1-sol`, `medium` | обычный код и тесты, документация, рутинные ops-задачи |
-| Сильная | `gpt-6.1-sol`, `high`; `xhigh` для нерешённых сложных вопросов защищённых контрактов | оркестратор нижнего уровня; денежный путь, защищённые контракты §8, `app/core/payments/`, `app/core/clearing/`, `app/core/recovery.py`, транзакционные границы, auth/config/health и механизм проверки; ревью кандидатов в класс 1, финальная приёмка |
-| Astra | `gpt-6-astra`, `high` — только главная сессия | общая оркестрация и развилки, не снимаемые чтением кода |
+| Сильная | `gpt-6.1-sol`, `high` (`xhigh` для сложных вопросов §8) | оркестратор нижнего уровня; денежный путь, контракты §8, `app/core/payments/`, `app/core/clearing/`, `app/core/money_boundary.py`, `app/core/ledger/`, транзакционные границы, auth/config/health, механизм проверки, ревью класса 1, финальная приёмка |
+| Главная сессия | `Claude Fable` или `gpt-6-astra` (`high`) | общая оркестрация и развилки, не снимаемые чтением кода |
 
-Bundled-каталог не подтверждает live-доступ аккаунта или per-run resolved model ID. Заданная модель
-записывается как requested; недоступность не разрешает молчаливую замену. Для внешнего ревью действует
-отдельная матрица ниже и runbook: эта таблица не заменяет Claude Code или правила Argon 040.
+*(Недоступность запрошенной модели не разрешает молчаливую замену; для внешнего ревью действует матрица ниже.)*
 
-**Контекст главной сессии — дефицитный ресурс, и тратится он на решения, а не на чтение.**
-Из этого следуют рабочие правила, а не пожелания:
-
-- **По умолчанию делегируйте через оркестратора нижнего уровня.** Длинные последовательности,
-  многофайловые правки и объёмные документы — работа потока. Главная сессия читает итоговый отчёт
-  и diff, проверяет несущие факты, а не исходники целиком.
-- **Главная сессия делает сама решения и то, что дешевле промпта:** разрешение противоречий,
-  приём или отклонение находки, формулировку спеки, правку в одном-двух известных местах,
-  проверку `path:line`, запуск гейта и чтение итоговой строки, commit/push/слияние.
-- **Не тяните всё на себя, если работа параллелится.** Несколько агентов на непересекающихся
-  поверхностях — норма, а не исключение; последовательное выполнение того, что могло идти
-  параллельно, — потеря и времени, и контекста.
-- **Не читайте транскрипты агентов.** Читается финальный ответ. Транскрипт переполняет контекст ровно
-  тем, ради экономии чего агент и запускался.
-
-**Но делегирование — не самоцель.** Мелкую локальную правку оркестратор делает сам: написать промпт,
-дождаться агента и проверить его результат дороже, чем поправить строку. Ориентир прост — **что
-дешевле по контексту**:
-
-| Делать самому | Делегировать |
-|---|---|
-| правка в одном-двух известных местах | поиск по всей кодовой базе, инвентаризация |
-| проверка конкретного якоря `path:line` | чтение большого файла или нескольких файлов целиком |
-| запуск гейта и чтение итоговой строки | разбор длинного вывода, сбор фактов из многих источников |
-| редактирование спеки, формулировка решения | независимая перепроверка утверждения «я всё нашёл» |
-
-Признак ошибки в обе стороны: если промпт агенту длиннее самой правки — делайте сами; если правка
-требует сначала прочитать десять файлов — делегируйте.
-
-**Напрямую одному агенту, минуя нижнего оркестратора, — только короткая задача:** read-only
-разведка/инвентаризация/выжимка; один инструмент или файл с готовым стендом; независимое ревью готового
-diff; механическая работа по фиксированному списку команд (упаковка, проверки, сбор логов/SHA);
-документы по уже установленным фактам. Модель и effort выбирает главная сессия по таблице выше.
-
-Для каждого агента зафиксируйте:
-
-- цель, owner surface, ожидаемое поведение и конкретный результат;
-- разрешённые и запрещённые файлы;
-- зависимости/контракты соседних slices;
-- unique task slug / DB / ports / output root;
-- cheap и milestone gates, включая блок «как запускать» — иначе агент переоткрывает это каждую задачу;
-- правила §16 (перечислить call-sites, пройти все пути, adversarial-проход) — **прямо в промпте каждого агента-разработчика**;
-- формат evidence: что изменено с `path:line`, точные команды и сценарии с exit codes,
-  фактические результаты, риски и unverified paths.
+**Дисциплина контекста и приёмки:**
+- Главная сессия делегирует длинное чтение/многофайловые правки потоку (прямое задание одному агенту в обход нижнего оркестратора допустимо **только** для 5 коротких категорий: read-only разведка/инвентаризация/выжимка; один инструмент или файл с готовым стендом; независимое ревью готового diff; механическая работа по фиксированному списку команд; документы по уже установленным фактам); сама принимает решения, проверяет `path:line`, запускает гейт и читает финальный ответ (не транскрипт).
+- Параллельные агенты не правят общие файлы и fixtures одновременно. В задании фиксируйте цель, разрешённые/запрещённые файлы, зависимости, уникальный `TaskSlug`/БД/порты, команды проверок и §16.
+- Проверяйте несущие факты сами; формулируйте скан списком конкретных форм дефекта (не «всё ли хорошо»); проверяйте способность стенда увидеть эффект, пути в обход защиты и обоснования выводов (*повод:* волны `009`–`010` — [подробности](docs/agent-incidents-and-rationale.md#исторические-уроки-полноты-поиска-стендов-и-обоснований-009012)). При расхождении двух ревьюеров стройте случай, а не выбирайте сторону. После крупной пачки обязателен внутренний **adversarial review** перед внешним.
 
 ### Безопасность служебных вызовов агентов
 
-- Не передавайте пустые строки, псевдо-CLI-флаги (`-m`, `--repo-root`, `--base` и подобные) или
-  текст команд в поля, предназначенные для пути, идентификатора сессии или имени файла. Необязательное
-  поле либо получает валидное значение точного типа, либо не используется вообще.
-- Новый вызов субагента получает только новый содержательный prompt; продолжение выполняется только
-  по фактически возвращённому непустому `task_id`. Запрещено подставлять выдуманный, пустой или
-  похожий на аргумент командной строки идентификатор.
-- Перед вызовом, способным разрешать локальный путь, проверьте, что значение является существующим
-  абсолютным путём внутри workspace или разрешённого временного каталога. CLI-аргументы передаются
-  только shell-команде как аргументы, никогда как пути редактора/файлового API.
-- Если служебный вызов открыл диалог «Создание нового файла» для пути, которого агент не намеревался
-  создавать, ответ всегда **«Нет»**. Такой вызов считается ошибочным: не повторяйте его с теми же
-  параметрами, зафиксируйте причину и продолжайте прямыми read-only инструментами либо корректным
-  вызовом без пустых служебных полей.
-
-Параллельные агенты не редактируют одни файлы и не регенерируют общие fixtures одновременно. Пересекающиеся интеграционные изменения выполняются отдельной последовательной волной. Пример действующего разграничения — 002 и 004 в `app/core/payments/engine.py` (см. specs/README.md).
-
-**Проверяйте несущие факты субагента сами до интеграции.** Перепроверяйте инвентаризацию, названную «полной», читайте код за утверждением «изменений в поведении нет», убеждайтесь, что процитированный `path:line` существует.
-
-**Утверждение «я всё нашёл» проверяется независимым заходом, а не доверием — включая собственное.**
-Практика 2026-08-21, программа 009: правка сузила инвариант БД (`UNIQUE` → частичный индекс), и
-оркестратор трижды объявлял поиск затронутых потребителей законченным. Первые два раза его опровергло
-внешнее ревью, третий — независимый скан агентом, нашедший задвоение долга на админском экране,
-которого не увидели ни оркестратор, ни три круга ревью.
-
-Работает не «посмотри, всё ли хорошо», а задание искать **перечисленные формы** дефекта: конкретные
-запросы, конкретные вызовы, конкретные предположения. Формулируйте задание скана списком того, что
-именно ломается, а не просьбой оценить качество.
-
-После крупной пачки назначайте независимый **adversarial review** другому агенту/модели: пропущенные call-sites, sibling bugs, нарушения инвариантов, shared state, тесты, проходящие вхолостую, расхождения docs/runtime. Adversarial reviewer сначала работает read-only и не исправляет собственные находки, пока они не подтверждены оркестратором.
-
-**Проверяйте, способен ли стенд увидеть тот исход, ради которого построен.** Практика 2026-08-22,
-программа 010: вердикт `REFUTED` по находке опирался на Postgres-стенд, который шёл под READ COMMITTED,
-где устаревшего снимка не бывает **по определению**. Ассерт держался бы, даже если бы механизма
-вердикта не существовало. Ни зелёный прогон, ни мутация самой правки этого не показывают — мутируется
-код, а слепым оказался измеритель. Правило: у стенда, доказывающего **отсутствие** эффекта, должен быть
-собственный ассерт на механизм, которым отсутствие объясняется; иначе вердикт стоит на неизмеренном.
-Цена ошибки здесь максимальна: `REFUTED` закрывает находку навсегда.
-
-**Ищите путь в обход защиты, а не её отсутствие.** Три круга ревью подряд в волне 009–010 находили
-именно это: гард стоял, вызовы до него доходили, но существовал вход, где он не работал — забытый
-keyword в одном из переходов, ранний `return` реплея до проверки, короткий путь идемпотентности,
-отдающий сохранённый результат. Поэтому «защита есть и покрыта тестом» — не ответ на вопрос
-«достижимо ли защищаемое состояние другим путём». Перечисляйте входы, а не проверяйте выход.
-
-**Когда два ревьюера расходятся — стройте случай, а не выбирайте сторону.** За волну это случилось
-трижды, и трижды правы были не «более убедительный», а измерение: дважды оба чтения оказались неверны,
-и верным был третий механизм, которого не назвал никто. Расхождение двух независимых чтений — сигнал,
-что вопрос решается стендом, а не аргументом.
-
-**Проверяйте обоснование, а не только вывод.** Практика 2026-08-22, четвёртый круг по программе 009:
-дважды подряд оказалось, что решение верное, а записанная под ним причина — нет. Периметр рана был
-сделан fail-closed по доводу «каждый вызывающий сначала сеет данные»; довод неверен — периметр
-строится из сценария рана и от сидинга не зависит вовсе. Ветку `except IntegrityError` объяснили
-отложенной проверкой уникальности; объяснение неверно — непереносимый уникальный индекс не бывает
-`DEFERRABLE`. Оба раза три круга ревью пропустили посылку, потому что вывод выглядел правильным.
-
-Отсюда рабочее правило: **неверная посылка в спеке опаснее отсутствующей.** Она переживает ревью и
-приглашает следующего редактора «вернуть как было», раз причина не подтвердилась. Принимая довод
-ревьюера, проверяйте его по коду так же, как проверяли бы находку, — и записывайте ту причину,
-которую проверили, а не ту, которую вам предложили.
-
-**И проверяйте, что закрыта та половина находки, которой она названа.** Там же: `F-009-2` описывала
-ложный рапорт об успехе, а правка изолировала SAVEPOINT'ом побочный ущерб. Тест на неё был зелёным,
-находка — записанной как закрытая, и половина, давшая имя, осталась жить. Перед словом «закрыто»
-перечитайте формулировку находки и сверьте её с тем, что именно проверяет тест.
-
-Не объявляйте волну завершённой, пока не сведены результаты slices, не разрешены contract conflicts, не выполнены заявленные milestone gates и не перечислено сознательно непроверенное.
+- Не передавайте пустые строки, псевдо-CLI-флаги (`-m`, `--repo-root`, `--base` и подобные) или текст команд в поля, предназначенные для пути, идентификатора сессии или имени файла (необязательное поле либо получает валидное значение точного типа, либо не используется вообще).
+- Новый вызов субагента получает только новый содержательный prompt; продолжение выполняется только по фактически возвращённому непустому `task_id`. Запрещено подставлять выдуманный, пустой или похожий на аргумент командной строки идентификатор.
+- Перед вызовом, способным разрешать локальный путь, проверьте, что значение является существующим абсолютным путём внутри workspace или разрешённого временного каталога. CLI-аргументы передаются только shell-команде как аргументы, никогда как пути редактора/файлового API.
+- Если служебный вызов открыл диалог «Создание нового файла» для пути, которого агент не намеревался создавать, ответ всегда **«Нет»**. Такой вызов считается ошибочным: не повторяйте его с теми же параметрами, зафиксируйте причину и продолжайте прямыми read-only инструментами либо корректным вызовом без пустых служебных полей.
 
 ### Внешнее независимое ревью
 
-Read-only ревью законченной пачки другой ИИ-системой. Это **внешний источник evidence, а не доверенный gate и не автор исправлений**: он не решает и не правит, он находит.
+Внешний ревьюер обязан быть **другой системой и другой моделью**, чем оркестратор (`docs/external-review-runbook.md` §1; оркестратор запускает сам):
+- **Codex → Claude Code** (`claude -p "/code-review high <BASE>..<HEAD>"`, JSON, проверяемый resolved model ID в `modelUsage`);
+- **Claude Code / Antigravity → Codex Astra** (`codex exec review` или `codex exec --sandbox read-only -m gpt-6-astra -o ...`);
+- **Второй ревьюер (выборочно, `040`) — Gemini Argon** через `opencode` (либо Antigravity `pro` в двухэтапном Gate 1 / Gate 2) — вызывается **только** по 3 триггерам: (1) неразрешимое разногласие по P1/P2/вердикту; (2) рискованные изменения (`§8`, `app/core/payments/`, `app/core/clearing/`, `app/core/money_boundary.py`, `app/core/ledger/`, границы транзакций, auth/deps/health/config, механизм проверки); (3) закрытие программы/фазы. Решение и триггер записываются **до** вызова после чтения [`docs/reviewer-usefulness-ledger.md`](docs/reviewer-usefulness-ledger.md), туда же пишется строка результата и таблица консолидации ([подробности истории 040/051](docs/agent-incidents-and-rationale.md#история-иерархии-051-и-второго-ревьюера-argon-040)).
 
-**Кто выполняет — зависит от того, кто сейчас оркестратор.** Внешний ревьюер обязан быть **другой системой и другой моделью**: одна модель воспроизводит собственные слепые пятна, поэтому ревью самого себя не является evidence.
+**Когда внешний ревьюер обязателен:**
+- меняет защищённый контракт §8 (OpenAPI, migrations, wire aliases, SSE shapes, денежная семантика);
+- трогает деньги, конкурентность или целостность (`app/core/payments/`, `app/core/clearing/`, `app/core/money_boundary.py`, `app/core/ledger/`, transaction/lock boundaries, retry-предикаты);
+- трогает периметр безопасности (`auth`, `deps`, `health`, `config`, `docker/`);
+- меняет механизм проверки (`scripts/verify_local.ps1`, `.github/workflows/`, `conftest.py`, гарды, маркеры);
+- закрывает фазу авторизованной программы из `specs/`, проходит критическую границу между этапами или велика пачка (несколько модулей / опора внешнего кода).
 
-| Оркестратор | Внешний ревьюер |
-|---|---|
-| Codex | Claude Code — `claude -p "/code-review high <BASE>..<HEAD>"`, JSON, проверяемый resolved model ID |
-| Claude Code | Codex — `codex exec review --base <BRANCH>` либо `codex exec` с промптом на stdin, финальный ответ через `-o` |
-| любой — **дополнительно, по триггеру** | Gemini Argon через OpenRouter — opencode `run --pure --agent plan` на detached worktree на точном `<HEAD>` (практикуемый маршрут), стоимость из `step_finish.cost`; `scripts/argon_review.py` выведен 2026-10-19 (BACKLOG 040-2, замер 54.8 с / 277 с); тег `retired/040-argon-review-script`; вернуть, если ключ OpenRouter появится в окружении сессии |
+**Когда не нужен:** узкая правка без контрактов выше, документация/спеки, форматирование, точечные обновления ожиданий в тестах (внутренний adversarial §16.4 обязателен всегда). Техническое сомнение адресуется ревьюеру, а **не** владельцу; владельцу — только продуктовая развилка (разные target behavior).
 
-Для иерархии 2026-10-27 действует строка **Codex → Claude Code**: нижний оркестратор запускает
-ревью, главная сессия принимает решение. Обратная строка сохраняется для потока, где оркестратор —
-Claude Code. Исторические формулировки программы 040 ниже («Codex остаётся основным», Opus/Fable)
-не меняют эту матрицу; её три триггера и ограничения сохраняются дословно.
-
-Механика обоих направлений — [`docs/external-review-runbook.md`](docs/external-review-runbook.md). **Оба направления запускает оркестратор сам**: он же принимает, трактует и перепроверяет результат. Просьба к владельцу запустить ревьюера — не часть протокола, а признак нерешённой проблемы с окружением, которую надо назвать прямо.
-
-**Второй ревьюер — Gemini Argon, выборочно** (слово владельца 2026-10-16, программа 040). Codex остаётся основным ревьюером; Argon — дорогая дополнительная экспертиза и **не модель по умолчанию**. Вызывается **только** при одном из трёх триггеров: (1) существенное разногласие между Codex и внутренним adversarial-проходом (Opus/Fable) по находке P1/P2 или по вердикту `READY-*`, которое не разрешается чтением или стендом за разумное время; (2) важное и рискованное изменение — защищённые контракты §8, `app/core/payments/`, `app/core/clearing/`, `app/core/recovery.py`, границы транзакций, auth/deps/health/config, механизм проверки; (3) финальное ревью крупной пачки — закрытие программы или фазы. Не вызывается при обычном ревью среза, мелких исправлениях, docs-only, как замена Codex или внутреннего adversarial, повторно по тому же fix-delta без нового триггера, из CI. Решение «звать» и триггер оркестратор записывает **до** вызова, прочитав «Текущую оценку» в [`docs/reviewer-usefulness-ledger.md`](docs/reviewer-usefulness-ledger.md). При двух и более ревью одной пачки — таблица консолидации: находка → кто назвал → воспроизведено ли оркестратором → решение; решает доказательство, а не большинство голосов. Каждый вызов — строка журнала в том же PR, где использован результат, со стоимостью из суммы `step_finish.cost` (opencode; `usage.cost` — у выведенного скрипта) или словом `unknown`. **Нормативный маршрут — opencode** (ключ OpenRouter есть только в хранилище opencode, `OPENROUTER_API_KEY` в окружениях сессий не задан; решение 2026-10-19, закрытие 040): модель из ответа он не возвращает («не подтверждён»), credential-free окружения, read-only и чтения только закоммиченной нагрузки **по построению не обеспечивает**, завершённость ответа проверяется вручную; гарантий скрипта он не даёт; сам скрипт выведен 2026-10-19 (BACKLOG 040-2, замер 54.8 с / 277 с); тег `retired/040-argon-review-script`; вернуть, если ключ OpenRouter появится в окружении сессии. Механика, перечень отсутствующих гарантий и шаблон промпта — runbook §5, §5.2.
-
-**Когда обязателен.** Триггер объективный, а не «на глаз рискованно». Внешнее ревью требуется перед закрытием волны, если пачка делает **хотя бы одно** из:
-
-- меняет защищённый доменный контракт из §8 — OpenAPI, migrations, wire aliases, SSE shapes, денежная семантика;
-- трогает деньги, конкурентность или целостность: `app/core/payments/`, `app/core/clearing/`, `app/core/recovery.py`, transaction/lock boundaries, retry-предикаты;
-- трогает периметр безопасности: auth, deps, health, config, `docker/`;
-- меняет сам механизм проверки: `scripts/verify_local.ps1`, `.github/workflows/`, conftest, гарды, маркеры (ревьюер, проверяющий собственный гейт, — не независимый);
-- закрывает фазу авторизованной программы из `specs/`;
-- **проходит критическую границу, от которой зависит следующий этап.** Если на этом результате будет
-  строиться работа, которую дорого переделывать — миграция, форма контракта, семантика инварианта,
-  выбор target behavior, — ревью идёт **до** перехода, а не после. Дешевле опровергнуть основание,
-  чем переделывать построенное на нём;
-- **велика пачка.** Объективный признак, а не ощущение: изменены несколько модулей, либо затронут
-  инвариант, на который опирается код за пределами пачки, либо правка меняет предположение, которое
-  где-то ещё считается само собой разумеющимся.
-
-**Отдельно — сомнение.** Если у оркестратора есть сомнение, которое он не может снять чтением кода за
-разумное время, оно адресуется внешнему ревьюеру, **а не владельцу**. Владельцу выносится только
-продуктовая развилка по §5 `docs/codex-orchestrator-rule.md` — два и более существенно разных target
-behavior с разными последствиями. Всё остальное — технические проверки, порядок правок, выбор гейтов,
-трактовка канона — решается ревьюером или чтением, но не эскалацией.
-
-Практика 2026-08-21: оркестратор собирался вынести владельцу вопрос об обратимости закрытия trust-линии.
-Вопрос снялся чтением протокола — предусловие создания говорило об **активной** линии, то есть
-продуктового выбора не было вовсе. Вынести его наверх значило бы переложить на владельца работу
-чтения канона.
-
-**Когда не нужен:** узкая правка внутри одного модуля без контрактов из списка выше, правки документации и спек, форматирование, точечные обновления ожиданий в тестах. Внутренний adversarial review (§16.4) при этом остаётся обязательным всегда — внешнее ревью его не заменяет и идёт **после** него, а не вместо.
-
-**Если ревью не удалось.** `UNVERIFIED` — это состояние волны, а не мелкая деталь. Волна с непройденным обязательным внешним ревью не закрывается: её либо доводят до успешного прогона, либо владелец явно и датированно принимает риск с записью в `specs/BACKLOG.md`. Тихо пропустить нельзя. Право снять требование есть только у владельца.
-
-Обязательные условия прогона — общие для обоих направлений:
-
-- До вывода «ревьюер не установлен» разрешите бинарник и проверьте `--version`; пустой PATH или WSL-проба сами по себе ничего не доказывают. Оба CLI живут не в PATH (см. runbook).
-- Замороженный coherent `<BASE>..<HEAD>`; последующие коммиты в уже запущенное ревью не входят.
-- Ревьюер не должен видеть credential в достижимой файловой системе: отдельный standalone credential-free clone (не основной checkout и не worktree — их общая `.git/config` может содержать credential) либо credential-free перенос с записанным SHA. Чистое дерево, проверенный exact HEAD; клон и вывод живут в игнорируемом `.local-run/codex-review/<id>/` внутри проекта и не коммитятся, клон удаляется после прогона (решение владельца 2026-09-21: каталогов вне папки проекта не создаём).
-- Уборка standalone clone — по `docs/external-review-runbook.md` §1.1: отдельный preflight до мутации, сохранённый bundle и receipt. При отказе permissions клон сохраняется целым с явным статусом; Full access не доказывает разрешение конкретной команды.
-- Read-only: запрет edit/write tools у Claude Code, `--sandbox read-only` у Codex.
-- **Проверяемое завершение.** Финальный ответ отделён от прогресса, и его полнота проверяется машинно: у Claude Code — exit code и полный JSON, у Codex — `-o` для финального сообщения плюс `--output-schema` либо маркер вердикта в тексте. Смешивать результат с прогрессом в один поток запрещено: оборванный прогон выглядит как законченный отчёт.
-- **Модель записывается.** Claude Code отдаёт resolved model ID в `modelUsage` — проверяется каждый раз, alias за модель не выдаётся. У Codex фиксируется значение, заданное через `-m`; per-run resolved model ID локальной справкой не подтверждён, поэтому requested model нельзя записывать как resolved.
-- **UNVERIFIED**, а не «findings нет»: exit `1`/`130`, timeout, malformed/truncated/empty вывод, отсутствие маркера вердикта, неподтверждённый model ID там, где он ожидается. Разрешён один явно записанный fallback; после его сбоя slice остаётся непроверенным.
-- Пока frozen target проверяется, продолжайте только непересекающуюся работу.
-- Оркестратор вручную воспроизводит каждый P1/P2. Подтверждённое замечание исправляет агент owning slice; ложное отклоняется с path/test evidence. P3 волну не расширяет. Допускается один review только fix-delta; оставшийся P1 блокирует или rescope'ит batch вместо бесконечного цикла.
-
-**Промпт замораживается отдельно от дерева, и обе заморозки называются вслух.** Волна 012,
-2026-08-25: правило про `<BASE>..<HEAD>` соблюдалось, а промпт правился уже после запуска — два
-прогона пришлось убить и перезапустить, потому что засчитать результат на тексте, который автор
-больше не считает своим, нельзя. Дисциплина простая: с момента запуска текст промпта фиксирован; если
-нужна правка — сначала «стоп, текст меняется» держателю механики, и только после его подтверждения.
-Обратная ошибка там же и симметрична: заморозив промпт, оркестратор закоммитил в замороженное дерево.
-Обе заморозки — предмет явного объявления и явного снятия, снимает их тот, кто объявил.
-
-**Ставьте ревьюеру задачей механизмы, которые волна изобрела против собственных дефектов, а не
-только код.** Самая ценная находка волны 012 пришла именно так: промпт прямо сказал «волна нашла у
-себя пять случаев выборки, подобранной согласиться, и построила против этого два механизма; ни один
-из них никем не проверен на тот же класс отказа — проверь их». Ответ — `SENTINELS: WEAK` с тремя
-неверными реализациями, проходившими всю выборку, причём дырой оказался **домен** (точности `0,1,2,8`
-из контрактных `0..18`), а не проверки. Механизм, построенный против класса дефектов, сам этому
-классу подвержен, и заметить это изнутри не удаётся — его строил тот же, кто ошибся.
-
-**Скажите ревьюеру, что уже измерено, и просите оспорить рассуждение, а не повторить замер.** Круг
-стоит времени; вопрос, закрытый оркестратором исполнением, надо отдавать с результатом и явной
-просьбой атаковать **вывод**, а не воспроизводить измерение. В волне 012 так были сняты два вопроса
-из промпта, а третий (обоснование асимметрии двух лестниц) переформулирован после того, как проверка
-показала: предполагаемого «расхождения двух предикатов» не существует — это одна функция на обоих
-концах. Неправильно поставленный вопрос тратит круг целиком.
-
-**Ось вердикта по механизму — третья, рядом с фактом и соразмерностью.** `VERDICT-*` отвечает «верна
-ли находка», `SCOPE-*` — «стоит ли она починки», и ни один не спрашивает «исправен ли инструмент,
-которым мы это проверяем». Маркер вида `VERDICT-SENTINELS: SOUND|WEAK|BROKEN` даёт ровно это, и в
-волне 012 он оказался ценнее обеих других осей.
-
-**Невоспроизводимое утверждение — само по себе находка, и просить об этом надо явно.** Ревьюер обязан
-проверять не только истинность, но и **открываемость** evidence: есть ли в дереве генератор, артефакт,
-команда. В волне 012 замер плана запроса дважды оказывался слабее, чем звучал: сперва в дереве не было
-ни артефакта, ни генератора (число жило только в пересказе), потом анти-вакуум генератора держался на
-удаче — популяция не гарантировала предикату, что ему будет что отбросить.
-
-**Когда единственный §15-круг по fix-delta исчерпан, а `READY-TO-CLOSE` всё ещё `NO` — перекрёстное
-ревью между сессиями по чужой поверхности.** Не третий внешний круг (правилом не предусмотрен) и не
-самопроверка. В волне 012 оно закрыло остаток и нашло то, чего два внешних круга не нашли: у механизма
-есть причина. **Внешний ревьюер проверяет утверждения; сосед проверяет исполнение утверждений**, потому
-что завтра стоит на них своей работой, — и он знает, **где смотреть**, поскольку держал смежную
-поверхность в тех же файлах. Внешний этого знания не имеет по построению, поэтому находит другое, а не
-больше. Условие то же, что у внешнего: ревьюер не автор правки, находка воспроизводится исполнением,
-вердикт записывается.
-
-
-**Закрывающее ревью программы идёт по §19.5, а не по общему правилу кругов.** Его находки
-классифицируются до постановки задач: потеря на денежном пути с репродьюсером чинится до закрытия,
-всё остальное уходит в `specs/BACKLOG.md` и программу не держит. Введено 2026-09-14.
-
-**Ограничения окружения ревьюера пишутся в ledger как ограничения evidence.** Read-only ФС означает,
-что канонический раннер и тесты с БД не запускались, а UI мог гоняться через `node_modules` соседнего
-checkout. Тогда гейты **не покрыты внешним ревью вовсе**, и локальные цифры остаются единственным
-gate-evidence — это надо написать прямо, иначе зелёный отчёт читается как пройденный гейт.
+**Условия прогона (общие):**
+- Проверьте бинарник и `--version` до вывода «не установлен»; используйте замороженный `<BASE>..<HEAD>` и чистый standalone credential-free clone в `.local-run/codex-review/<id>/` (уборка — по `external-review-runbook.md` §1.1, без каталогов вне проекта);
+- Режим strictly read-only; финальный ответ отделён от лога и проверяется машинно (exit code, JSON/схема/маркер вердикта, модель); exit `1`/`130`, timeout, пустой/неполный вывод = **`UNVERIFIED`** (не «находок нет», разрешён один записанный fallback; волна с `UNVERIFIED` не закрывается без датированного принятия риска владельцем в `specs/BACKLOG.md`);
+- Промпт и дерево замораживаются явно; проверяйте защитные механизмы (`VERDICT-SENTINELS`), оспаривайте выводы измерений, проверяйте открываемость evidence (*повод:* волна `012` — [подробности](docs/agent-incidents-and-rationale.md#заморозка-промптадерева-ось-механизмов-и-перекрёстное-ревью-012-2026-08-25));
+- Каждый P1/P2 воспроизводится вручную; допускается один review только по fix-delta (после исчерпания круга и при `READY-TO-CLOSE: NO` — перекрёстное ревью другой сессией или закрытие по §19.5; ограничения окружения ревьюера пишутся в ledger).
 
 ---
 
 ## 16. Чек-лист перед словом «готово»
 
-**BINDING.** Написан после того, как ревьюер дважды нашёл реальные дефекты в работе, объявленной завершённой. Корневая причина обоих случаев одна: **проверялся механизм («мой код делает X»), а не эффект («X действительно меняет результат на каждом достижимом пути»)**.
-
-1. **Перечислите все call-sites.** Изменили функцию, параметр или контракт — найдите grep'ом **каждого** вызывающего и убедитесь, что он попадает на исправление. Никогда не проверяйте только тот путь, который трогали.
-2. **Пройдите все достижимые пути** перед утверждением уровня класса: success, rejection, failure, retry, restart/recovery, cancellation, попадание и промах кэша, конкурентный доступ. **Ограничивайте заявление тем, что реально проверили**: «закрыто для пути X, проверено Y; пути Z не проверялись» — никогда глухое «полностью закрыто».
-3. **Проверяйте эффект сквозным прогоном реального пути**, а не чтением диффа и не узким юнит-тестом. Тест «действительно ли это блокирует/гейтит?» пишется **первым**, включая неудобные режимы.
-4. **Adversarial-проход** отдельным шагом или отдельным агентом, единственная задача которого — найти пропущенное: братья того же бага, непройденные ветки, общее состояние (кэши, глобалы, сессии), которое игнорирует новый параметр.
-5. **Повторите targeted gates после последнего изменения** и назовите команду, exit code и непройденные surfaces.
-6. **Проверьте CI после push** — конкретные jobs из таблицы §5. Локально зелёное ≠ CI зелёное; отсутствие финального статуса ≠ зелёный. Если авторизация не работает — **сообщите это как блокер**, а не пропускайте молча.
-7. **Закройте контур доказательств в той же волне:** статусы спеки — с SHA коммита и фактическим результатом прогона. Никаких виртуальных «прогон будет позже».
-8. **Для следующего раунда ревью начинайте новую сессию:** длинный сжатый контекст измеримо ухудшает внимание и заставляет доверять собственным сводкам вместо кода.
+**BINDING** (*повод:* пропуски на нетронутых путях — [подробности](docs/agent-incidents-and-rationale.md#введение-16-и-195-2026-09-13--2026-09-14)):
+1. **Перечислите все call-sites** (grep'ом каждого вызывающего, не только тронутый путь).
+2. **Пройдите все достижимые пути** (success, rejection, failure, retry, restart/recovery, cancellation, cache hit/miss, concurrency) и ограничивайте заявление реально проверенным.
+3. **Проверяйте эффект сквозным прогоном**, а не только чтением диффа (тест «блокирует/гейтит?» пишется первым).
+4. **Adversarial-проход** отдельным шагом или агентом на поиск братьев бага и обходов.
+5. **Повторите targeted gates после последнего изменения** (команда, exit code, непроверенные surfaces).
+6. **Проверьте CI после push** по конкретным jobs §5; отказ авторизации CI — блокер, о котором сообщают прямо.
+7. **Закройте контур доказательств в той же волне** (статусы спеки с SHA и фактическими прогонами).
+8. **Для следующего раунда ревью начинайте новую сессию** (длинный контекст ухудшает внимание).
 
 ---
 
 ## 17. Честный учёт долга
 
-Эти разделы обязаны существовать и обновляться, иначе документация перестаёт быть достоверной:
+Обязательные разделы (владельцы: [`specs/README.md`](specs/README.md) и [`specs/BACKLOG.md`](specs/BACKLOG.md)):
+- **«Что открыто»** — с причиной и тем, что это разблокирует.
+- **«Принятые потолки — не переоткрывать»** — датированные терминальные решения владельца с цифрами; переоткрытие требует новой воспроизведённой находки.
+- **«Зарегистрировано, но не описано»** — имена/сущности без домысливания семантики.
+- **«Чем это НЕ является»** — документы, утверждающие обратное, помечены историческими.
 
-- **«Что открыто»** — с причиной и тем, что это разблокирует. Владелец: `specs/README.md` (программы) и `specs/BACKLOG.md` (узкие находки).
-- **«Принятые потолки — не переоткрывать»** — решения, закрытые владельцем осознанно и с цифрами, с явной пометкой «там не поднимай». Владелец: `specs/BACKLOG.md`, раздел принятого. Решения владельца **терминальны и датированы**; переоткрытие требует новой находки, а не нового прочтения. Именно это останавливает бесконечное перерешивание.
-- **«Зарегистрировано, но не описано»** — имена и сущности, занятые в коде, но пока без описания. Выдумывать семантику по имени — ровно то враньё документации, против которого написан этот файл.
-- **«Чем это НЕ является»** — прямо назвать документы, утверждающие обратное, и пометить их историческими.
-
-Меряйте в единицах, которые ощущает пользователь, сообщайте «до/после» вместе со стоимостью и временем, разбивайте результат по операциям и **прямо говорите, когда результат не обобщается**.
+Меряйте в единицах, ощущаемых пользователем («до/после», стоимость, время, разбивка по операциям), и прямо называйте границы обобщения.
 
 ---
 
 ## 18. Запрещено
 
-- Планировать по датированным документам и полям статуса вместо `git log` и `specs/README.md`.
-- Выдавать debug path, частичный/оборванный вывод или старый artifact за canonical evidence. **Оборванный вывод — сначала проблема транспорта, а не вердикт**: сужайте selector, а не расширяйте прогон.
-- Говорить «всё зелёное» или «CI green» без имени job'а, SHA и exit code; объявлять прогон CI успешным или упавшим до его финального состояния.
+- Планировать по датированным документам/полям `Status` вместо `git log` и `specs/README.md`.
+- Выдавать debug path, оборванный вывод или старый artifact за canonical evidence (оборванный вывод — проблема транспорта: сужайте selector).
+- Говорить «всё зелёное» / «CI green» без имени job'а, SHA и exit code, либо до финального статуса CI.
 - Принимать `no tests collected` / нулевой отбор за успех.
-- Смешивать current behavior, intended behavior и target architecture без явной маркировки. Неподтверждённое утверждение помечается как гипотеза или риск, а не как факт.
+- Смешивать current behavior, intended behavior и target architecture без маркировки; выдавать гипотезу за факт.
 - Исправлять редкий пример набором литералов или ослаблять инвариант ради теста.
-- Называть провалившуюся проверку «косметикой» или «не блокером» без явного разрешения владельца.
+- Называть провалившуюся проверку «косметикой»/«не блокером» без разрешения владельца.
 - Менять OpenAPI, migrations, wire aliases, SSE shapes, fixture schema или денежную семантику попутно.
 - Запускать destructive DB reset по непроверенному URL.
 - Править `v1`/archive/`_audit*` или generated copies без явного scope.
-- Начинать реализацию неавторизованной программы (`specs/README.md`, «Статус авторизации»).
+- Начинать реализацию неавторизованной программы (`specs/README.md`).
 - Закрывать волну с непройденным обязательным внешним ревью (§15) без датированного принятия риска владельцем.
-- Создавать спеку без `Verification plan`, содержащего репродьюсер, который падает на текущем коде.
+- Создавать спеку без `Verification plan` с падающим репродьюсером на текущем коде.
 - Коммитить runtime artifacts, секреты, токены и абсолютные локальные пути.
 - Объявлять работу полной без свежих `path:line`, точных команд и честного списка непроверенного.
 
+---
+
 ## 19. Проверка на переусложнение
 
-Введено владельцем 2026-09-13: «надо ввести отдельное правило проверки на overengineering — как в
-плане архитектуры, так и реализации. Чтобы при разработке спек и планировании мы избегали крайних
-случаев и переусложнения. Я не уверен, что это всё сейчас соблюдается и разработка идёт в
-соответствии с сутью и целью проекта, а не банковского приложения».
-
-**Предмет проекта, по его собственной документации** (`docs/en/00-overview.md`): GEO — открытый
-протокол сети взаимного кредита для локальных сообществ. Участники открывают линии доверия, платят по
-цепочкам связей, долги гасятся клирингом в замкнутых циклах. Там же прямо сказано, чем это **не**
-является: **не криптовалюта, не блокчейн («нет глобального журнала всех транзакций»), не банк** — хаб
-не владеет средствами и не решает за участников. Эта строка — не лозунг, а граница соразмерности:
-механизм банковского класса в этом репозитории требует **обоснования, а не умолчания**.
+GEO — открытый протокол сети взаимного кредита для локальных сообществ (`docs/ru/00-overview.md`): **не криптовалюта, не блокчейн, не банк**. Механизм банковского класса требует обоснования, а не умолчания (*повод:* решение владельца 2026-09-13 — [подробности](docs/agent-incidents-and-rationale.md#введение-16-и-195-2026-09-13--2026-09-14)).
 
 ### 19.1 Когда проверка обязательна
 
-- при написании спеки и при планировании волны — до того, как появится код;
-- при вводе **новой сущности**: таблицы, модуля, механизма, фонового процесса (правка существующего
-  поведения проверки не требует);
-- когда очередной круг находок касается **самого механизма**, а не предметной области. Это симптом
-  самоцели, и он засчитывается как триггер независимо от того, насколько находки настоящие;
+- при написании спеки и планировании волны до кода;
+- при вводе **новой сущности** (таблицы, модуля, механизма, фонового процесса);
+- когда очередной круг находок касается **самого механизма**, а не предметной области;
 - когда защита строится против противника **внутри процесса**.
 
-### 19.2 Шесть вопросов, ответы на которые пишутся в спеку
+### 19.2 Шесть вопросов, ответы на которые пишутся в спеку с датой
 
-Отвечать письменно и в спеке, а не в голове: непроверяемый ответ — это отсутствующий ответ (§1).
+1. **Какую наблюдаемую потерю это предотвращает?** Назвать деньги/долг и воспроизвести потерю (§13). Если потеря только про свойства самого механизма — **не строить**.
+2. **Что говорит протокол?** Сверить с `docs/ru/00-overview.md` и `docs/ru/02-protocol-spec.md`.
+3. **Кто противник и почему он важен здесь?** Внутрипроцессный противник не побеждается внутрипроцессной защитой — такую защиту называть **обнаружением случайных дефектов**, а не барьером безопасности.
+4. **Что дешевле и чего ему не хватает?** Перечислить более простой вариант (ограничение БД, FK `ON DELETE`, проверка в одном месте, верификатор) и какую потерю из п. 1 он **не** закрывает. Если дешёвый закрывает — **строить дешёвый**.
+5. **Цена, числом.** Новые сущности, строки, время прогона, запросы на операцию.
+6. **Крайние случаи: какие берём и почему именно их.** Крайний случай без пути в приложении не покрывать кодом (гипотетический — записать гипотезой). **Состояние БД, созданное прежней версией кода, — не путь в приложении** (решение владельца 2026-10-19: в разработке базы пересобираются, находка о старом состоянии БД — класс 2 без репродьюсера; [подробности](docs/agent-incidents-and-rationale.md#отказ-от-поддержки-устаревших-схем-бд-в-разработке)).
 
-1. **Какую наблюдаемую потерю это предотвращает?** Назвать деньги или долг, которые иначе теряются, и
-   путь, по которому это происходит. Требование §13 о репродьюсере действует и здесь: потеря
-   **воспроизводится**, а не описывается. **Если потеря формулируется только через свойства самого
-   механизма** («журнал мог бы расходиться с таблицей») — это самоцель, и строить не надо.
-2. **Что говорит протокол?** Сверить с `docs/en/00-overview.md` и `docs/*/02-protocol-spec.md`.
-   Назвать, какое место протокола этого требует. «Так делают в банках» — не ответ.
-3. **Кто противник и почему он важен здесь?** Враждебный код **внутри процесса** внутрипроцессной
-   защитой не побеждается в принципе: он может переписать сам механизм — наши собственные тесты
-   подменяют защиту, чтобы её проверить. Защита от такого противника — не безопасность, а в лучшем
-   случае **обнаружение случайных дефектов**, и называть её надо так. Либо назвать прямо, либо не
-   строить.
-4. **Что дешевле и чего ему не хватает?** Перечислить более простой вариант — ограничение БД, внешний
-   ключ с нужным `ON DELETE`, проверка в одном месте, верификатор поверх таблиц — и сказать, какую
-   именно названную в п. 1 потерю он **не** закрывает. **Отсутствие такого перечня — признак, что
-   альтернативу не искали**, и это самостоятельное основание вернуть спеку.
-5. **Цена, числом.** Сколько новых сущностей, сколько строк, сколько времени на прогон, сколько
-   запросов на операцию. Цена, которую не посчитали, всегда оказывается больше ожидаемой.
-6. **Крайние случаи: какие берём и почему именно их.** Крайний случай, у которого **нет пути в
-   приложении**, — кандидат на исключение, а не на код. Если путь есть — назвать его; если он
-   гипотетический — записать гипотезой (§18) и не покрывать кодом.
-   **Состояние базы, созданное прежней версией кода, — не путь в приложении** (решение владельца
-   2026-10-19, повод — находка закрывающего ревью 047: «FAILED без удержания, записанный до
-   обновления»): «нам не важны устаревшие базы; если нужно — пересобери базу; проект в разработке,
-   исторические данные не имеют смысла». До появления эксплуатации с данными, которые нельзя
-   потерять, пути обновления с историческими данными не поддерживаются, база пересобирается
-   (`scripts/seed_db.py`, одноразовые базы стенда). Находка, которой нужно такое состояние, — класс 2
-   без репродьюсера, не класс 1, принятия риска не требует; ревьюеру это правило называется в
-   промпте. Пересмотр — только решением владельца при выходе в эксплуатацию.
+### 19.3–19.4 Применение и ретроспектива
 
-### 19.3 Что делать с ответами
+Построенное, не проходящее проверку при триггере §19.1, **сужается** датированным решением (что остаётся, что замораживается), а не «доделывается».
 
-- ответ на п. 1 только про механизм → **не строить**;
-- более дешёвый вариант закрывает названную потерю → **строить дешёвый**;
-- противник только внутрипроцессный → строить **обнаружение**, назвав его обнаружением, и не
-  наращивать барьеры против того, кого барьером не остановить;
-- ответы идут **в спеку с датой**, чтобы через полгода проверялись, а не пересказывались.
+### 19.5 Условие остановки программы (введено 2026-09-14)
 
-### 19.4 Ретроспективно
-
-Проверка применяется и к **уже построенному**, когда сработал триггер 19.1. Если механизм её не
-проходит, это не повод «доделать» — это повод **сузить**: записать датированным решением, какая часть
-остаётся, какая замораживается, и какую потерю из п. 1 после сужения закрывает что-то более простое.
-Сужение построенного — нормальный исход, а не признание поражения; продолжение работы над механизмом,
-который проверку не прошёл, — нет.
-
-### 19.5 Условие остановки программы — введено 2026-09-14
-
-Повод: вопрос владельца 2026-09-14 «не ушли ли мы в бесконечное шлифование». Проверка по числам подтвердила
-петлю: с 2026-08-07 тесты выросли с 29 до 107 тысяч строк при росте `app/` с 29 до 43 тысяч; программа
-015 выросла с 24 задач при авторизации до 57, из них 27 заведены за один день 2026-09-13; закрытия 012,
-013 и `T1525` состоялись принятием риска, а не пройденным ревью. Механизм петли: закрытие требует круга
-ревью, круг даёт находки, каждая находка становится задачей той же программы, закрытие снова требует
-круга. Цикл «ревью до зелёного» по построению не сходится, поэтому условие остановки задаётся явно.
-
-**Каждая находка ревью классифицируется до того, как станет задачей.** Классов два, третьего нет.
-
-1. **Потеря на денежном пути.** Деньги или долг движутся не так, как велит протокол, и это
-   воспроизводится тестом (§13). Чинится **до закрытия** программы, узко: проверка, ограничение БД,
-   отказ. Один §15-круг по fix-delta. Правка этого класса **не вводит новую сущность** (триггер 19.1);
-   если без новой сущности не обойтись, это не починка, а предложение новой программы, и оно идёт в
-   `specs/BACKLOG.md` с ответами на шесть вопросов 19.2.
-2. **Всё остальное:** свойства механизма проверки, полнота записи, документация, CI, противник внутри
-   процесса, гипотетический путь без входа в приложении. Идёт в `specs/BACKLOG.md` с датой и
-   получателем и **не становится задачей закрываемой программы**; `[!]` в её таблице задач для таких
-   находок не ставится.
-
-**Закрывающее ревью, вернувшее только класс 2, закрывает программу.** `READY-TO-CLOSE: NO` по
-классу 2 не открывает следующий круг: остаток записывается в BACKLOG, программа закрывается
-датированной записью. Закрытие по принятию риска остаётся исключением для класса 1, который решено не
-чинить, а не нормой.
-
-**Почему остановка допустима только после того, как стоит обнаружение.** Пока единственной защитой от
-неизвестной дыры был очередной круг ревью, останавливаться было нельзя. Когда стоит fail-closed
-верификатор с реакцией (в 015: baseline, сверка, независимый эталон операции, удержание эквивалента на
-подтверждённом `FAILED`), неизвестная дыра даёт не накопление ошибки, а остановку денег с записью,
-какая операция внесла расхождение. Это и заменяет бесконечный круг до выпуска. Утверждение узкое:
-верификатор ловит дефекты поддерживаемых писателей приложения, а не произвольный код в том же
-процессе (19.2, п. 3).
-
-**Числовые признаки петли; при любом из них работа над механизмом останавливается и применяется 19.4:**
-
-- задач в программе стало больше чем в полтора раза против числа при авторизации;
-- больше десяти задач заведено за один день;
-- четыре находки подряд касаются самого механизма, а не предметной области;
-- правка, сделанная по ревью, сама открыла дефект класса 1 (в 015: `T1527` открыла `T1528`). Такая
-  правка откатывается или сужается, а не чинится следующей правкой.
-
-**Рефакторинг без наблюдаемой потери не авторизуется, пока в роадмапе стоят продуктовые фазы.**
-Программа 016 (дублирование политики) решением 2026-09-14 не авторизована по этому основанию: ни одна её
-находка не отвечает на вопрос 1 в 19.2. Первое применение правила целиком: раздел `F` в
-`specs/015-financial-core-verification/spec.md`.
-
+- **Классификация находок ДО постановки задач (классов два):**
+  1. **Потеря на денежном пути** (воспроизводится тестом, деньги/долг движутся против протокола) — чинится до закрытия узко (без новой сущности; иначе — новая программа в `specs/BACKLOG.md` с ответами §19.2), один §15-круг по fix-delta.
+  2. **Всё остальное** (механизм проверки, полнота записи, документация, CI, противник внутри процесса, гипотетический путь) — идёт в `specs/BACKLOG.md` с датой и получателем, задачей закрываемой программы (`[!]`) **не** становится.
+- **Закрывающее ревью, вернувшее только класс 2, закрывает программу** (остаток в `BACKLOG.md`; принятие риска — только для нерешаемого класса 1).
+- **Числовые признаки петли** (работа останавливается и применяется §19.4): задач стало > 1.5× против старта; > 10 задач заведено за день; 4 находки подряд касаются самого механизма; правка по ревью открыла новый дефект класса 1 (такая правка откатывается/сужается).
+- **Рефакторинг без наблюдаемой потери не авторизуется**, пока в роадмапе стоят продуктовые фазы (`016` не авторизована).

@@ -4,6 +4,8 @@
 **Дата:** 2026-02-01  
 **Статус:** Draft
 
+> **Примечание актуализации (2026-12-14, 055):** историческая спецификация от 2026-02-01; актуальный дефолт `SIMULATOR_REAL_AMOUNT_CAP = None` (`app/config.py:298`, opt-in с программы `028`), а планировщик опирается на `PaymentService` (упомянутый ниже `PaymentEngine` — историческое имя).
+
 Цель: реализовать интерпретацию `behaviorProfiles` и `events` для **Real Mode** так, чтобы:
 - модель поведения стала реалистичной (роли, суммы, частоты, адресаты);
 - система оставалась стабильной (guardrails, детерминизм, отсутствие «взрывного» спама rejected);
@@ -378,7 +380,7 @@ Runtime gate (реализация):
   - `recipient_group_weights`
   - `amount_model.UAH` (min/max/p50)
 
-Рекомендуемые стартовые значения — как в документе `plans/simulator-realistic-scenario-v2-2026-01-30.md`.
+Рекомендуемые стартовые значения задаются актуальным описанием реалистичных сценариев (`docs/ru/simulator/realistic-scenarios.md`, `scripts/generate_simulator_seed_scenarios.py` и `fixtures/simulator/*-realistic-v2/scenario.json`; ранняя черновая заметка `plans/simulator-realistic-scenario-v2-2026-01-30.md` устарела).
 
 ### 10.5 Definition of Done (на уровне realistic-v2)
 При `intensity=50–70%`, длительность 2–3 минуты (real mode) и `SIMULATOR_REAL_AMOUNT_CAP>=500`:

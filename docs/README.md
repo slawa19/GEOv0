@@ -1,6 +1,6 @@
 # GEO documentation
 
-This is the front door for repository documentation. For current work, begin with the RU project and domain indexes below; EN and PL trees are translations or historical context unless a file explicitly records a synchronization source and date.
+This is the front door for repository documentation. **`docs/ru/` is the sole maintained documentation tree.** Frozen historical EN and PL trees were archived to git tag `archive/docs-en-pl-frozen-2026` and removed on 2026-12-14 (`specs/055-repo-cleanup-and-docs-refresh/spec.md`).
 
 ## Authority and precedence
 
@@ -12,7 +12,7 @@ No single artifact proves both intended and observed behavior. Resolve disagreem
 | Behavior implemented now | Code, runtime observation, and focused tests together | Each is evidence for exercised paths; none alone proves product intent or untested behavior. |
 | Accepted product decisions and defaults | Current RU documents, especially [`09-decisions-and-defaults.md`](ru/09-decisions-and-defaults.md), plus the relevant RU domain index | If prose conflicts with observed behavior, record current/intended/optimal before choosing which side changes. |
 | Architecture and configuration guidance | [`ru/03-architecture.md`](ru/03-architecture.md) and [`ru/config-reference.md`](ru/config-reference.md), checked against current code and entrypoints | These describe accepted intent; executable defaults still require verification in code/runtime. |
-| EN and PL documents | Dated translations of an identified source | Same filenames do not imply parity. Undated translations are informative, not normative. |
+| EN and PL documents | Historical frozen translations archived in git tag `archive/docs-en-pl-frozen-2026` (removed from working tree 2026-12-14, `055`) | Extract via `git show archive/docs-en-pl-frozen-2026:docs/en/<file>` if needed; not normative. |
 | `concept/`, `archive/`, plans, and historical reports | Non-normative context | They may explain rationale or a target, but do not override current contracts or accepted decisions. |
 
 When primary authorities conflict, do not silently force one to match another. Capture:
@@ -21,38 +21,15 @@ When primary authorities conflict, do not silently force one to match another. C
 2. **Intended behavior** — accepted decision or owner clarification.
 3. **Optimal target** — the safest maintainable behavior and migration implications.
 
-## Translation freeze (RU is the working tree) — 2026-08-10
+## Translation archival (RU is the sole active tree) — 2026-12-14
 
-RU is the primary and only maintained documentation tree. **EN and PL are frozen and are not
-being updated.** Do not spend effort synchronizing them; do not treat them as evidence of
-current behavior. Measured drift as of 2026-08-10:
+Frozen `docs/en/` (31 files) and `docs/pl/` (31 files), frozen since 2026-08-10 with 0/28 synchronization headers and >210 days of drift, were archived under annotated git tag `archive/docs-en-pl-frozen-2026` (`055`) and removed from the working tree. To inspect any historical EN/PL file:
 
-| Document | RU | EN | PL | Gap |
-|---|---|---|---|---|
-| `09-decisions-and-defaults` | 22 104 B / 2026-08-09 | 5 600 B / 2026-01-06 | 5 823 B / 2026-01-06 | EN/PL hold ~25% of the RU text — **215 days behind** |
-| `03-architecture` | 82 560 B / 2026-08-09 | 69 022 B / 2026-01-10 | 53 115 B / 2026-01-10 | 211 days behind |
-| `00-overview` | 12 240 B / 2026-08-07 | 7 614 B / 2026-01-06 | 7 549 B / 2026-01-06 | 213 days behind |
-| `02-protocol-spec` | 116 170 B / 2026-02-10 | 87 153 B (−25%) | 61 019 B (−47%) | translations frozen at 2026-01-06 |
-| `05-deployment`, `10-testing-framework`, `config-reference` | rewritten shorter in Aug 2026 | **larger than RU** | **larger than RU** | inverted: translations still assert claims RU has withdrawn |
+```powershell
+git show archive/docs-en-pl-frozen-2026:docs/en/00-overview.md
+```
 
-Two structural facts behind the freeze:
-
-- **0 of 28 EN/PL files carry a dated synchronization header.** By the rule in the table below,
-  that makes the entire EN/PL tree informative, never normative.
-- **~114 of 144 RU documents (79%) were never translated**, including every "current front door"
-  listed below (`ru/backend/README.md`, `ru/admin-ui/README.md`, `ru/simulator/README.md`,
-  `ru/documentation-rules.md`) and all of `ru/simulator/` (81 files).
-
-Known orphan translations — EN/PL files whose RU counterpart was archived or moved, so the
-same-filename correspondence no longer holds. Cleanup candidates, not sources of truth:
-
-- `en/admin-console-minimal-spec.md`, `pl/admin-console-minimal-spec.md` — RU original is archived at `ru/admin-ui/specs/archive/admin-console-minimal-spec.md`
-- `en/admin-ui-spec.md`, `pl/admin-ui-spec.md` — RU moved to `ru/admin-ui/specs/admin-ui-spec.md`
-- `en/pwa-client-ui-spec.md`, `pl/pwa-client-ui-spec.md` — RU moved to `ru/pwa/specs/pwa-client-ui-spec.md`
-- `en/concept/09-behavior-simulator-application.md`, `pl/concept/09-aplikacja-symulator-zachowan.md` — RU content moved to `ru/simulator/backend/GEO-community-simulator-application.md`
-
-Lifting the freeze is a deliberate decision: it means re-translating from RU and stamping each
-file with a synchronization source and date.
+RU (`docs/ru/`) is the primary and only maintained documentation tree.
 
 ## Current front doors
 

@@ -1,16 +1,16 @@
 # Typography (Design System v2)
 
-Цель: сделать типографику в реализации `simulator-ui/v2` визуально совместимой с референсом из [`plans/ui-style-comparison.html`](../../../plans/ui-style-comparison.html:1).
+Цель: сделать типографику в реализации `simulator-ui/v2` визуально совместимой с референсом из исторического дизайн-макета (`plans/ui-style-comparison.html`, локальный некоммитируемый референс).
 
 ## 1) Типографические токены
 
-Источник токенов: [`simulator-ui/v2/src/ui-kit/designSystem.tokens.css`](designSystem.tokens.css:1).
+Источник токенов: [`designSystem.tokens.css`](designSystem.tokens.css#L1).
 
 ### Density (Compact / Comfortable)
 
 Механизм: атрибут `data-density='compact'|'comfortable'` задаёт **только геометрию/ритм**, без изменения базовых размеров шрифта.
 
-Реализовано через токены (см. [`designSystem.tokens.css`](designSystem.tokens.css:1)):
+Реализовано через токены (см. [`designSystem.tokens.css`](designSystem.tokens.css#L1)):
 
 - Ритм/отступы: `--ds-space-1..4`.
 - Высота контролов/кнопок:
@@ -20,7 +20,7 @@
   - `--ds-control-padding-x` (база + delta)
   - `--ds-button-padding-x` (база + delta)
 
-Примитивы читают эти значения в [`designSystem.primitives.css`](designSystem.primitives.css:1) (например, `.ds-input`, `.ds-btn`).
+Примитивы читают эти значения в [`designSystem.primitives.css`](designSystem.primitives.css#L1) (например, `.ds-input`, `.ds-btn`).
 
 ### HUD casing (регистр)
 
@@ -115,7 +115,7 @@ HUD тема выставляет `uppercase`, остальные — `none`.
 
 ## 2) Маппинг: элемент → класс → токены → целевой вид
 
-Реализация классов: [`simulator-ui/v2/src/ui-kit/designSystem.primitives.css`](designSystem.primitives.css:1).
+Реализация классов: [`designSystem.primitives.css`](designSystem.primitives.css#L1).
 
 | Элемент (в UI) | Класс (ds-*) | Основные токены | Целевой вид |
 |---|---|---|---|
@@ -131,9 +131,9 @@ HUD тема выставляет `uppercase`, остальные — `none`.
 
 Ссылки:
 
-- Референс: [`plans/ui-style-comparison.html`](../../../plans/ui-style-comparison.html:1)
+- Референс: `plans/ui-style-comparison.html` (локальный исторический макет, не отслеживается в git)
 - Реализация (dev): `simulator-ui/v2` (Vite)
-- Внутренний демо-экран примитивов (если используется в проекте): `simulator-ui/v2/design-system-demo.html`
+- Внутренний демо-экран примитивов (если используется в проекте): [`design-system-demo.html`](../../design-system-demo.html)
 
 Проверяем глазами:
 
@@ -147,7 +147,7 @@ HUD тема выставляет `uppercase`, остальные — `none`.
 
 ## Shadcn fidelity notes
 
-Точные значения, которыми «прибиваем» визуальное совпадение с shadcn-колонкой из [`plans/ui-style-comparison.html`](../../../plans/ui-style-comparison.html:1).
+Точные значения, которыми «прибиваем» визуальное совпадение с shadcn-колонкой из исторического макета `plans/ui-style-comparison.html` (локальный некоммитируемый референс).
 
 1) Section label / section headings (класс `.ds-section-label`, `.ds-kicker`)
 

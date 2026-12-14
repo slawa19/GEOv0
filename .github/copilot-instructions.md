@@ -22,17 +22,19 @@
 - Admin UI: http://localhost:5173/
 - Simulator UI: http://localhost:5176/?mode=real
 
-### Тесты
+### Тесты (canonical entrypoints)
+
+> Backend-тир требует PostgreSQL (`tests/conftest.py` отказывает без `TEST_DATABASE_URL`). Используйте `scripts/verify_local.ps1` (детали и `-TaskSlug` — в [`AGENTS.md`](../AGENTS.md) §5):
 
 ```powershell
-# Все unit-тесты
-.\.venv\Scripts\python.exe -m pytest tests/unit/ -v
+# Конкретный тест или группа файлов через canonical runner:
+.\scripts\verify_local.ps1 -TaskSlug copilot_check -BackendOnly -BackendSelector tests/integration/test_payments_idempotency.py
 
-# Конкретная группа тестов
-.\.venv\Scripts\python.exe -m pytest tests/unit/ -k "clearing" -v
+# Полный тир инструментов (без БД):
+.\scripts\verify_local.ps1 -TaskSlug copilot_tooling -ToolingOnly -ToolingPartition all
 
-# С coverage
-.\.venv\Scripts\python.exe -m pytest tests/unit/ --cov=app --cov-report=term-missing
+# Только UI (lint/typecheck/test/build обоих фронтендов):
+.\scripts\verify_local.ps1 -TaskSlug copilot_ui -UiOnly
 ```
 
 ### Проверка БД
@@ -46,8 +48,11 @@
 ## Where to look first (project semantics)
 
 - Protocol and semantics:
-  - `docs/ru/concept/Проект GEO — 7. GEO v0.1 — базовый протокол кредитной сети для локальных сообществ и кластеров.md`
-  - `docs/ru/concept/Проект GEO — 6. Архитектура, ревизия v0.1.md`
+  - [`docs/ru/02-protocol-spec.md`](../docs/ru/02-protocol-spec.md)
+  - [`docs/ru/03-architecture.md`](../docs/ru/03-architecture.md)
+  - [`docs/ru/09-decisions-and-defaults.md`](../docs/ru/09-decisions-and-defaults.md)
+- Agent rules, gates and review discipline: [`AGENTS.md`](../AGENTS.md)
+- Program registry and authorization status: [`specs/README.md`](../specs/README.md)
 
 ## Admin UI conventions
 
@@ -73,9 +78,8 @@
 
 ## Development standards (must-follow)
 
-- Full source of truth for development standards: `docs/ru/development-standards.md`.
-- Compact AI-agent version: `.clinerules`.
-- When updating development rules, keep `docs/ru/development-standards.md` and `.clinerules` in sync.
+- Agent operational contract & gates: [`AGENTS.md`](../AGENTS.md).
+- Development standards: [`docs/ru/development-standards.md`](../docs/ru/development-standards.md).
 - For TypeScript/Vue work in `simulator-ui/v2`, follow these mandatory rules:
   - no `as any` in runtime code;
   - no `as any` in tests, mocks, DOM event literals, `mock.calls`, window/document stubs;
@@ -121,7 +125,7 @@ Goal: minimize back-and-forth for routine refactors while staying safe.
 
 ## Interaction policy: file links in chat
 
-- When referencing workspace files in chat responses, use workspace-relative Markdown links, for example `[plans/INDEX.md](../plans/INDEX.md)`.
+- When referencing workspace files in chat responses, use workspace-relative Markdown links, for example `[AGENTS.md](../AGENTS.md)`.
 - Do not use absolute Windows paths in Markdown links in chat responses; they may not open from the chat UI.
 - If a clickable file reference is needed, prefer the repo-relative path exactly as it appears in the workspace.
 
@@ -158,7 +162,7 @@ evt.model_dump(mode="json", by_alias=True)
 ### Backend restart for UI validation (Copilot must do this)
 
 - If changes affect backend behavior that the UI depends on (routes, schemas, auth, SSE/events, config/env flags, DB seeding, dependency changes), Copilot MUST restart the backend (or full stack) before validating in the browser.
-- Preferred command: `\.\scripts\run_full_stack.ps1 -Action restart`.
+- Preferred command: `.\scripts\run_full_stack.ps1 -Action restart`.
 - If only frontend code changed (UI rendering, CSS, client-only state), no restart is required.
 - When in doubt, restart first to avoid testing against stale server code.
 
