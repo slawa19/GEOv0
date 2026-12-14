@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Деревня GEO</title>
+</head>
+<body>
+  <main class="stage">
+    <canvas id="world" role="img" aria-label="Пиксельная деревня: жители сети GEO ходят по дорогам доверия"></canvas>
+    <div id="labels" class="labels"></div>
+
+    <header class="sign">
+      <h1 id="title">Деревня GEO</h1>
+      <p id="subtitle"></p>
+    </header>
+
+    <nav class="hud" aria-label="Плеер и камера">
+      <span id="conn" class="conn" data-state="connecting">подключаюсь…</span>
+      <label class="hud-select" title="Сценарий симуляции">
+        <select id="scenario" aria-label="Сценарий">
+          <option value="community-story-10">История общины (10)</option>
+        </select>
+      </label>
+      <button id="play" type="button" title="Пауза / Продолжить">Пауза</button>
+      <label class="hud-select" title="Скорость воспроизведения">
+        <select id="speed" aria-label="Скорость">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="3">3×</option>
+        </select>
+      </label>
+      <button id="restart" type="button" title="Перезапустить прогон сначала">Заново</button>
+      <span class="hud-sep" aria-hidden="true"></span>
+      <button id="zoom-out" type="button" title="Отдалить (−)">−</button>
+      <button id="zoom-fit" type="button" title="Показать всю деревню и включить автофокус">⌂</button>
+      <button id="zoom-in" type="button" title="Приблизить (+)">+</button>
+      <button id="plaques-toggle" type="button" title="Показать все лимиты на дорогах" aria-pressed="false">👁</button>
+      <button id="mute" type="button" title="Звуки деревни (вкл/выкл)" aria-pressed="false">🔇</button>
+      <button id="lang" type="button" title="Язык / Language">RU</button>
+      <a id="mode" href="?mode=replay">Запись</a>
+    </nav>
+
+    <div id="caption" class="caption" role="status" aria-live="polite" hidden></div>
+    <aside id="inspector" class="inspector" aria-live="polite" hidden></aside>
+    <div class="hint" aria-hidden="true">
+      <span class="hint-item"><kbd>ЛКМ</kbd> житель / дорога</span>
+      <span class="hint-dot">·</span>
+      <span class="hint-item"><kbd>Тянуть</kbd> карта</span>
+      <span class="hint-dot">·</span>
+      <span class="hint-item"><kbd>Колесо</kbd> зум</span>
+    </div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

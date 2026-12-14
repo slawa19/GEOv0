@@ -1,0 +1,3287 @@
+{
+ "recorded_at": "2026-12-02T18:05:44.121Z",
+ "scenario_id": "community-story-10",
+ "equivalent": "UAH",
+ "run_id": "run_20261202_180249_130b0111",
+ "scenario": {
+  "api_version": "simulator-api/1",
+  "scenario_id": "community-story-10",
+  "name": "История сообщества (10 жителей)",
+  "description": {
+   "ru": "Короткая объяснимая история: прямая покупка, покупка через посредника, накопление долгов, новый участник, круг долгов и его клиринг, заморозка участника и отказ без доверия. Запуск: intensity 0, инъекции включены (SIMULATOR_REAL_ENABLE_INJECT=1).",
+   "en": "A short explainable story: a direct purchase, a purchase through an intermediary, debts piling up, a newcomer, a circle of debts and its clearing, a frozen participant and a refusal without trust. Run with intensity 0 and injects enabled (SIMULATOR_REAL_ENABLE_INJECT=1)."
+  },
+  "created_at": null,
+  "participants_count": 10,
+  "trustlines_count": 8,
+  "equivalents": [
+   "UAH"
+  ],
+  "clusters_count": null,
+  "hubs_count": null,
+  "tags": null,
+  "episodes": [
+   {
+    "index": 0,
+    "time_ms": 3000,
+    "caption": {
+     "ru": "Знакомство. Десять жителей села. Каждый видит, кто кому доверяет, — и больше ничего: денег у сети нет, есть только доверие.",
+     "en": "Meet the village: ten neighbours. Everyone can see who trusts whom and nothing more: the network holds no money, only trust."
+    },
+    "pause_after": true,
+    "kind": "note",
+    "focus": {
+     "pids": [],
+     "edges": []
+    },
+    "anchor": null,
+    "expected_cycle": null
+   },
+   {
+    "index": 1,
+    "time_ms": 8000,
+    "caption": {
+     "ru": "Олена покупает хлеб в пекарне. Пекарня ей доверяет, поэтому платёж идёт напрямую, и у Олены появляется долг перед пекарней на 40.",
+     "en": "Olena buys bread at the bakery. The bakery trusts her, so the payment goes straight through and Olena now owes the bakery 40."
+    },
+    "pause_after": true,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_olena",
+      "cs_bakery"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.updated",
+     "from": "cs_olena",
+     "to": "cs_bakery",
+     "amount": "40.00",
+     "equivalent": "UAH",
+     "time_ms": 8000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 2,
+    "time_ms": 13000,
+    "caption": {
+     "ru": "Тарас покупает у фермы, но напрямую они не связаны. Платёж идёт через Магазин: Тарас должен Магазину, Магазин должен Ферме.",
+     "en": "Taras buys from the farm, but they are not connected directly. The payment goes through the Shop: Taras owes the Shop, the Shop owes the Farm."
+    },
+    "pause_after": true,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_taras",
+      "cs_farm"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.updated",
+     "from": "cs_taras",
+     "to": "cs_farm",
+     "amount": "60.00",
+     "equivalent": "UAH",
+     "time_ms": 13000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 3,
+    "time_ms": 18000,
+    "caption": {
+     "ru": "Ферма платит Млину за муку: долг Фермы перед Млином — 50. Долги копятся, деньги никуда не переезжали.",
+     "en": "The Farm pays the Mill for flour: the Farm owes the Mill 50. Debts pile up; no money has moved anywhere."
+    },
+    "pause_after": false,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_farm",
+      "cs_mill"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.updated",
+     "from": "cs_farm",
+     "to": "cs_mill",
+     "amount": "50.00",
+     "equivalent": "UAH",
+     "time_ms": 18000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 4,
+    "time_ms": 23000,
+    "caption": {
+     "ru": "Пекарня тоже берёт муку на Млине: ещё 30 долга. Пока это цепочки, а не круг.",
+     "en": "The Bakery also buys flour from the Mill: 30 more in debt. So far these are chains, not a circle."
+    },
+    "pause_after": false,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_bakery",
+      "cs_mill"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.updated",
+     "from": "cs_bakery",
+     "to": "cs_mill",
+     "amount": "30.00",
+     "equivalent": "UAH",
+     "time_ms": 23000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 5,
+    "time_ms": 28000,
+    "caption": {
+     "ru": "В село приезжает Дмитро. Магазин готов ему доверять, а он доверяет Млину: в сети появились две новые линии доверия.",
+     "en": "Dmytro arrives in the village. The Shop is willing to trust him and he trusts the Mill: two new lines of trust appear."
+    },
+    "pause_after": true,
+    "kind": "inject",
+    "focus": {
+     "pids": [
+      "cs_dmytro",
+      "cs_shop",
+      "cs_mill"
+     ],
+     "edges": [
+      {
+       "from": "cs_shop",
+       "to": "cs_dmytro"
+      },
+      {
+       "from": "cs_dmytro",
+       "to": "cs_mill"
+      }
+     ]
+    },
+    "anchor": {
+     "event": "topology.changed",
+     "from": null,
+     "to": null,
+     "amount": null,
+     "equivalent": null,
+     "time_ms": 28000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 6,
+    "time_ms": 33000,
+    "caption": {
+     "ru": "Млин расплачивается с Дмитром: долг Млина перед Дмитром — 40.",
+     "en": "The Mill pays Dmytro: the Mill owes Dmytro 40."
+    },
+    "pause_after": false,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_mill",
+      "cs_dmytro"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.updated",
+     "from": "cs_mill",
+     "to": "cs_dmytro",
+     "amount": "40.00",
+     "equivalent": "UAH",
+     "time_ms": 33000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 7,
+    "time_ms": 38000,
+    "caption": {
+     "ru": "Дмитро платит Магазину, и долги замыкаются в круг: Магазин должен Ферме, Ферма — Млину, Млин — Дмитру, Дмитро — Магазину.",
+     "en": "Dmytro pays the Shop and the debts close into a circle: the Shop owes the Farm, the Farm owes the Mill, the Mill owes Dmytro, Dmytro owes the Shop."
+    },
+    "pause_after": true,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_dmytro",
+      "cs_shop"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.updated",
+     "from": "cs_dmytro",
+     "to": "cs_shop",
+     "amount": "40.00",
+     "equivalent": "UAH",
+     "time_ms": 38000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 8,
+    "time_ms": 43000,
+    "caption": {
+     "ru": "Клиринг. Круг долгов уменьшен на 40 по каждому звену, и никто ничего не платил. Долги Млина Дмитру и Дмитра Магазину исчезли целиком, долг Магазина Ферме уменьшился с 60 до 20, долг Фермы Млину — с 50 до 10. Чистая позиция каждого участника осталась прежней.",
+     "en": "Clearing. The circle of debts is reduced by 40 on every link and nobody paid anything. The Mill's debt to Dmytro and Dmytro's debt to the Shop are gone entirely, the Shop's debt to the Farm fell from 60 to 20 and the Farm's debt to the Mill from 50 to 10. Nobody's net position changed."
+    },
+    "pause_after": true,
+    "kind": "clearing",
+    "focus": {
+     "pids": [
+      "cs_farm",
+      "cs_shop",
+      "cs_dmytro",
+      "cs_mill"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "clearing.done",
+     "from": null,
+     "to": null,
+     "amount": null,
+     "equivalent": null,
+     "time_ms": 43000
+    },
+    "expected_cycle": [
+     "cs_farm",
+     "cs_shop",
+     "cs_dmytro",
+     "cs_mill"
+    ]
+   },
+   {
+    "index": 9,
+    "time_ms": 48000,
+    "caption": {
+     "ru": "Тарас выбывает из сети: его участие заморожено. Долг Тараса Магазину — 60 — остаётся на виду, но платежи через него больше невозможны.",
+     "en": "Taras drops out of the network: his participation is frozen. His 60 debt to the Shop stays in plain sight, but nothing can be routed through him any more."
+    },
+    "pause_after": true,
+    "kind": "inject",
+    "focus": {
+     "pids": [
+      "cs_taras",
+      "cs_shop"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "topology.changed",
+     "from": null,
+     "to": null,
+     "amount": null,
+     "equivalent": null,
+     "time_ms": 48000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 10,
+    "time_ms": 53000,
+    "caption": {
+     "ru": "Петро хочет заплатить Нине, но у Нины нет ни одной линии доверия, и платёж не может до неё дойти. Платёж отклонён, ничего не сдвинулось: сеть не выдумывает кредит за людей.",
+     "en": "Petro wants to pay Nina, but Nina has no line of trust at all, so the payment has no way to reach her. It is refused and nothing moves: the network does not invent credit on anyone's behalf."
+    },
+    "pause_after": true,
+    "kind": "payment",
+    "focus": {
+     "pids": [
+      "cs_petro",
+      "cs_nina"
+     ],
+     "edges": []
+    },
+    "anchor": {
+     "event": "tx.failed",
+     "from": "cs_petro",
+     "to": "cs_nina",
+     "amount": null,
+     "equivalent": "UAH",
+     "time_ms": 53000
+    },
+    "expected_cycle": null
+   },
+   {
+    "index": 11,
+    "time_ms": 58000,
+    "caption": {
+     "ru": "Итог. Долги видны, круг погашен без денег, а там, где нет доверия, платежа нет. Это и есть сеть взаимного кредита.",
+     "en": "In short: debts are visible, a circle was wiped out without any money, and where there is no trust there is no payment. That is a mutual-credit network."
+    },
+    "pause_after": true,
+    "kind": "note",
+    "focus": {
+     "pids": [],
+     "edges": []
+    },
+    "anchor": null,
+    "expected_cycle": null
+   }
+  ],
+  "playback": {
+   "tick_seconds": 2.5,
+   "intensity_percent": 0,
+   "inject_enabled": true
+  }
+ },
+ "snapshot": {
+  "equivalent": "UAH",
+  "generated_at": "2026-12-02T18:02:49.081228Z",
+  "nodes": [
+   {
+    "id": "run_20261202_180249_130b0111:p1",
+    "name": "Олена",
+    "type": "person",
+    "status": "active",
+    "links_count": 1,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "person",
+    "viz_shape_key": "circle",
+    "viz_size": {
+     "w": 30,
+     "h": 30
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p2",
+    "name": "Тарас",
+    "type": "person",
+    "status": "active",
+    "links_count": 1,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "person",
+    "viz_shape_key": "circle",
+    "viz_size": {
+     "w": 30,
+     "h": 30
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p3",
+    "name": "Марія",
+    "type": "person",
+    "status": "active",
+    "links_count": 1,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "person",
+    "viz_shape_key": "circle",
+    "viz_size": {
+     "w": 30,
+     "h": 30
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p4",
+    "name": "Іван",
+    "type": "person",
+    "status": "active",
+    "links_count": 1,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "person",
+    "viz_shape_key": "circle",
+    "viz_size": {
+     "w": 30,
+     "h": 30
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p5",
+    "name": "Петро",
+    "type": "person",
+    "status": "active",
+    "links_count": 1,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "person",
+    "viz_shape_key": "circle",
+    "viz_size": {
+     "w": 30,
+     "h": 30
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p6",
+    "name": "Ніна",
+    "type": "person",
+    "status": "active",
+    "links_count": null,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "person",
+    "viz_shape_key": "circle",
+    "viz_size": {
+     "w": 30,
+     "h": 30
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p7",
+    "name": "Пекарня",
+    "type": "business",
+    "status": "active",
+    "links_count": 3,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "business",
+    "viz_shape_key": "rounded-rect",
+    "viz_size": {
+     "w": 49,
+     "h": 42
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p8",
+    "name": "Ферма",
+    "type": "business",
+    "status": "active",
+    "links_count": 2,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "business",
+    "viz_shape_key": "rounded-rect",
+    "viz_size": {
+     "w": 49,
+     "h": 42
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p9",
+    "name": "Млин",
+    "type": "business",
+    "status": "active",
+    "links_count": 2,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "business",
+    "viz_shape_key": "rounded-rect",
+    "viz_size": {
+     "w": 49,
+     "h": 42
+    },
+    "viz_badge_key": null
+   },
+   {
+    "id": "run_20261202_180249_130b0111:p10",
+    "name": "Магазин",
+    "type": "business",
+    "status": "active",
+    "links_count": 4,
+    "net_balance_atoms": "0",
+    "net_sign": 0,
+    "net_balance": "0.00",
+    "viz_color_key": "business",
+    "viz_shape_key": "rounded-rect",
+    "viz_size": {
+     "w": 49,
+     "h": 42
+    },
+    "viz_badge_key": null
+   }
+  ],
+  "links": [
+   {
+    "source": "run_20261202_180249_130b0111:p7",
+    "target": "run_20261202_180249_130b0111:p1",
+    "id": null,
+    "trust_limit": "200.00",
+    "used": "0.00",
+    "available": "200.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p10",
+    "target": "run_20261202_180249_130b0111:p2",
+    "id": null,
+    "trust_limit": "200.00",
+    "used": "0.00",
+    "available": "200.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p8",
+    "target": "run_20261202_180249_130b0111:p10",
+    "id": null,
+    "trust_limit": "300.00",
+    "used": "0.00",
+    "available": "300.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p9",
+    "target": "run_20261202_180249_130b0111:p8",
+    "id": null,
+    "trust_limit": "200.00",
+    "used": "0.00",
+    "available": "200.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p9",
+    "target": "run_20261202_180249_130b0111:p7",
+    "id": null,
+    "trust_limit": "200.00",
+    "used": "0.00",
+    "available": "200.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p10",
+    "target": "run_20261202_180249_130b0111:p3",
+    "id": null,
+    "trust_limit": "100.00",
+    "used": "0.00",
+    "available": "100.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p10",
+    "target": "run_20261202_180249_130b0111:p4",
+    "id": null,
+    "trust_limit": "100.00",
+    "used": "0.00",
+    "available": "100.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   },
+   {
+    "source": "run_20261202_180249_130b0111:p7",
+    "target": "run_20261202_180249_130b0111:p5",
+    "id": null,
+    "trust_limit": "100.00",
+    "used": "0.00",
+    "available": "100.00",
+    "status": "active",
+    "close_requested_at": null,
+    "viz_color_key": null,
+    "viz_width_key": "thin",
+    "viz_alpha_key": "active"
+   }
+  ],
+  "palette": null,
+  "limits": null,
+  "api_version": "simulator-api/1"
+ },
+ "frames": [
+  {
+   "t_ms": 47,
+   "id": "evt_run_20261202_180249_130b0111_000002",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000002",
+    "ts": "2026-12-02T18:02:49.089607Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 0,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 2485,
+   "id": "evt_run_20261202_180249_130b0111_000003",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000003",
+    "ts": "2026-12-02T18:02:51.572683Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 1000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 4999,
+   "id": "evt_run_20261202_180249_130b0111_000004",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000004",
+    "ts": "2026-12-02T18:02:54.086942Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 2000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 7517,
+   "id": "evt_run_20261202_180249_130b0111_000005",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000005",
+    "ts": "2026-12-02T18:02:56.603629Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 3000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 9028,
+   "id": "evt_run_20261202_180249_130b0111_000006",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000006",
+    "ts": "2026-12-02T18:02:58.114782Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 3000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 10037,
+   "id": "evt_run_20261202_180249_130b0111_000007",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000007",
+    "ts": "2026-12-02T18:02:59.123642Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 4000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 12563,
+   "id": "evt_run_20261202_180249_130b0111_000008",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000008",
+    "ts": "2026-12-02T18:03:01.649999Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 5000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 15077,
+   "id": "evt_run_20261202_180249_130b0111_000009",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000009",
+    "ts": "2026-12-02T18:03:04.164486Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 6000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 17596,
+   "id": "evt_run_20261202_180249_130b0111_000010",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000010",
+    "ts": "2026-12-02T18:03:06.683596Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 7000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 0,
+    "committed_total": 0,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": null,
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 20158,
+   "id": "evt_run_20261202_180249_130b0111_000011",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000011",
+    "ts": "2026-12-02T18:03:09.243735Z",
+    "type": "tx.updated",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p1",
+    "to": "run_20261202_180249_130b0111:p7",
+    "amount": "40.00",
+    "amount_flyout": true,
+    "ttl_ms": 1200,
+    "intensity_key": null,
+    "edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p1",
+      "to": "run_20261202_180249_130b0111:p7",
+      "style": null
+     }
+    ],
+    "node_badges": null,
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p1",
+      "net_balance_atoms": "4000",
+      "net_sign": -1,
+      "net_balance": "-40.00",
+      "viz_color_key": "debt-0",
+      "viz_shape_key": "circle",
+      "viz_size": {
+       "w": 30,
+       "h": 30
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p7",
+      "net_balance_atoms": "4000",
+      "net_sign": 1,
+      "net_balance": "40.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 49,
+       "h": 42
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p7",
+      "target": "run_20261202_180249_130b0111:p1",
+      "used": "40.00",
+      "available": "160.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 20161,
+   "id": "evt_run_20261202_180249_130b0111_000012",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000012",
+    "ts": "2026-12-02T18:03:09.248024Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 8000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 1,
+    "committed_total": 1,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 21673,
+   "id": "evt_run_20261202_180249_130b0111_000013",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000013",
+    "ts": "2026-12-02T18:03:10.759803Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 8000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 1,
+    "committed_total": 1,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 22682,
+   "id": "evt_run_20261202_180249_130b0111_000014",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000014",
+    "ts": "2026-12-02T18:03:11.768302Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 9000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 1,
+    "committed_total": 1,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 25209,
+   "id": "evt_run_20261202_180249_130b0111_000015",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000015",
+    "ts": "2026-12-02T18:03:14.296562Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 10000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 1,
+    "committed_total": 1,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 27724,
+   "id": "evt_run_20261202_180249_130b0111_000016",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000016",
+    "ts": "2026-12-02T18:03:16.811030Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 11000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 1,
+    "committed_total": 1,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 30244,
+   "id": "evt_run_20261202_180249_130b0111_000017",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000017",
+    "ts": "2026-12-02T18:03:19.331058Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 12000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 1,
+    "committed_total": 1,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 32804,
+   "id": "evt_run_20261202_180249_130b0111_000018",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000018",
+    "ts": "2026-12-02T18:03:21.889371Z",
+    "type": "tx.updated",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p2",
+    "to": "run_20261202_180249_130b0111:p8",
+    "amount": "60.00",
+    "amount_flyout": true,
+    "ttl_ms": 1200,
+    "intensity_key": null,
+    "edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p2",
+      "to": "run_20261202_180249_130b0111:p10",
+      "style": null
+     },
+     {
+      "from": "run_20261202_180249_130b0111:p10",
+      "to": "run_20261202_180249_130b0111:p8",
+      "style": null
+     }
+    ],
+    "node_badges": null,
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p10",
+      "net_balance_atoms": "0",
+      "net_sign": 0,
+      "net_balance": "0.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 45,
+       "h": 38
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p2",
+      "net_balance_atoms": "6000",
+      "net_sign": -1,
+      "net_balance": "-60.00",
+      "viz_color_key": "debt-0",
+      "viz_shape_key": "circle",
+      "viz_size": {
+       "w": 30,
+       "h": 30
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p8",
+      "net_balance_atoms": "6000",
+      "net_sign": 1,
+      "net_balance": "60.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 49,
+       "h": 42
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p10",
+      "target": "run_20261202_180249_130b0111:p2",
+      "used": "60.00",
+      "available": "140.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     },
+     {
+      "source": "run_20261202_180249_130b0111:p8",
+      "target": "run_20261202_180249_130b0111:p10",
+      "used": "60.00",
+      "available": "240.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "thick",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 32808,
+   "id": "evt_run_20261202_180249_130b0111_000019",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000019",
+    "ts": "2026-12-02T18:03:21.894398Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 13000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 2,
+    "committed_total": 2,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 34326,
+   "id": "evt_run_20261202_180249_130b0111_000020",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000020",
+    "ts": "2026-12-02T18:03:23.413396Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 13000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 2,
+    "committed_total": 2,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 35328,
+   "id": "evt_run_20261202_180249_130b0111_000021",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000021",
+    "ts": "2026-12-02T18:03:24.415445Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 14000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 2,
+    "committed_total": 2,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 37856,
+   "id": "evt_run_20261202_180249_130b0111_000022",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000022",
+    "ts": "2026-12-02T18:03:26.943238Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 15000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 2,
+    "committed_total": 2,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 40374,
+   "id": "evt_run_20261202_180249_130b0111_000023",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000023",
+    "ts": "2026-12-02T18:03:29.461013Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 16000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 2,
+    "committed_total": 2,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 42896,
+   "id": "evt_run_20261202_180249_130b0111_000024",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000024",
+    "ts": "2026-12-02T18:03:31.983197Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 17000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 2,
+    "committed_total": 2,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 45478,
+   "id": "evt_run_20261202_180249_130b0111_000025",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000025",
+    "ts": "2026-12-02T18:03:34.561958Z",
+    "type": "tx.updated",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p8",
+    "to": "run_20261202_180249_130b0111:p9",
+    "amount": "50.00",
+    "amount_flyout": true,
+    "ttl_ms": 1200,
+    "intensity_key": null,
+    "edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p8",
+      "to": "run_20261202_180249_130b0111:p9",
+      "style": null
+     }
+    ],
+    "node_badges": null,
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p8",
+      "net_balance_atoms": "1000",
+      "net_sign": 1,
+      "net_balance": "10.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 41,
+       "h": 35
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p9",
+      "net_balance_atoms": "5000",
+      "net_sign": 1,
+      "net_balance": "50.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 47,
+       "h": 40
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p9",
+      "target": "run_20261202_180249_130b0111:p8",
+      "used": "50.00",
+      "available": "150.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 45483,
+   "id": "evt_run_20261202_180249_130b0111_000026",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000026",
+    "ts": "2026-12-02T18:03:34.569715Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 18000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 3,
+    "committed_total": 3,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 48040,
+   "id": "evt_run_20261202_180249_130b0111_000027",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000027",
+    "ts": "2026-12-02T18:03:37.127220Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 19000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 3,
+    "committed_total": 3,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 50562,
+   "id": "evt_run_20261202_180249_130b0111_000028",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000028",
+    "ts": "2026-12-02T18:03:39.649466Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 20000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 3,
+    "committed_total": 3,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 53076,
+   "id": "evt_run_20261202_180249_130b0111_000029",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000029",
+    "ts": "2026-12-02T18:03:42.163611Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 21000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 3,
+    "committed_total": 3,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 55597,
+   "id": "evt_run_20261202_180249_130b0111_000030",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000030",
+    "ts": "2026-12-02T18:03:44.684637Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 22000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 3,
+    "committed_total": 3,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 58156,
+   "id": "evt_run_20261202_180249_130b0111_000031",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000031",
+    "ts": "2026-12-02T18:03:47.241624Z",
+    "type": "tx.updated",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p7",
+    "to": "run_20261202_180249_130b0111:p9",
+    "amount": "30.00",
+    "amount_flyout": true,
+    "ttl_ms": 1200,
+    "intensity_key": null,
+    "edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p7",
+      "to": "run_20261202_180249_130b0111:p9",
+      "style": null
+     }
+    ],
+    "node_badges": null,
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p7",
+      "net_balance_atoms": "1000",
+      "net_sign": 1,
+      "net_balance": "10.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 41,
+       "h": 35
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p9",
+      "net_balance_atoms": "8000",
+      "net_sign": 1,
+      "net_balance": "80.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 49,
+       "h": 42
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p9",
+      "target": "run_20261202_180249_130b0111:p7",
+      "used": "30.00",
+      "available": "170.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 58158,
+   "id": "evt_run_20261202_180249_130b0111_000032",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000032",
+    "ts": "2026-12-02T18:03:47.245725Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 23000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 60678,
+   "id": "evt_run_20261202_180249_130b0111_000033",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000033",
+    "ts": "2026-12-02T18:03:49.764930Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 24000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 63211,
+   "id": "evt_run_20261202_180249_130b0111_000034",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000034",
+    "ts": "2026-12-02T18:03:52.297625Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 25000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 65731,
+   "id": "evt_run_20261202_180249_130b0111_000035",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000035",
+    "ts": "2026-12-02T18:03:54.816355Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 26000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 68248,
+   "id": "evt_run_20261202_180249_130b0111_000036",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000036",
+    "ts": "2026-12-02T18:03:57.335436Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 27000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 70776,
+   "id": "evt_run_20261202_180249_130b0111_000037",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000037",
+    "ts": "2026-12-02T18:03:59.862773Z",
+    "type": "topology.changed",
+    "equivalent": "UAH",
+    "payload": {
+     "added_nodes": [
+      {
+       "pid": "run_20261202_180249_130b0111:p11",
+       "name": "Дмитро",
+       "type": "person"
+      }
+     ],
+     "removed_nodes": [],
+     "frozen_nodes": [],
+     "added_edges": [
+      {
+       "from_pid": "run_20261202_180249_130b0111:p10",
+       "to_pid": "run_20261202_180249_130b0111:p11",
+       "equivalent_code": "UAH",
+       "limit": "150.00"
+      },
+      {
+       "from_pid": "run_20261202_180249_130b0111:p11",
+       "to_pid": "run_20261202_180249_130b0111:p9",
+       "equivalent_code": "UAH",
+       "limit": "150.00"
+      }
+     ],
+     "removed_edges": [],
+     "frozen_edges": [],
+     "node_patch": null,
+     "edge_patch": null
+    }
+   }
+  },
+  {
+   "t_ms": 70789,
+   "id": "evt_run_20261202_180249_130b0111_000038",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000038",
+    "ts": "2026-12-02T18:03:59.875844Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 28000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 72308,
+   "id": "evt_run_20261202_180249_130b0111_000039",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000039",
+    "ts": "2026-12-02T18:04:01.395067Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 28000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 73309,
+   "id": "evt_run_20261202_180249_130b0111_000040",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000040",
+    "ts": "2026-12-02T18:04:02.395222Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 29000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 75841,
+   "id": "evt_run_20261202_180249_130b0111_000041",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000041",
+    "ts": "2026-12-02T18:04:04.927719Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 30000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 78355,
+   "id": "evt_run_20261202_180249_130b0111_000042",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000042",
+    "ts": "2026-12-02T18:04:07.441981Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 31000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 80876,
+   "id": "evt_run_20261202_180249_130b0111_000043",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000043",
+    "ts": "2026-12-02T18:04:09.962724Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 32000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 4,
+    "committed_total": 4,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 83437,
+   "id": "evt_run_20261202_180249_130b0111_000044",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000044",
+    "ts": "2026-12-02T18:04:12.522818Z",
+    "type": "tx.updated",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p9",
+    "to": "run_20261202_180249_130b0111:p11",
+    "amount": "40.00",
+    "amount_flyout": true,
+    "ttl_ms": 1200,
+    "intensity_key": null,
+    "edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p9",
+      "to": "run_20261202_180249_130b0111:p11",
+      "style": null
+     }
+    ],
+    "node_badges": null,
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p11",
+      "net_balance_atoms": "4000",
+      "net_sign": 1,
+      "net_balance": "40.00",
+      "viz_color_key": "person",
+      "viz_shape_key": "circle",
+      "viz_size": {
+       "w": 29,
+       "h": 29
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p9",
+      "net_balance_atoms": "4000",
+      "net_sign": 1,
+      "net_balance": "40.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 48,
+       "h": 40
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p11",
+      "target": "run_20261202_180249_130b0111:p9",
+      "used": "40.00",
+      "available": "110.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 83440,
+   "id": "evt_run_20261202_180249_130b0111_000045",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000045",
+    "ts": "2026-12-02T18:04:12.526424Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 33000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 5,
+    "committed_total": 5,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 85960,
+   "id": "evt_run_20261202_180249_130b0111_000046",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000046",
+    "ts": "2026-12-02T18:04:15.046361Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 34000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 5,
+    "committed_total": 5,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 88485,
+   "id": "evt_run_20261202_180249_130b0111_000047",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000047",
+    "ts": "2026-12-02T18:04:17.572524Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 35000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 5,
+    "committed_total": 5,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 91000,
+   "id": "evt_run_20261202_180249_130b0111_000048",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000048",
+    "ts": "2026-12-02T18:04:20.086927Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 36000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 5,
+    "committed_total": 5,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 93521,
+   "id": "evt_run_20261202_180249_130b0111_000049",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000049",
+    "ts": "2026-12-02T18:04:22.607541Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 37000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 5,
+    "committed_total": 5,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 96078,
+   "id": "evt_run_20261202_180249_130b0111_000050",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000050",
+    "ts": "2026-12-02T18:04:25.163395Z",
+    "type": "tx.updated",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p11",
+    "to": "run_20261202_180249_130b0111:p10",
+    "amount": "40.00",
+    "amount_flyout": true,
+    "ttl_ms": 1200,
+    "intensity_key": null,
+    "edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p11",
+      "to": "run_20261202_180249_130b0111:p10",
+      "style": null
+     }
+    ],
+    "node_badges": null,
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p10",
+      "net_balance_atoms": "4000",
+      "net_sign": 1,
+      "net_balance": "40.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 48,
+       "h": 40
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p11",
+      "net_balance_atoms": "0",
+      "net_sign": 0,
+      "net_balance": "0.00",
+      "viz_color_key": "person",
+      "viz_shape_key": "circle",
+      "viz_size": {
+       "w": 23,
+       "h": 23
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p10",
+      "target": "run_20261202_180249_130b0111:p11",
+      "used": "40.00",
+      "available": "110.00",
+      "viz_alpha_key": "muted",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 96082,
+   "id": "evt_run_20261202_180249_130b0111_000051",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000051",
+    "ts": "2026-12-02T18:04:25.168514Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 38000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 97596,
+   "id": "evt_run_20261202_180249_130b0111_000052",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000052",
+    "ts": "2026-12-02T18:04:26.682323Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 38000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 98610,
+   "id": "evt_run_20261202_180249_130b0111_000053",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000053",
+    "ts": "2026-12-02T18:04:27.696468Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 39000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 101144,
+   "id": "evt_run_20261202_180249_130b0111_000054",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000054",
+    "ts": "2026-12-02T18:04:30.230569Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 40000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 103661,
+   "id": "evt_run_20261202_180249_130b0111_000055",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000055",
+    "ts": "2026-12-02T18:04:32.747405Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 41000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 106190,
+   "id": "evt_run_20261202_180249_130b0111_000056",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000056",
+    "ts": "2026-12-02T18:04:35.277464Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 42000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.updated",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 108763,
+   "id": "evt_run_20261202_180249_130b0111_000057",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000057",
+    "ts": "2026-12-02T18:04:37.850167Z",
+    "type": "clearing.done",
+    "equivalent": "UAH",
+    "plan_id": "plan_48aac1274e22",
+    "cleared_cycles": 1,
+    "cleared_amount": "40.00",
+    "cycle_edges": [
+     {
+      "from": "run_20261202_180249_130b0111:p10",
+      "to": "run_20261202_180249_130b0111:p11"
+     },
+     {
+      "from": "run_20261202_180249_130b0111:p11",
+      "to": "run_20261202_180249_130b0111:p9"
+     },
+     {
+      "from": "run_20261202_180249_130b0111:p8",
+      "to": "run_20261202_180249_130b0111:p10"
+     },
+     {
+      "from": "run_20261202_180249_130b0111:p9",
+      "to": "run_20261202_180249_130b0111:p8"
+     }
+    ],
+    "node_patch": [
+     {
+      "id": "run_20261202_180249_130b0111:p10",
+      "net_balance_atoms": "4000",
+      "net_sign": 1,
+      "net_balance": "40.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 48,
+       "h": 40
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p11",
+      "net_balance_atoms": "0",
+      "net_sign": 0,
+      "net_balance": "0.00",
+      "viz_color_key": "person",
+      "viz_shape_key": "circle",
+      "viz_size": {
+       "w": 23,
+       "h": 23
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p8",
+      "net_balance_atoms": "1000",
+      "net_sign": 1,
+      "net_balance": "10.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 42,
+       "h": 35
+      }
+     },
+     {
+      "id": "run_20261202_180249_130b0111:p9",
+      "net_balance_atoms": "4000",
+      "net_sign": 1,
+      "net_balance": "40.00",
+      "viz_color_key": "business",
+      "viz_shape_key": "rounded-rect",
+      "viz_size": {
+       "w": 48,
+       "h": 40
+      }
+     }
+    ],
+    "edge_patch": [
+     {
+      "source": "run_20261202_180249_130b0111:p10",
+      "target": "run_20261202_180249_130b0111:p11",
+      "used": "0.00",
+      "available": "150.00",
+      "viz_alpha_key": "bg",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     },
+     {
+      "source": "run_20261202_180249_130b0111:p11",
+      "target": "run_20261202_180249_130b0111:p9",
+      "used": "0.00",
+      "available": "150.00",
+      "viz_alpha_key": "bg",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     },
+     {
+      "source": "run_20261202_180249_130b0111:p8",
+      "target": "run_20261202_180249_130b0111:p10",
+      "used": "20.00",
+      "available": "280.00",
+      "viz_alpha_key": "bg",
+      "viz_width_key": "thick",
+      "close_requested_at": null
+     },
+     {
+      "source": "run_20261202_180249_130b0111:p9",
+      "target": "run_20261202_180249_130b0111:p8",
+      "used": "10.00",
+      "available": "190.00",
+      "viz_alpha_key": "bg",
+      "viz_width_key": "mid",
+      "close_requested_at": null
+     }
+    ]
+   }
+  },
+  {
+   "t_ms": 108767,
+   "id": "evt_run_20261202_180249_130b0111_000058",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000058",
+    "ts": "2026-12-02T18:04:37.854049Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 43000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 110284,
+   "id": "evt_run_20261202_180249_130b0111_000059",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000059",
+    "ts": "2026-12-02T18:04:39.370521Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 43000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 111292,
+   "id": "evt_run_20261202_180249_130b0111_000060",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000060",
+    "ts": "2026-12-02T18:04:40.378368Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 44000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 113817,
+   "id": "evt_run_20261202_180249_130b0111_000061",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000061",
+    "ts": "2026-12-02T18:04:42.904425Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 45000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 116336,
+   "id": "evt_run_20261202_180249_130b0111_000062",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000062",
+    "ts": "2026-12-02T18:04:45.421966Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 46000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 118855,
+   "id": "evt_run_20261202_180249_130b0111_000063",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000063",
+    "ts": "2026-12-02T18:04:47.942380Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 47000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 121368,
+   "id": "evt_run_20261202_180249_130b0111_000064",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000064",
+    "ts": "2026-12-02T18:04:50.455684Z",
+    "type": "topology.changed",
+    "equivalent": "UAH",
+    "payload": {
+     "added_nodes": [],
+     "removed_nodes": [],
+     "frozen_nodes": [
+      "run_20261202_180249_130b0111:p2"
+     ],
+     "added_edges": [],
+     "removed_edges": [],
+     "frozen_edges": [
+      {
+       "from_pid": "run_20261202_180249_130b0111:p10",
+       "to_pid": "run_20261202_180249_130b0111:p2",
+       "equivalent_code": "UAH",
+       "limit": null
+      }
+     ],
+     "node_patch": null,
+     "edge_patch": null
+    }
+   }
+  },
+  {
+   "t_ms": 121384,
+   "id": "evt_run_20261202_180249_130b0111_000065",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000065",
+    "ts": "2026-12-02T18:04:50.471217Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 48000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 122889,
+   "id": "evt_run_20261202_180249_130b0111_000066",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000066",
+    "ts": "2026-12-02T18:04:51.976607Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 48000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 123906,
+   "id": "evt_run_20261202_180249_130b0111_000067",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000067",
+    "ts": "2026-12-02T18:04:52.992993Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 49000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 126440,
+   "id": "evt_run_20261202_180249_130b0111_000068",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000068",
+    "ts": "2026-12-02T18:04:55.527772Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 50000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 128959,
+   "id": "evt_run_20261202_180249_130b0111_000069",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000069",
+    "ts": "2026-12-02T18:04:58.046792Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 51000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 131523,
+   "id": "evt_run_20261202_180249_130b0111_000070",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000070",
+    "ts": "2026-12-02T18:05:00.610283Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 52000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 6,
+    "committed_total": 6,
+    "rejected_total": 0,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "clearing.done",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 134054,
+   "id": "evt_run_20261202_180249_130b0111_000071",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000071",
+    "ts": "2026-12-02T18:05:03.140023Z",
+    "type": "tx.failed",
+    "equivalent": "UAH",
+    "from": "run_20261202_180249_130b0111:p5",
+    "to": "run_20261202_180249_130b0111:p6",
+    "error": {
+     "code": "ROUTING_NO_ROUTE",
+     "message": "No route found with sufficient capacity",
+     "at": "2026-12-02T18:05:03.140025Z",
+     "details": {
+      "exc": "RoutingException",
+      "geo_code": "E001",
+      "message": "No route found with sufficient capacity",
+      "details": {
+       "reason": "no_route",
+       "max_available": "0.00"
+      },
+      "status_code": 400
+     }
+    }
+   }
+  },
+  {
+   "t_ms": 134057,
+   "id": "evt_run_20261202_180249_130b0111_000072",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000072",
+    "ts": "2026-12-02T18:05:03.143921Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 53000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": 1,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 135577,
+   "id": "evt_run_20261202_180249_130b0111_000073",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000073",
+    "ts": "2026-12-02T18:05:04.664215Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 53000,
+    "intensity_percent": 0,
+    "ops_sec": 1,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": 1,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 136580,
+   "id": "evt_run_20261202_180249_130b0111_000074",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000074",
+    "ts": "2026-12-02T18:05:05.666796Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 54000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 139106,
+   "id": "evt_run_20261202_180249_130b0111_000075",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000075",
+    "ts": "2026-12-02T18:05:08.193396Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 55000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 141622,
+   "id": "evt_run_20261202_180249_130b0111_000076",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000076",
+    "ts": "2026-12-02T18:05:10.708601Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 56000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 144143,
+   "id": "evt_run_20261202_180249_130b0111_000077",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000077",
+    "ts": "2026-12-02T18:05:13.230602Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 57000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 146659,
+   "id": "evt_run_20261202_180249_130b0111_000078",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000078",
+    "ts": "2026-12-02T18:05:15.746171Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "paused",
+    "sim_time_ms": 58000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 148170,
+   "id": "evt_run_20261202_180249_130b0111_000079",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000079",
+    "ts": "2026-12-02T18:05:17.256305Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 58000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 149179,
+   "id": "evt_run_20261202_180249_130b0111_000080",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000080",
+    "ts": "2026-12-02T18:05:18.266589Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 59000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 151705,
+   "id": "evt_run_20261202_180249_130b0111_000081",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000081",
+    "ts": "2026-12-02T18:05:20.793158Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 60000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 154221,
+   "id": "evt_run_20261202_180249_130b0111_000082",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000082",
+    "ts": "2026-12-02T18:05:23.308528Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 61000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 156740,
+   "id": "evt_run_20261202_180249_130b0111_000083",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000083",
+    "ts": "2026-12-02T18:05:25.828089Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 62000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 159256,
+   "id": "evt_run_20261202_180249_130b0111_000084",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000084",
+    "ts": "2026-12-02T18:05:28.343472Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 63000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 161776,
+   "id": "evt_run_20261202_180249_130b0111_000085",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000085",
+    "ts": "2026-12-02T18:05:30.863413Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 64000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 164299,
+   "id": "evt_run_20261202_180249_130b0111_000086",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000086",
+    "ts": "2026-12-02T18:05:33.386415Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 65000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 166819,
+   "id": "evt_run_20261202_180249_130b0111_000087",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000087",
+    "ts": "2026-12-02T18:05:35.906411Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 66000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 169333,
+   "id": "evt_run_20261202_180249_130b0111_000088",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000088",
+    "ts": "2026-12-02T18:05:38.420411Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 67000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 171852,
+   "id": "evt_run_20261202_180249_130b0111_000089",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000089",
+    "ts": "2026-12-02T18:05:40.939907Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 68000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  },
+  {
+   "t_ms": 174368,
+   "id": "evt_run_20261202_180249_130b0111_000090",
+   "event": {
+    "event_id": "evt_run_20261202_180249_130b0111_000090",
+    "ts": "2026-12-02T18:05:43.455621Z",
+    "type": "run_status",
+    "run_id": "run_20261202_180249_130b0111",
+    "scenario_id": "community-story-10",
+    "state": "running",
+    "sim_time_ms": 69000,
+    "intensity_percent": 0,
+    "ops_sec": 0,
+    "queue_depth": 0,
+    "attempts_total": 7,
+    "committed_total": 6,
+    "rejected_total": 1,
+    "errors_total": 0,
+    "timeouts_total": 0,
+    "consec_all_rejected_ticks": null,
+    "last_event_type": "tx.failed",
+    "current_phase": null,
+    "last_error": null,
+    "pause_reason": null
+   }
+  }
+ ]
+}
