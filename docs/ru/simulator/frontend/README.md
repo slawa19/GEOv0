@@ -25,7 +25,7 @@
 ## Design and acceptance documents
 
 - [Real-mode screens spec](docs/specs/simulator-real-mode-screens-spec.md) — целевое/приёмочное описание; статус конкретного поведения сверять с `simulator-ui/v2`, тестами и runtime.
-- [Screen prototypes](../../archive/simulator/frontend/screen-prototypes/) — прототипы прежнего экрана, до программы 043 (перенесены в архив 2026-10-16, 041 `T4108`); не runtime contract.
+- `screen-prototypes/` — прототипы прежнего экрана, до программы 043 (перенесены в архив 2026-10-16, 041 `T4108`, вынесены в тег `archive/docs-en-pl-frozen-2026` 2026-12-14, программа `055`: `git archive archive/docs-en-pl-frozen-2026 docs/ru/archive/simulator/frontend/screen-prototypes | tar -x -C <dir>`); не runtime contract.
 
 ## Archive
 
