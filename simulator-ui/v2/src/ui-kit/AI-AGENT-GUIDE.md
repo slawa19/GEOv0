@@ -19,10 +19,10 @@ flowchart TD
 
 ### Источники правды в репозитории
 
-- Tokens: [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:1)
-- Primitives: [`designSystem.primitives.css`](simulator-ui/v2/src/ui-kit/designSystem.primitives.css:1)
-- Demo usage: [`DesignSystemDemoApp.vue`](simulator-ui/v2/src/dev/DesignSystemDemoApp.vue:1)
-- Overlay/window guardrails: [`docs/ru/simulator/frontend/docs/overlay-window-development-rules.md`](docs/ru/simulator/frontend/docs/overlay-window-development-rules.md)
+- Tokens: [`designSystem.tokens.css`](designSystem.tokens.css#L1)
+- Primitives: [`designSystem.primitives.css`](designSystem.primitives.css#L1)
+- Demo usage: [`DesignSystemDemoApp.vue`](../dev/DesignSystemDemoApp.vue#L1)
+- Overlay/window guardrails: [`docs/ru/simulator/frontend/docs/overlay-window-development-rules.md`](../../../../docs/ru/simulator/frontend/docs/overlay-window-development-rules.md)
 
 ### Где смотреть изменения визуала (обязательно)
 
@@ -30,12 +30,12 @@ flowchart TD
 
 Каноничная витрина примитивов и тем:
 
-- HTML entry: [`design-system-demo.html`](simulator-ui/v2/design-system-demo.html:1)
-- Vue entry: [`design-system-demo.ts`](simulator-ui/v2/src/design-system-demo.ts:1)
+- HTML entry: [`design-system-demo.html`](../../design-system-demo.html#L1)
+- Vue entry: [`design-system-demo.ts`](../design-system-demo.ts#L1)
 
 Правило: любой новый примитив или изменение токенов **обязательно отражать** в этой демо-странице.
 
-Если изменение касается `WindowShell`, window-manager sizing/layout policy или overlay family contract, агент обязан дополнительно свериться с [`docs/ru/simulator/frontend/docs/overlay-window-development-rules.md`](docs/ru/simulator/frontend/docs/overlay-window-development-rules.md). Этот guide не заменяет тот документ, а покрывает только DS layer.
+Если изменение касается `WindowShell`, window-manager sizing/layout policy или overlay family contract, агент обязан дополнительно свериться с [`docs/ru/simulator/frontend/docs/overlay-window-development-rules.md`](../../../../docs/ru/simulator/frontend/docs/overlay-window-development-rules.md). Этот guide не заменяет тот документ, а покрывает только DS layer.
 
 ## 1) Главные правила (нельзя нарушать)
 
@@ -52,7 +52,7 @@ flowchart TD
    - Допускаются theme-override блоки вида `[data-theme='hud'] .ds-btn { ... }`, но внутри них всё равно опираться на токены: `var(--ds-accent)` и т.д.
 
 4. **Тема меняет только значения токенов**
-   - В идеале темы переопределяют переменные в [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:8)
+   - В идеале темы переопределяют переменные в [`designSystem.tokens.css`](designSystem.tokens.css#L8)
    - Примитивы и композиции остаются прежними.
 
 5. **Один компонент = один визуальный язык**
@@ -69,9 +69,9 @@ flowchart TD
 
 Смысл:
 
-- `data-theme` переключает визуальный язык через переопределение токенов в [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:79)
-- `data-density` меняет масштабы отступов/высоты контролов (переменные `--ds-space-*`) в [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:64)
-- `data-motion` выключает анимации, обнуляя длительности `--ds-dur-*` в [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:72)
+- `data-theme` переключает визуальный язык через переопределение токенов в [`designSystem.tokens.css`](designSystem.tokens.css#L79)
+- `data-density` меняет масштабы отступов/высоты контролов (переменные `--ds-space-*`) в [`designSystem.tokens.css`](designSystem.tokens.css#L64)
+- `data-motion` выключает анимации, обнуляя длительности `--ds-dur-*` в [`designSystem.tokens.css`](designSystem.tokens.css#L72)
 
 ## 3) Словарь токенов (semantic tokens)
 
@@ -79,7 +79,7 @@ flowchart TD
 
 ### Базовые группы (уже есть)
 
-См. [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:8)
+См. [`designSystem.tokens.css`](designSystem.tokens.css#L8)
 
 - Typography: `--ds-font-sans`, `--ds-font-mono`
 - Geometry: `--ds-radius-*`, `--ds-cut` (HUD)
@@ -107,7 +107,7 @@ flowchart TD
 
 ## 4) Примитивы (каноничные UI элементы)
 
-Примитив = переиспользуемый строительный блок UI (класс `ds-*`) из [`designSystem.primitives.css`](simulator-ui/v2/src/ui-kit/designSystem.primitives.css:1).
+Примитив = переиспользуемый строительный блок UI (класс `ds-*`) из [`designSystem.primitives.css`](designSystem.primitives.css#L1).
 
 ### Правила примитивов
 
@@ -155,20 +155,20 @@ flowchart TD
 Шаги для агента:
 
 1. Определи, что именно не выражается текущими примитивами.
-2. Проверь, нет ли похожего класса в [`designSystem.primitives.css`](simulator-ui/v2/src/ui-kit/designSystem.primitives.css:1).
+2. Проверь, нет ли похожего класса в [`designSystem.primitives.css`](designSystem.primitives.css#L1).
 3. Если примитива нет — добавь:
    - базовый стиль (не привязанный к теме)
    - состояния `hover/focus/active/disabled`
    - при необходимости: theme overrides блоки `[data-theme='hud'] ...`
-4. Если нужен новый токен — добавь его в [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:8) и переопредели во всех темах.
-5. Обнови demo, чтобы примитив был виден и сравним (см. [`DesignSystemDemoApp.vue`](simulator-ui/v2/src/dev/DesignSystemDemoApp.vue:1)).
+4. Если нужен новый токен — добавь его в [`designSystem.tokens.css`](designSystem.tokens.css#L8) и переопредели во всех темах.
+5. Обнови demo, чтобы примитив был виден и сравним (см. [`DesignSystemDemoApp.vue`](../dev/DesignSystemDemoApp.vue#L1)).
 
 ## 6) Как делать «HUD стиль», не ломая архитектуру
 
 HUD — это **не отдельный CSS зоопарк**, а:
 
-1) HUD-тема токенов в [`designSystem.tokens.css`](simulator-ui/v2/src/ui-kit/designSystem.tokens.css:129)
-2) HUD-оверрайды примитивов в [`designSystem.primitives.css`](simulator-ui/v2/src/ui-kit/designSystem.primitives.css:120)
+1) HUD-тема токенов в [`designSystem.tokens.css`](designSystem.tokens.css#L129)
+2) HUD-оверрайды примитивов в [`designSystem.primitives.css`](designSystem.primitives.css#L120)
 
 Что допустимо в HUD overrides:
 
@@ -271,13 +271,13 @@ Source of truth stays in `App.css`; composition consumers in `designSystem.overl
 
 ### 8.2 Чеклист миграции компонента
 
-Для каждого Vue-компонента (например [`SimulatorAppRoot.vue`](simulator-ui/v2/src/components/SimulatorAppRoot.vue:1)):
+Для каждого Vue-компонента (например [`SimulatorAppRoot.vue`](../components/SimulatorAppRoot.vue#L1)):
 
 1. В темплейте заменить локальные классы на `ds-*` примитивы
 2. Удалить дублирующиеся `scoped` стили, которые описывают внешний вид элементов управления
 3. Оставить только layout-частности (grid/position), если их нельзя выразить примитивами
 4. Если нужно — добавить отсутствующий примитив (раздел 5)
-5. Проверить 3 темы (`saas|library|hud`) на [`design-system-demo.html`](simulator-ui/v2/design-system-demo.html:1)
+5. Проверить 3 темы (`saas|library|hud`) на [`design-system-demo.html`](../../design-system-demo.html#L1)
 
 
 

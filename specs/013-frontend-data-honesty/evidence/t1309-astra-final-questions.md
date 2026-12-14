@@ -2,13 +2,13 @@
 
 **Q1. The mechanisms have two incorrect trustline states.**
 
-- **P2 — “No row” authorizes editing snapshot figures.** In [trustlinesSourceState.ts:74](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/simulator-ui/v2/src/composables/interact/trustlinesSourceState.ts:74), `no-row` permits every guarded action. Concrete state: REST answers `[]`; the snapshot still contains A→B with limit `100`; the editor is open for A→B. [SimulatorAppRoot.vue:655](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/simulator-ui/v2/src/components/SimulatorAppRoot.vue:655) returns that snapshot line, and [TrustlineManagementPanel.vue:91](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/simulator-ui/v2/src/components/TrustlineManagementPanel.vue:91) presents its figures without a warning. Update and Close are enabled.
+- **P2 — “No row” authorizes editing snapshot figures.** In `simulator-ui/v2/src/composables/interact/trustlinesSourceState.ts:74`, `no-row` permits every guarded action. Concrete state: REST answers `[]`; the snapshot still contains A→B with limit `100`; the editor is open for A→B. `simulator-ui/v2/src/components/SimulatorAppRoot.vue:655` returns that snapshot line, and `simulator-ui/v2/src/components/TrustlineManagementPanel.vue:91` presents its figures without a warning. Update and Close are enabled.
 
   The in-memory probe returned `source={"kind":"no-row"}`, `canUpdateOrClose=true`, `notice=null`. The justification in `spec.md:532` establishes permission to **create** a missing line. It does not establish permission to update or close an existing line using contradicted snapshot figures. Those handlers call distinct update/close operations (`useInteractMode.ts:568,590`).
 
   **Target:** preserve authoritative absence, allow the creation flow, and stop presenting the snapshot line as an editable existing row.
 
-- **P3 — Freezing unconfirmed data upgrades its provenance.** [SimulatorAppRoot.vue:694](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/simulator-ui/v2/src/components/SimulatorAppRoot.vue:694) assigns `frozen` whenever a frozen link exists, without retaining its source state. Concrete state: `never-asked`, snapshot fallback displayed, then “Send Payment” freezes the popup. The unavailable-source warning disappears although no answer arrived.
+- **P3 — Freezing unconfirmed data upgrades its provenance.** `simulator-ui/v2/src/components/SimulatorAppRoot.vue:694` assigns `frozen` whenever a frozen link exists, without retaining its source state. Concrete state: `never-asked`, snapshot fallback displayed, then “Send Payment” freezes the popup. The unavailable-source warning disappears although no answer arrived.
 
   The new test explicitly constructs this state and expects the warning to disappear (`SimulatorAppRoot.interact.test.ts:4000,4019`). This is a frozen **snapshot**, not necessarily a frozen authoritative answer. Buttons remain disabled through `wmEdgeDetailEffectiveBusy` (`SimulatorAppRoot.vue:514`), so this finding concerns misleading provenance rather than an executable mutation.
 
@@ -18,7 +18,7 @@
 
 **Q2. A third new false unknown exists.**
 
-**P2 — An unattributable payment erases a known clearing zero.** [useGraphAnalytics.ts:801](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/admin-ui/src/composables/useGraphAnalytics.ts:801) attaches one `incomplete` flag to the entire transactions collection. Both payment and clearing cells consume it (`GraphAnalyticsDrawer.vue:1359,1367`).
+**P2 — An unattributable payment erases a known clearing zero.** `admin-ui/src/composables/useGraphAnalytics.ts:801` attaches one `incomplete` flag to the entire transactions collection. Both payment and clearing cells consume it (`GraphAnalyticsDrawer.vue:1359,1367`).
 
 Concrete input:
 
@@ -55,13 +55,13 @@ I wrote and evaluated these replacements **in memory**:
 | Replace `collectionConfidence('audit_log', opts.included.value, opts.truncated.value)` with `collectionConfidence('audit_log', opts.included.value, [])` at `useGraphAnalytics.ts:575` | **21/21** confidence sample callbacks passed | An included, truncated audit log prints exact totals instead of `≥N`. |
 | Delete `if (trustlinesLoadingRef.value) return { kind: 'loading' }` at `useInteractDataCache.ts:143` | **7/7** snapshot/cache sample callbacks passed | A pending first request reports `never-asked` instead of `loading`. |
 
-The confidence sample truncates incidents while audit remains complete ([activityConfidence.test.ts:291](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/admin-ui/src/composables/useGraphAnalytics.activityConfidence.test.ts:291)); it never reverses those roles. The cache state samples await immediately settled responses ([snapshotTrustlines.test.ts:195](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/simulator-ui/v2/src/composables/interact/useInteractDataCache.snapshotTrustlines.test.ts:195)); they do not inspect a deferred request while pending.
+The confidence sample truncates incidents while audit remains complete (`admin-ui/src/composables/useGraphAnalytics.activityConfidence.test.ts:291`); it never reverses those roles. The cache state samples await immediately settled responses (`simulator-ui/v2/src/composables/interact/useInteractDataCache.snapshotTrustlines.test.ts:195`); they do not inspect a deferred request while pending.
 
 These results establish weaknesses in those samples, not that the complete repository suite would accept both replacements.
 
 **Q4. F-013-7 closes the wrong half again.**
 
-The strongest evidence is [SimulatorAppRoot.interact.test.ts:3863](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/simulator-ui/v2/src/components/SimulatorAppRoot.interact.test.ts:3863): after an authoritative empty answer, the test requires snapshot limit `100` to remain visible and then requires **Update and Close** to be enabled. Its preceding justification discusses the operator’s right to **create** a line. The test protects the mistaken inference identified in Q1.
+The strongest evidence is `simulator-ui/v2/src/components/SimulatorAppRoot.interact.test.ts:3863`: after an authoritative empty answer, the test requires snapshot limit `100` to remain visible and then requires **Update and Close** to be enabled. Its preceding justification discusses the operator’s right to **create** a line. The test protects the mistaken inference identified in Q1.
 
 For the other original findings:
 
@@ -79,7 +79,7 @@ For the other original findings:
 
 **P3 — The digest update accepts newly introduced enum drift.**
 
-The canon restricts `included` and `truncated` elements to three names ([openapi.yaml:4540](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/api/openapi.yaml:4540)). Pydantic declares unrestricted `list[str]` ([graph.py:60](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/app/schemas/graph.py:60)); Zod likewise accepts arbitrary strings (`realApi.ts:229`).
+The canon restricts `included` and `truncated` elements to three names (`api/openapi.yaml:4540`). Pydantic declares unrestricted `list[str]` (`app/schemas/graph.py:60`); Zod likewise accepts arbitrary strings (`realApi.ts:229`).
 
 A read-only schema probe confirmed:
 
@@ -102,13 +102,13 @@ For the five added fields:
 
 **Q6. Deferral is defensible; part of its evidence record is not reviewable.**
 
-- **P3 — The include-cost decision lacks its claimed supporting record.** [spec.md:559](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/specs/013-frontend-data-honesty/spec.md:559) reports `+10.5%`, `+4.6%`, `+15.1%`, then says a separate task carries the measurement. I could not locate that task, an attached measurement, or a reproducing command in the reviewed tree. The percentages appear only in this narrative. **Insufficient evidence to assess the measurement**, without rerunning it.
+- **P3 — The include-cost decision lacks its claimed supporting record.** `specs/013-frontend-data-honesty/spec.md:559` reports `+10.5%`, `+4.6%`, `+15.1%`, then says a separate task carries the measurement. I could not locate that task, an attached measurement, or a reproducing command in the reviewed tree. The percentages appear only in this narrative. **Insufficient evidence to assess the measurement**, without rerunning it.
 
   Deferring inclusion is nevertheless defensible: the client requests only transactions (`useGraphData.ts:36`), metrics supplies the activity counters, and truncated incident data requires deliberate presentation. The record should link the actual deferred task and evidence. The earlier “structurally zero” paragraph (`spec.md:502`) also needs an explicit superseded marker because the later paragraph corrects it.
 
 - **Unused graph tabs:** defensible cleanup deferral. The import scan found no callers; the live page imports `GraphAnalyticsDrawer` (`GraphPage.vue:18`). `spec.md:506` openly describes the duplication and leaves its removal to 016. It does not disguise removal as completed work.
 
-- **Payment attribution in metrics:** the handoff is honest. The implementation still uses payload counterparties (`metrics.py:693`), while [BACKLOG.md:551](C:/Users/admin/AppData/Local/Temp/geov0-013-review-1789070534/clone/specs/BACKLOG.md:551) records the exact defect, scope boundary, recipient and pending authorization. That is recorded unresolved work, not a claimed fix. However, `useGraphAnalytics.ts:589` should not describe these server counters as unconditionally exact while this limitation remains documented.
+- **Payment attribution in metrics:** the handoff is honest. The implementation still uses payload counterparties (`metrics.py:693`), while `specs/BACKLOG.md:551` records the exact defect, scope boundary, recipient and pending authorization. That is recorded unresolved work, not a claimed fix. However, `useGraphAnalytics.ts:589` should not describe these server counters as unconditionally exact while this limitation remains documented.
 
 VERDICT-013: FINDINGS
 VERDICT-MECHANISMS: BROKEN
