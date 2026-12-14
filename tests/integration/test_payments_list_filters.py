@@ -1,14 +1,14 @@
-import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import base64
 import uuid
 import pytest
 from httpx import AsyncClient
 from nacl.signing import SigningKey
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.db.models.equivalent import Equivalent
+from app.db.models.transaction import Transaction
 from tests.integration.test_scenarios import (
     register_and_login,
     _sign_payment_request,
@@ -126,8 +126,6 @@ async def test_list_payments_filters(client: AsyncClient, db_session):
     p1 = resp.json()
     assert p1["status"] == "COMMITTED"
 
-    await asyncio.sleep(1.1)
-
     # Payment 2: Alice -> Bob (EUR)
     tx_id = str(uuid.uuid4())
     resp = await client.post(
@@ -152,8 +150,6 @@ async def test_list_payments_filters(client: AsyncClient, db_session):
     p2 = resp.json()
     assert p2["status"] == "COMMITTED"
 
-    await asyncio.sleep(1.1)
-
     # Payment 3: Bob -> Alice (USD)
     tx_id = str(uuid.uuid4())
     resp = await client.post(
@@ -177,6 +173,20 @@ async def test_list_payments_filters(client: AsyncClient, db_session):
     assert resp.status_code == 200
     p3 = resp.json()
     assert p3["status"] == "COMMITTED"
+
+    # Deterministically order created_at for pagination (p2 newer than p1) and from_date=p2.
+    p2_dt = datetime.fromisoformat(p2["created_at"])
+    await db_session.execute(
+        update(Transaction)
+        .where(Transaction.tx_id == p1["tx_id"])
+        .values(created_at=p2_dt - timedelta(seconds=10))
+    )
+    await db_session.execute(
+        update(Transaction)
+        .where(Transaction.tx_id == p3["tx_id"])
+        .values(created_at=p2_dt + timedelta(seconds=10))
+    )
+    await db_session.commit()
 
     # Alice: sent USD only
     resp = await client.get(

@@ -13,12 +13,9 @@ The usage count makes it a race rather than a certainty: a debt created between 
 commit is deleted with the equivalent. The race is modelled EXACTLY - by making the count miss a debt
 that exists - rather than by timing two requests and hoping they interleave.
 
-WHY BOTH TIERS. This module is the PostgreSQL half; `tests/unit/test_p015_t1524_equivalent_
-deletion_keeps_obligations.py` is the SQLite half. Writing it exposed that the SQLite test engine had
-never enforced foreign keys at all - the application engine sets `PRAGMA foreign_keys=ON`
-(`app/db/session.py:48`), the test engine did not - so until that was fixed a SQLite version would
-have passed under CASCADE, RESTRICT or no constraint at all. PostgreSQL always enforced them, and its
-RESTRICT and advisory-lock semantics are the ones production runs.
+PostgreSQL always enforced `debts.equivalent_id` foreign-key constraints, and its RESTRICT and
+advisory-lock semantics are the ones production runs. (The duplicate unit-tier half was removed
+after the repository migrated exclusively to PostgreSQL in programme 017.)
 """
 
 from __future__ import annotations

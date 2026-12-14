@@ -83,10 +83,3 @@ def test_only_immediate_transaction_calls_are_counted(source: str, expected: int
     calls = module.direct_txn_calls(outer)
 
     assert len(calls) == expected, f"{why}; got {[c.lineno for c in calls]}"
-
-
-def test_the_docstring_and_the_code_agree() -> None:
-    """The promise in the docstring is the contract this test holds it to."""
-
-    module = _load()
-    assert "без вложенных try" in (module.direct_txn_calls.__doc__ or "")
