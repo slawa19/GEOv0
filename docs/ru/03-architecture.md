@@ -1023,6 +1023,7 @@ class InterHubRoutingService:
         equivalent: str
     ) -> Decimal:
         """Доступная ёмкость между Hub'ами"""
+```
 
 ---
 
