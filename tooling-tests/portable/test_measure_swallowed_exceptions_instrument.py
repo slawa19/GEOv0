@@ -26,8 +26,7 @@ import pytest
 
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[2]
-    / "specs"
-    / "010-money-core-fail-closed"
+    / "scripts"
     / "measure_swallowed_exceptions.py"
 )
 

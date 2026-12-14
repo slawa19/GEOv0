@@ -6,7 +6,7 @@
 
 Запуск из корня репозитория:
 
-    .venv/Scripts/python.exe specs/010-money-core-fail-closed/measure_swallowed_exceptions.py
+    .venv/Scripts/python.exe scripts/measure_swallowed_exceptions.py
 
 Считаются обработчики (AST), а не строки (grep). Регекс здесь непригоден
 принципиально: сам T809-B1 лежит внутри УЗКОГО `except DBAPIError`, поэтому
