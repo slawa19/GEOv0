@@ -681,7 +681,8 @@ jobs:
   # down or a database that is empty fails it (`admin-ui/e2e/participants.spec.ts`).
   ui-smoke:
     name: Active UI Chromium smoke
-    runs-on: ubuntu-latest
+    # Pinned Playwright (1.50.x/1.57.x) does not support ubuntu-latest (ubuntu26.04-x64).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
@@ -837,7 +838,7 @@ jobs:
   simulator-qa-stand:
     name: Simulator UI QA stand, all themes (scheduled/manual)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -908,7 +909,7 @@ jobs:
   simulator-qa-perf:
     name: Simulator UI QA stand, performance without GPU (scheduled/manual)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:
@@ -1020,7 +1021,7 @@ jobs:
   admin-e2e:
     name: Admin UI E2E (scheduled/manual)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     services:
       postgres:
