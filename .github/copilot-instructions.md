@@ -28,7 +28,7 @@
 
 ```powershell
 # Конкретный тест или группа файлов через canonical runner:
-.\scripts\verify_local.ps1 -TaskSlug copilot_check -BackendOnly -BackendSelector tests/unit/test_payments_idempotency.py
+.\scripts\verify_local.ps1 -TaskSlug copilot_check -BackendOnly -BackendSelector tests/integration/test_payments_idempotency.py
 
 # Полный тир инструментов (без БД):
 .\scripts\verify_local.ps1 -TaskSlug copilot_tooling -ToolingOnly -ToolingPartition all
