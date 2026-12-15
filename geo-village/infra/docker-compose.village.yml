@@ -1,0 +1,11 @@
+# Overlay for running the GEOv0 backend for the village UI. Modifies no files in GEOv0.
+# From the GEOv0 repository root:
+#   $env:GEO_API_PORT = 18000
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml -f geo-village/infra/docker-compose.village.yml up -d --build
+services:
+  app:
+    environment:
+      # Enables scripted newcomer / freeze injects used by `community-story-10` (app/config.py SIMULATOR_REAL_ENABLE_INJECT).
+      SIMULATOR_REAL_ENABLE_INJECT: "1"
+      # Exposes `community-story-10` alongside default demo presets to anonymous visitor cookie sessions.
+      SIMULATOR_SCENARIO_ALLOWLIST: "community-story-10,clearing-demo-10,riverside-town-50-realistic-v2,greenfield-village-100-realistic-v2"
