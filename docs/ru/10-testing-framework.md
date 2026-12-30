@@ -15,50 +15,40 @@
 Alembic head, тир инструментов (ниже), а затем lint/unit/build для Admin UI и lint/typecheck/unit/build для
 Simulator UI v2. Успешный локальный запуск не доказывает статус опубликованного CI.
 
-Каждый параллельный процесс получает уникальный `TaskSlug`. Его pytest
+Каждый параллельный процесс получает уникальный `TaskSlug` без `__`. Его pytest
 basetemp/cache и failure artifacts находятся в
 `.local-run/test-runs/<TaskSlug>/`, а база — `geov0_test_<TaskSlug>` на
 `127.0.0.1:5432` (раннер выводит URL сам, если `TEST_DATABASE_URL` не задан, и тир
 создаёт базу); общий task-less output запрещён. Нет PostgreSQL на машине —
 [`docs/ru/backend/postgres-local-portable.md`](backend/postgres-local-portable.md).
 
-## Тир инструментов `tooling-tests/`
+## Выбор тира
 
-Тесты самих инструментов репозитория, которым не нужна база: форма CI-workflow,
-гарды документов и репозитория, описания и рецепты сидов без БД, PowerShell-лаунчеры
-(025, `T2502.2`, 2026-10-03). Backend-тир (`tests/`) без PostgreSQL не стартует,
-поэтому проверка YAML-файла в нём не могла бежать там, где базы нет. Discovery backend-тира
-не затронут: `pytest.ini` по-прежнему собирает только `tests`.
+| Параметры `verify_local.ps1` | Что запускается |
+|---|---|
+| Без ограничивающих switches | Backend без `slow`, Alembic head, все tooling partitions, оба UI |
+| `-BackendOnly` | Backend и Alembic head |
+| `-UiOnly` | Lint/unit/build Admin и lint/typecheck/unit/build Simulator; Python нужен только при `-StaticDiagnostics` |
+| `-ToolingOnly -ToolingPartition portable` | Python-проверки tooling без БД |
+| `-ToolingOnly -ToolingPartition powershell` | Проверки PowerShell tooling без БД; нужны `pwsh` и Windows PowerShell 5.1 |
+| `-ToolingOnly` | Оба tooling partitions |
 
-Два раздела, по одному на раннер:
-
-- `tooling-tests/portable/` — обычный Python; блокирующий шаг job'а `static-diagnostics` (ubuntu);
-- `tooling-tests/powershell/` — проверки лаунчеров; блокирующий шаг job'а `required-ui` (windows).
+`-BackendOnly` и `-UiOnly` несовместимы. `-BackendSelector` и `-IncludeExpensive`
+нельзя передать в UI/tooling-only; `-ToolingPartition` разрешён только с `-ToolingOnly`.
+Runner отказывает при этих сочетаниях, чтобы не выдать успех пропущенной проверки.
+Старого `-BackendMarker` и отдельного SQLite/Postgres тира нет.
 
 ```powershell
-.\scripts\verify_local.ps1 -TaskSlug tooling_example -ToolingOnly                         # оба раздела
 .\scripts\verify_local.ps1 -TaskSlug tooling_example -ToolingOnly -ToolingPartition portable
 ```
 
-`-ToolingPartition portable|powershell|all` (по умолчанию `all`) допустим только
-вместе с `-ToolingOnly`; `-ToolingOnly` не сочетается с `-BackendOnly`, `-UiOnly`,
-`-BackendSelector` и `-IncludeExpensive` — сочетание отказывает, а не молчит. Без
-переключателей полный `verify_local.ps1` берёт оба раздела; `-BackendOnly` и `-UiOnly` — ни одного.
-
-Сессия сама сверяет себя ([`tooling-tests/conftest.py`](../../tooling-tests/conftest.py)):
-отказывают запуск без `--tooling-partition`, `--collect-only` и подобные, любое сужение
-(`-m`, `-k`, `--deselect`, `--ignore`, `--ignore-glob`, `--lf`, `--sw`, `-o` ключей сбора —
-`testpaths`, `norecursedirs`, `python_files`, `python_classes`, `python_functions`, — чужие
-`--rootdir`/`-c`, позиционный путь уже раздела, любой deselect), пустой запрошенный раздел и
-модуль вне `portable/` и `powershell/`. Точного числа элементов с 2026-10-16 нет (041 `T4109`):
-добавление и удаление теста ничего не правит, а состав тира не проверяется — удалённый тест не
-виден, и сужение через закоммиченную конфигурацию сбора или хуки conftest (ключи сбора в самом
-`pytest.ini`, `collect_ignore`, `pytest_ignore_collect`) — та же категория, что удаление теста,
-не ловится; прогон
-краснеет при skip и xfail; раздел `powershell` требует на машине обе PowerShell
-(`pwsh` и Windows PowerShell 5.1). Переменные базы из окружения сессии удаляются.
-Отладочный прогон одного файла возможен с `--noconftest` и ничего из перечисленного не проверяет.
-Известные на 2026-10-16 границы механизма — в docstring `conftest.py` («WHAT IT DOES NOT SEE»); список не доказательство полноты.
+Tooling находится вне backend discovery (`pytest.ini` собирает `tests/`).
+`tooling-tests/conftest.py` требует явный partition и отказывает при narrowing,
+`--collect-only`, пустом разделе, deselect, skip/xfail или отсутствии PowerShell для
+соответствующего раздела. Runner очищает наследованный `PYTEST_ADDOPTS` только на время
+этого тира. Границы guard описаны в docstring conftest: обход через `--noconftest`
+и намеренное отключение проверки не превращают неполный запуск в evidence.
+Тесты не должны читать документацию как текст и утверждать её содержимое.
 
 ## Узкие backend-проверки
 
@@ -81,44 +71,72 @@ Selector сначала проходит safety guard. Прямой вызов `
 - Postgres concurrency — locks/isolation/concurrent writers;
 - E2E — пользовательский путь через реальный UI/backend.
 
-С 2026-09-23 (017, стадия 2c) SQLite-тира и marker `postgres` нет: каждый
-backend-тест идёт на PostgreSQL. Если база выбрана вами, а не выведена раннером,
-проверьте её имя и лишь затем разрешайте reset:
+Весь backend-тир работает на PostgreSQL, включая concurrency-тесты без `slow`.
+`verify_local.ps1` выводит URL и reset opt-in только когда `TEST_DATABASE_URL` не задан;
+если URL задан снаружи, автоматического opt-in нет. Перед ручным
+`GEO_TEST_ALLOW_DB_RESET=1` проверьте, что это выделенная disposable `geov0_test_*`,
+а не developer/production DB. Локальная инструкция PostgreSQL содержит подготовку и права пользователя.
 
-```powershell
-$taskSlug = 'agent_payments_review'
-$env:TEST_DATABASE_URL = "postgresql+asyncpg://geo:geo@127.0.0.1:5432/geov0_test_$taskSlug"
-$env:GEO_TEST_ALLOW_DB_RESET = '1'
-.\scripts\verify_local.ps1 -TaskSlug $taskSlug -BackendOnly
-```
-
-Fail-closed действует и для диагностического прямого pytest: SQLite-URL или
-отсутствующий `TEST_DATABASE_URL` завершают прогон UsageError/exit `4` ещё до сбора
-тестов, а не зелёным skip.
+SQLite-URL или отсутствие `TEST_DATABASE_URL` при прямом pytest дают `UsageError`/exit `4`.
+Полный backend-тир отказывает при narrowing через `-k`, `--deselect`, `--ignore`,
+`--lf`, `--sw`, постороннее marker-выражение и переопределение discovery/root/config.
+Для узкой проверки выбирайте точный путь через `-BackendSelector`.
+`-IncludeExpensive` снимает `not slow`; без него selector только на `slow` даст
+exit `5` (`no tests collected`). Проверяйте собранные cases и фактический артефакт,
+а не только exit code или строку «passed».
 
 ## UI и дорогие проверки
 
 Для узкого цикла используйте scripts соответствующего package:
 
 ```powershell
+npm --prefix admin-ui run lint
 npm --prefix admin-ui run test
 npm --prefix admin-ui run build
+npm --prefix simulator-ui/v2 run lint
 npm --prefix simulator-ui/v2 run typecheck
 npm --prefix simulator-ui/v2 run test:unit
 npm --prefix simulator-ui/v2 run build
 ```
 
-Playwright, full-stack, Postgres и simulator super-smoke — milestone, а не debug
-loop. Для super-smoke канонический вызов:
+Playwright, full-stack и simulator super-smoke запускайте на milestone;
+для диагностики выбирайте дешёвую проверку стадии, владеющей дефектом. Для super-smoke канонический вызов:
 
 ```powershell
 .\scripts\verify_local.ps1 -TaskSlug simulator_super_smoke -BackendOnly `
   -BackendSelector tests/integration/test_simulator_super_smoke.py -IncludeExpensive
 ```
 
-Playwright-процессы обязаны иметь уникальные порты и output roots. Baseline
-screenshots обновляются только после ручного подтверждения намеренного визуального
-изменения.
+Admin E2E против реального backend готовит отдельный entrypoint:
+
+```powershell
+.\scripts\verify_admin_e2e.ps1 -TaskSlug admin_e2e_example -BackendPort 24801 -UiPort 24802
+npm --prefix simulator-ui/v2 run test:e2e
+```
+
+Пример портов не резервирует их: сначала проверьте listener и выберите свободные.
+Не используйте CI-диапазон `24731–24738` вслепую. Playwright требует установленных браузеров;
+output roots должны быть раздельными (см. [конфигурацию](config-reference.md#ui-build-time-параметры)).
+После проверки останавливайте только собственный runtime. Baseline screenshots обновляйте
+после ручной проверки намеренности визуального изменения.
+
+## Что запускает CI
+
+Канон — [quality.yml](../../.github/workflows/quality.yml), а не статус старого отчёта.
+
+| Job | На PR/push в main | Назначение |
+|---|---|---|
+| `required-backend` | Да | Ubuntu, PostgreSQL 16, backend без `slow` и Alembic head |
+| `required-ui` | Да | Windows, оба UI и отдельный PowerShell tooling partition |
+| `static-diagnostics` | Да | Ruff `app migrations`, portable tooling, Black `app` |
+| `dev-image-content` | Да | Сборка dev image и проверка исключения `.local-run`, `.venv`, `node_modules` и `*.db` |
+| `ui-smoke` | Да | Smoke обоих UI, Simulator live autostart на seeded backend и deterministic QA gate с mock backend |
+| `container-smoke`, `admin-e2e`, `simulator-visual-e2e`, `simulator-super-smoke` | Нет | Schedule / workflow_dispatch |
+| `simulator-qa-stand`, `simulator-qa-perf` | Нет | Schedule / workflow_dispatch; функциональный QA и отдельные wall-clock измерения |
+
+CI также запускается по schedule/manual dispatch. Полные Admin E2E, Simulator visual,
+QA perf и container parity не проверяются обычным PR. Называйте конкретные job, SHA и
+exit/result; локальный gate не даёт основания писать «все gates green».
 
 ## Что считается доказательством
 
@@ -131,7 +149,7 @@ API/event payload, DOM/a11y или visual contract — а не только су
 Пиннутый Ruff для `app migrations` является блокирующим CI-гейтом; Black остаётся
 blocking gate для `app` с 2026-10-30 (054 T5411; миграции вне области), mypy не настроен как gate.
 Локальный `verify_local.ps1 -StaticDiagnostics` только выводит результаты обоих
-инструментов и не меняет exit code; это не отменяет блокирующую семантику Ruff в CI.
+инструментов и не меняет exit code; это не отменяет блокирующую семантику Ruff и Black в CI.
 
 ## Владение контрактами
 
