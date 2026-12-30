@@ -4,6 +4,8 @@ Linux, Docker Engine с Compose v2, bash, curl, OpenSSL, age с age-keygen и Py
 
 ## Автономная проверка
 
+Для test нужен Docker Buildx с Bake. Команда собирает только [GEO](../../delivery/README.md), сверяет ID запущенного образа и состав файлов, затем фиксирует исходные остатки на новой тестовой базе до первого платежа. Режим up для внешнего клиента сохраняет обычную сборку Compose.
+
 ```bash
 bash docker/l1/run.sh test
 bash docker/l1/run.sh down
