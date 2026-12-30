@@ -6,7 +6,6 @@ from nacl.signing import SigningKey
 
 from app.core.auth.canonical import canonical_json
 from app.core.auth.crypto import generate_keypair
-from tests.integration.test_scenarios import register_and_login
 
 
 async def _register_participant(client: AsyncClient, *, display_name: str, type_: str) -> dict:
@@ -37,9 +36,7 @@ async def _register_participant(client: AsyncClient, *, display_name: str, type_
 
 
 @pytest.mark.asyncio
-async def test_participants_search_by_q_type_and_limit(client: AsyncClient):
-    # Create a requester (needs auth to call search endpoints)
-    requester = await register_and_login(client, "Requester_Search")
+async def test_participants_search_by_q_type_and_limit(admin_headers, client: AsyncClient):
 
     alice_person = await _register_participant(client, display_name="Alice Alpha", type_="person")
     alice_org = await _register_participant(client, display_name="Alice Org", type_="business")
@@ -48,7 +45,7 @@ async def test_participants_search_by_q_type_and_limit(client: AsyncClient):
     # Search by partial name
     resp = await client.get(
         "/api/v1/participants/search",
-        headers=requester["headers"],
+        headers=admin_headers,
         params={"q": "Alice"},
     )
     assert resp.status_code == 200, resp.text
@@ -60,7 +57,7 @@ async def test_participants_search_by_q_type_and_limit(client: AsyncClient):
     # Filter by type
     resp = await client.get(
         "/api/v1/participants/search",
-        headers=requester["headers"],
+        headers=admin_headers,
         params={"q": "Alice", "type": "business"},
     )
     assert resp.status_code == 200, resp.text
@@ -71,7 +68,7 @@ async def test_participants_search_by_q_type_and_limit(client: AsyncClient):
     # Limit
     resp = await client.get(
         "/api/v1/participants/search",
-        headers=requester["headers"],
+        headers=admin_headers,
         params={"q": "Alice", "limit": 1},
     )
     assert resp.status_code == 200, resp.text
@@ -79,8 +76,7 @@ async def test_participants_search_by_q_type_and_limit(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_participants_search_pagination_is_consistent(client: AsyncClient):
-    requester = await register_and_login(client, "Requester_Pagination")
+async def test_participants_search_pagination_is_consistent(admin_headers, client: AsyncClient):
 
     created = []
     for i in range(5):
@@ -88,7 +84,7 @@ async def test_participants_search_pagination_is_consistent(client: AsyncClient)
 
     resp1 = await client.get(
         "/api/v1/participants/search",
-        headers=requester["headers"],
+        headers=admin_headers,
         params={"q": "User", "page": 1, "per_page": 2},
     )
     assert resp1.status_code == 200, resp1.text
@@ -97,7 +93,7 @@ async def test_participants_search_pagination_is_consistent(client: AsyncClient)
 
     resp2 = await client.get(
         "/api/v1/participants/search",
-        headers=requester["headers"],
+        headers=admin_headers,
         params={"q": "User", "page": 2, "per_page": 2},
     )
     assert resp2.status_code == 200, resp2.text

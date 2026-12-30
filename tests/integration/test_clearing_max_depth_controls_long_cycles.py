@@ -3,7 +3,6 @@ from decimal import Decimal
 
 from httpx import AsyncClient
 
-from tests.integration.test_scenarios import register_and_login
 
 from tests.debt_setup import debt_fixture_setup
 from tests.conftest import MODE_B
@@ -11,9 +10,7 @@ from tests.conftest import MODE_B
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(client: AsyncClient, db_session):
-    # Create an auth user to call clearing endpoints.
-    user = await register_and_login(client, "Clearing Depth Tester")
+async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(admin_headers, client: AsyncClient, db_session):
 
     # Seed USD
     from app.db.models.equivalent import Equivalent
@@ -83,7 +80,7 @@ async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(client: Async
     resp = await client.get(
         "/api/v1/clearing/cycles",
         params={"equivalent": "USD"},
-        headers=user["headers"],
+        headers=admin_headers,
     )
     assert resp.status_code == 200, resp.text
     assert [len(cycle) for cycle in resp.json().get("cycles")] == [5]
@@ -91,7 +88,7 @@ async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(client: Async
     resp = await client.get(
         "/api/v1/clearing/cycles",
         params={"equivalent": "USD", "max_depth": 4},
-        headers=user["headers"],
+        headers=admin_headers,
     )
     assert resp.status_code == 422, resp.text
 
@@ -100,7 +97,7 @@ async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(client: Async
     resp = await client.get(
         "/api/v1/clearing/cycles",
         params={"equivalent": "USD"},
-        headers=user["headers"],
+        headers=admin_headers,
     )
     assert resp.status_code == 200, resp.text
     assert len(resp.json().get("cycles")) == 1
@@ -108,14 +105,14 @@ async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(client: Async
     resp = await client.post(
         "/api/v1/clearing/auto",
         params={"equivalent": "USD", "max_depth": 4},
-        headers=user["headers"],
+        headers=admin_headers,
     )
     assert resp.status_code == 422, resp.text
 
     resp = await client.post(
         "/api/v1/clearing/auto",
         params={"equivalent": "USD"},
-        headers=user["headers"],
+        headers=admin_headers,
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["cleared_cycles"] == 1 and resp.json()["status"] == "complete"
@@ -123,7 +120,7 @@ async def test_clearing_max_depth_blocks_and_allows_length_5_cycle(client: Async
     resp = await client.get(
         "/api/v1/clearing/cycles",
         params={"equivalent": "USD"},
-        headers=user["headers"],
+        headers=admin_headers,
     )
     assert resp.status_code == 200, resp.text
     assert resp.json().get("cycles") == []

@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from app.schemas.participant import ParticipantPublic
 
@@ -23,6 +23,9 @@ class LoginRequest(BaseModel):
     pid: str
     challenge: str
     signature: str
+    auth_version: StrictInt = Field(
+        default=1, ge=1, le=2, json_schema_extra={"enum": [1, 2]}
+    )
     device_info: Optional[DeviceInfo] = None
 
 

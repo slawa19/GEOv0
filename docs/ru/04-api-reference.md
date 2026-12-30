@@ -3,7 +3,7 @@
 ```text
 Статус: Stable
 Область: core
-Последнее обновление: 2026-08-11
+Последнее обновление: 2026-12-30
 ```
 
 **Версия:** 0.1  
@@ -35,6 +35,22 @@ Production:  https://hub.example.com/api/v1
 Development (Docker):       http://localhost:8000/api/v1
 Development (local runner): http://127.0.0.1:18000/api/v1
 ```
+
+#### Подключение локального клиента XLO
+
+Для подключения запросите `GET /hub-info` по адресу оператора. Ответ без авторизации с `Cache-Control: no-store` содержит `hub_id`, `display_name`, `api_version="1"`, отсортированные коды `active_equivalents`, `auth_v2_required`, `ledger_epoch` и `hub_descriptor`. Версия входа не меняет префикс `/api/v1`.
+
+В публичной установке заранее получите доверенные `hub_id` и открытый корневой ключ независимым каналом. Проверьте Ed25519-подпись `hub_descriptor.root_sig_b64` над каноническим JSON вложенного `descriptor`, домен `geo-hub-descriptor-v1`, совпадение ID и эпохи с ответом, срок действия, принадлежность адреса к `api_endpoints` и отсутствие отката `revision` или `ledger_epoch` относительно сохранённых значений. При переключении шлюза повторите проверку. Локально возможен `hub_descriptor=null`. См. [настройки](config-reference.md) и [регламент оператора](backend/hub-operations.md).
+
+Для внешнего браузера `GET /hub-info` доступен с любого origin. Остальные открытые для CORS пары метод и путь определяет [app/api/cors.py](../../app/api/cors.py). Проверьте preflight с фактическим Origin и методом. Используйте `credentials: "omit"` и при необходимости заголовки `Authorization`, `Content-Type`, `X-Request-ID`. Разрешённому origin доступен заголовок ответа `X-Request-ID`, в том числе для ошибок E010. Локальные `localhost` и `127.0.0.1` сохраняют отдельный режим для служебных UI. Права HTTP-запросов проверяются независимо от CORS.
+
+1. Клиент создаёт отдельную ключевую пару для каждого участника. При первой регистрации подписывает данные из §2.2 и получает PID через `POST /participants` (201). Приватный ключ остаётся у клиента. Для повторного входа используйте сохранённую пару и PID.
+2. Запросите `POST /auth/challenge`, подпишите сообщение из §2.1 и выполните `POST /auth/login` с `auth_version=2`. С полученным Bearer-токеном сверьте PID через `GET /participants/me` и доступный эквивалент через `GET /equivalents`. После перезапуска тестового стенда при 401 заново войдите с новым challenge. В сценарии D оператор активировал только UAH с точностью 2.
+3. В пробе GEO-D оба участника прошли вход и чтение данных (200). Для браузерной проверки XLO-D клиент создаёт собственную пару участников. Продавец открывает линию доверия покупателю с лимитом не менее 500 UAH (§4), покупатель проверяет ёмкость в сторону продавца и отправляет 500 UAH (§5). При потере ответа покупатель сначала запрашивает `GET /payments/{tx_id}`. Подтверждённый результат не требует повторной оплаты. Продавец независимо сверяет статус, идентификатор, участников, эквивалент и сумму.
+
+**Браузерная проверка D и серверная сверка GEO-C, 30.12.2026.** На собранном клиенте XLO в Chromium получена ёмкость `500.00` UAH. Проверка имитировала потерю ответа после записи. Обе стороны прочитали COMMITTED, продавец прошёл семь проверок I04. Для проверки идемпотентности тест отдельно отправил копию исходного браузерного запроса с теми же байтами и `tx_id`. Ответ снова 200 COMMITTED. В PostgreSQL одна транзакция, одна запись журнала и прирост долга покупателя перед продавцом на 500 UAH. Этот результат относится к входу v1. Вход v2 проверен отдельно на GEO-D2.
+
+**GEO-D2, 30.12.2026.** С локального HTTPS-адреса с отдельным именем хоста Chromium прочитал паспорт, проверил подпись по заранее переданному открытому ключу и выполнил вход v2. Использованы модули подписи, HTTP и проверки I04 из прототипа XLO и адаптер v2 в испытательном сценарии GEO. После потери первого ответа отправитель и получатель сверили платёж. Повтор тех же байтов вернул 200, подписанная другая сумма с тем же идентификатором — 409, чтение третьим участником — 404. В журнале долга одно изменение на 500 UAH. Публичные шлюзы и самостоятельный клиент v2 XLO этим прогоном не проверялись.
 
 ### 1.2. Формат запросов/ответов
 
@@ -118,8 +134,9 @@ Development (local runner): http://127.0.0.1:18000/api/v1
 
 | Поверхность | Авторизация |
 |---|---|
-| Регистрация, `/auth/*`, public health | Без participant Bearer; общий rate limit действует на `/api/v1` |
-| Participants reads/update, equivalents, trustlines, payments, balance, clearing | Bearer активного участника; admin token не заменяет его |
+| `GET /hub-info`, регистрация, `/auth/*`, public health | Без participant Bearer; общий rate limit действует на `/api/v1` |
+| `GET` и `PATCH /participants/me`, equivalents, trustlines, payments, balance | Bearer активного участника |
+| `GET /participants`, `GET /participants/search`, `GET /participants/{pid}`, `GET /clearing/cycles`, `POST /clearing/auto` | Административный доступ через `X-Admin-Token` |
 | `/integrity/summary` | Bearer активного участника либо `X-Admin-Token` |
 | Остальные `/integrity/*`, `/admin/*`, `/admin/health/db` | Admin dependency: `X-Admin-Token`; dev-only исключение ограничено настройками и IP allowlist |
 | `/simulator/*` | Собственная actor/session авторизация и ownership по OpenAPI |
@@ -144,20 +161,20 @@ Content-Type: application/json
 **Response:**
 ```json
 {
-  "challenge": "base64url_string",
+  "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "expires_at": "2025-11-29T12:05:00Z"
 }
 ```
 
-**Нормативные требования к `challenge`:**
-- Длина: 32 байта (256 бит) *до* кодирования
-- Генерация: криптографически безопасный CSPRNG
-- TTL: 300 секунд (5 минут)
-- Кодирование: base64url без padding (`=`), ASCII
-- Хранение: сервер хранит challenge до `expires_at` и инвалидирует после успешного `POST /auth/login`
-- Идемпотентность: повторный `POST /auth/challenge` для того же `pid` *может* возвращать тот же challenge до истечения TTL (поведение должно быть стабильным и документированным)
+Каждый запрос создаёт новый одноразовый challenge из 32 случайных байт, 43 символа base64url без padding. Срок действия задаёт `AUTH_CHALLENGE_EXPIRE_SECONDS` (по умолчанию 300 секунд). При входе срок по `expires_at` проверяется независимо от фонового удаления просроченных записей.
 
-#### Шаг 2: Подписать и отправить
+#### Шаг 2. Подписать и отправить
+
+Для `auth_version=2` подпишите Ed25519 точные UTF-8 байты канонического JSON без пробелов и конечного перевода строки. Подставьте строку challenge без декодирования и проверенный `hub_id`. В запрос передайте подпись в Base64.
+
+```json
+{"challenge":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","domain":"geo-auth-v1","hub_id":"hub-dev-local"}
+```
 
 ```http
 POST /auth/login
@@ -165,7 +182,8 @@ Content-Type: application/json
 
 {
   "pid": "5HueCGU8rMjxEXxiPuD5BDku...",
-  "challenge": "random_string_32_chars",
+  "auth_version": 2,
+  "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
   "signature": "base64_encoded_ed25519_signature",
   "device_info": {
     "platform": "android",
@@ -173,6 +191,8 @@ Content-Type: application/json
   }
 }
 ```
+
+Поле `auth_version` принимает только целые 1 и 2. Пропуск означает 1 (подпись самой строки challenge), допускается только при `auth_v2_required=false`. Ошибка схемы даёт 422/E009, запрещённая версия 1 или некорректный формат challenge — 400/E009. Неверная подпись, истёкший либо использованный challenge дают 401/E005. Неверная подпись не расходует challenge. Из одновременных корректных попыток до истечения срока успешна только одна.
 
 `device_info` опционален и фиксируется в `audit_log` при успешном login (best-effort).
 
@@ -207,8 +227,7 @@ Content-Type: application/json
 }
 ```
 
-Подпись регистрации считается по **canonical JSON** payload **без** поля `signature`.
-Точный состав подписываемых полей определён в `api/openapi.yaml`.
+Подпишите канонический JSON с `public_key` и `type` (`person` по умолчанию, также разрешён `business`). Добавьте `display_name`, если передаёте имя, и переданные поля объекта `profile`, если он задан. Поле `signature` в подпись не входит. При отсутствии имени хаб после проверки подписи назначает `user-` и первые шесть символов PID. Явные `null` и пустая строка для имени недопустимы.
 
 **Response:**
 ```json
@@ -230,6 +249,8 @@ Content-Type: application/json
   "refresh_token": "eyJhbGciOiJIUzI1NiIs..."
 }
 ```
+
+Вход и обновление выдают пару токенов только активному участнику. При корректном подтверждении личности и ином статусе оба возвращают 403/E006. После успешного обновления сохраните новую пару вместо старой.
 
 ### 2.4. Использование токена
 
@@ -313,7 +334,7 @@ Content-Type: application/json
 
 ```http
 GET /participants/{pid}
-Authorization: Bearer {token}
+X-Admin-Token: {admin_token}
 ```
 
 **Response:**
@@ -339,9 +360,11 @@ Authorization: Bearer {token}
 
 ### 3.4. Поиск участников
 
+`GET /participants` и `GET /participants/search` требуют административного доступа.
+
 ```http
 GET /participants/search?q=alice&type=person&limit=10
-Authorization: Bearer {token}
+X-Admin-Token: {admin_token}
 ```
 
 **Query параметры:**
@@ -405,25 +428,24 @@ Authorization: Bearer {token}
 - `status` — `active` | `closed`; если параметр пропущен, выбираются только `active`
 - `page`, `per_page`
 
-**Ответ.** Сервер применяет `page` и `per_page` к выборке и возвращает объект с полем `items`. Отдельного поля `pagination` нет. Пример для одной исходящей линии без запроса закрытия:
-
+**Response:**
 ```json
 {
-  "items": [{
-    "id": "32f21177-b9cf-4b80-bb21-e72dceeedb68",
-    "from": "creditor_pid",
-    "to": "debtor_pid",
-    "from_display_name": "Пекарня",
-    "to_display_name": "Кафе",
-    "equivalent": "UAH",
-    "limit": "100.00",
-    "used": "30.00",
-    "available": "70.00",
-    "status": "active",
-    "created_at": "2026-12-01T09:00:00Z",
-    "updated_at": "2026-12-01T09:00:00Z",
-    "close_requested_at": null
-  }]
+  "items": [
+    {
+      "id": "uuid",
+      "from": "my_pid",
+      "to": "bob_pid",
+      "to_display_name": "Bob",
+      "equivalent": "UAH",
+      "limit": "1000.00",
+      "used": "300.00",
+      "available": "700.00",
+      "status": "active",
+      "created_at": "2025-11-29T12:00:00Z",
+      "updated_at": "2025-11-29T12:00:00Z"
+    }
+  ]
 }
 ```
 
@@ -511,26 +533,28 @@ Authorization: Bearer {token}
 
 ### 5.2. Рассчитать максимум (max-flow)
 
-Источник платежа — текущий участник. Обязательны `to` и `equivalent`. Оценка может включать погашение встречного долга, поэтому по ней нельзя определить размер линии доверия. Она не резервирует средства.
+Укажите `equivalent` и хотя бы один конец перевода. Пропущенный конец определяется по Bearer. Для участника A доступны оба направления.
 
-```http
-GET /payments/max-flow?to={pid}&equivalent=UAH
-Authorization: Bearer {token}
-```
+| Запрос с токеном A | Оценка |
+|---|---|
+| `GET /payments/max-flow?to=B&equivalent=UAH` | A → B |
+| `GET /payments/max-flow?from=B&equivalent=UAH` | B → A |
 
-**Пример ответа** для одной пары из [обзора](00-overview.md), когда кафе запрашивает доступную сумму платежа пекарне и подробности путей отключены.
+Можно указать оба PID. Чужая пара даёт 403 E006 до чтения графа. Отсутствие обоих параметров или перевод себе даёт 400 E009. Если пути нет, сумма равна нулю. Оценка не резервирует средства и не разрешает подписывать платёж за другого участника.
+
+Например, B открыл A лимит 80 UAH. После платежа A → B на 12 UAH в изолированной паре остаётся 68 UAH в направлении A → B и 12 UAH в обратном направлении за счёт погашения долга. Для второго запроса при `FEATURE_FLAGS_FULL_MULTIPATH_ENABLED=false` ответ выглядит так.
 
 ```json
 {
-  "max_amount": "70.00",
+  "max_amount": "12.00",
   "paths": [],
   "bottlenecks": [],
   "algorithm": "Edmonds-Karp (BFS)",
-  "computed_at": "2026-12-01T09:01:00Z"
+  "computed_at": "2026-12-30T12:00:00+00:00"
 }
 ```
 
-[Реализация](../../app/core/payments/router.py) возвращает пустой `bottlenecks`. Флаг `FEATURE_FLAGS_FULL_MULTIPATH_ENABLED` управляет выдачей путей. Пустое поле `paths` само по себе не означает нулевую ёмкость.
+На пилоте список маршрутов скрыт даже при положительной сумме. Включение флага разрешает выдачу путей с промежуточными PID. Поле `bottlenecks` пока всегда пустое.
 
 ### 5.3. Создать платёж
 
@@ -734,7 +758,7 @@ Authorization: Bearer {token}
 
 ```http
 GET /clearing/cycles?equivalent=UAH
-Authorization: Bearer {access_token}
+X-Admin-Token: {admin_token}
 ```
 
 Ответ — циклы плана потока, который вычислил бы проход `POST /clearing/auto` на этом снимке (декомпозиция
@@ -765,7 +789,7 @@ Authorization: Bearer {access_token}
 
 ```http
 POST /clearing/auto?equivalent=UAH
-Authorization: Bearer {access_token}
+X-Admin-Token: {admin_token}
 ```
 
 Один ожидаемый проход общего раннера клиринга (программа 023): план потока на свежем снимке, исполнение
@@ -822,7 +846,7 @@ HTTP-статус может зависеть от контекста; табл�
 | `E002` | 400 | Недостаточная ёмкость для платежа |
 | `E003` | 400 | Превышен лимит линии доверия |
 | `E004` | 400 | Линия доверия не активна |
-| `E005` | 400 | Неверная подпись |
+| `E005` | 400/401 | Неверная подпись (400), отказ в подтверждении входа по challenge (401) |
 | `E006` | 401/403 | Не авторизован / Недостаточно прав |
 | `E007` | 504/503 | Таймаут операции (504); `GET /clearing/cycles` не может ответить сейчас — диагностика занята или вышла за предел (503, `details.reason`, `details.retry_after_seconds`) |
 | `E008` | 409 | Конфликт состояний |

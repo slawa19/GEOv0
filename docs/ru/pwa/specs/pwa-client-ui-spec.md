@@ -83,7 +83,7 @@
 1) `Trust` → «Добавить контакт» (поиск/QR).
 2) `ContactDetails` → «Установить лимит».
 3) `TrustlineEdit`: выбрать эквивалент, задать лимит, подтвердить подпись.
-4) `POST /trustlines` или `PATCH /trustlines/{id}`.
+4) `POST /trustlines` или `PATCH /trustlines/{id}` (для `PATCH` и `DELETE /trustlines/{id}` подписываются также `operation`, `expected` — текущее состояние линии — и `issued_at`, см. `docs/ru/04-api-reference.md` §§4.4–4.5).
 
 ---
 
@@ -175,7 +175,7 @@ geo://v1/pay?to={PID}&equivalent={CODE?}&amount={AMOUNT?}&memo={TEXT?}&hub={HUB_
 
 ## 7. API Mapping (экран → endpoint → поля → кэш)
 
-Примечание: по OpenAPI действует envelope `{success,data}`. В клиенте должен быть единый `unwrap()` для извлечения `data`.
+Примечание: по `api/openapi.yaml` успешные ответы возвращают **plain JSON** без обёртки `{success,data}`, а ошибки — единый `ErrorEnvelope` (`{"error": {"code", "message", "details", "request_id"}}`, см. `04-api-reference.md` §1.3).
 
 ### 7.1. Auth / Hub
 

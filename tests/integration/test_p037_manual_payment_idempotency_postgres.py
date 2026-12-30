@@ -1375,6 +1375,7 @@ async def test_two_real_owners_pay_twice_and_a_foreign_run_answers_the_same_403_
     read - for B's existing key, for an unknown key and for another body, byte for byte alike (no oracle for keys)."""
     from app.core.simulator.session import create_session
 
+    monkeypatch.setattr(settings, "SIMULATOR_CSRF_ORIGIN_ALLOWLIST", "http://localhost")
     await _seed(db_session)
     cookie_a, info_a = create_session(settings.SIMULATOR_SESSION_SECRET)
     cookie_b, info_b = create_session(settings.SIMULATOR_SESSION_SECRET)

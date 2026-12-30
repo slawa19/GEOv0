@@ -42,7 +42,14 @@ async def create_challenge(
     return result
 
 
-@router.post("/login", response_model=TokenPair)
+_TOKEN_ERRORS = {
+    400: {"model": ErrorEnvelope, "description": "Invalid request"},
+    401: {"model": ErrorEnvelope, "description": "Authentication failed"},
+    403: {"model": ErrorEnvelope, "description": "Inactive participant"},
+}
+
+
+@router.post("/login", response_model=TokenPair, responses=_TOKEN_ERRORS)
 async def login(
     request: LoginRequest,
     http_request: Request,
@@ -57,6 +64,7 @@ async def login(
             pid=request.pid,
             challenge=request.challenge,
             signature=request.signature,
+            auth_version=request.auth_version,
             device_info=(
                 request.device_info.model_dump(exclude_none=True)
                 if request.device_info
@@ -125,7 +133,7 @@ async def login(
     return tokens
 
 
-@router.post("/refresh", response_model=TokenPair)
+@router.post("/refresh", response_model=TokenPair, responses=_TOKEN_ERRORS)
 async def refresh(
     request: RefreshRequest,
     http_request: Request,

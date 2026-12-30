@@ -1,8 +1,8 @@
 # Журнал полезности ревьюеров
 
 Status: current operational record
-Owner surface: вызовы второго внешнего ревьюера Gemini Argon и их итог
-Companion sources: `../AGENTS.md` §15 («Второй ревьюер — Gemini Argon, выборочно»), `external-review-runbook.md` §5 (механика и шаблон промпта), `../specs/040-second-reviewer-argon/spec.md` (программа)
+Owner surface: вызовы дополнительного ревьюера Gemini Argon и их итог
+Companion sources: `../AGENTS.md` §15 (обязательные этапы), `external-review-runbook.md` §5 (механика и шаблон промпта), `../specs/040-second-reviewer-argon/spec.md` (программа)
 
 Версионируемый журнал: одна строка на вызов Argon, пишется оркестратором **в том же PR**, где использован результат, после проверки находок. Скрипт `scripts/argon_review.py` (печатал заготовку строки по `meta.json`) выведен 2026-10-19 (BACKLOG 040-2, замер 54.8 с / 277 с); тег `retired/040-argon-review-script`; вернуть, если ключ OpenRouter появится в окружении сессии. Журнал отвечает числами, где Argon добавляет находки сверх Codex и Opus/Fable, где дублирует и оправдывает ли затраты.
 

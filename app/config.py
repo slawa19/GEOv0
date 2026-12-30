@@ -196,6 +196,16 @@ class Settings(BaseSettings):
         repr=False,
     )
 
+    # Hub identity and external clients (056). Environment-specific defaults are
+    # resolved only after ENV and its compatibility alias agree.
+    HUB_ID: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{2,62}$")
+    HUB_DISPLAY_NAME: str | None = None
+    HUB_LEDGER_EPOCH: int = Field(default=1, ge=1)
+    HUB_ROOT_PUBKEY_B64: str | None = Field(default=None, repr=False)
+    HUB_DESCRIPTOR_PATH: str | None = Field(default=None, repr=False)
+    AUTH_ALLOW_LEGACY_RAW_CHALLENGE: bool | None = None
+    CORS_PUBLIC_API_ORIGINS: list[str] | str = "*"
+
     # Challenge
     AUTH_CHALLENGE_EXPIRE_SECONDS: int = 300
 
@@ -438,6 +448,26 @@ class Settings(BaseSettings):
         re.IGNORECASE,
     )
 
+    @field_validator("HUB_LEDGER_EPOCH", mode="before")
+    @classmethod
+    def _parse_epoch(cls, value: object) -> int:
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+        if isinstance(value, str) and re.fullmatch(r"[0-9]+", value):
+            return int(value)
+        raise ValueError("HUB_LEDGER_EPOCH must be a positive integer")
+
+    @field_validator("CORS_PUBLIC_API_ORIGINS")
+    @classmethod
+    def _public_origins(cls, value: list[str] | str) -> list[str]:
+        entries = value.split(",") if isinstance(value, str) else value
+        if len(entries) == 1 and entries[0].strip() == "*":
+            return ["*"]
+        origins = [canonicalize_http_origin(entry) for entry in entries]
+        if not origins or None in origins:
+            raise ValueError("Expected * or a list of exact HTTP(S) origins")
+        return list(dict.fromkeys(origins))
+
     @field_validator("ENV", mode="before")
     @classmethod
     def _normalize_environment(cls, value: object) -> str | None:
@@ -516,6 +546,17 @@ class Settings(BaseSettings):
         self._guardrail_simulator_session_secret()
         self._guardrail_csrf_allowlist()
         self._guardrail_debug_mode()
+        local = self.ENV in {"dev", "test"}
+        if self.HUB_ID is None:
+            if not local:
+                raise RuntimeError("HUB_ID must be configured outside dev/test")
+            self.HUB_ID = "hub-dev-local"
+        if self.HUB_DISPLAY_NAME is None:
+            self.HUB_DISPLAY_NAME = self.HUB_ID
+        elif not self.HUB_DISPLAY_NAME.strip():
+            raise RuntimeError("HUB_DISPLAY_NAME must not be blank")
+        if self.AUTH_ALLOW_LEGACY_RAW_CHALLENGE is None:
+            self.AUTH_ALLOW_LEGACY_RAW_CHALLENGE = local
 
     def _resolve_environment_alias(self) -> None:
         canonical_env = self.ENV

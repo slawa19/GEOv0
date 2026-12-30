@@ -11,6 +11,7 @@ from app.api.v1 import (
     integrity,
     equivalents,
     health,
+    hub,
     admin,
     simulator,
 )
@@ -19,6 +20,7 @@ api_router = APIRouter()
 
 _http_deps = [Depends(deps.rate_limit)]
 
+api_router.include_router(hub.router, tags=["Health"], dependencies=_http_deps)
 api_router.include_router(
     auth.router, prefix="/auth", tags=["Auth"], dependencies=_http_deps
 )

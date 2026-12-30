@@ -298,6 +298,16 @@ def declare_auth_statuses(app: FastAPI, document: dict) -> None:
         if not isinstance(route, APIRoute):
             continue
         calls = dependency_closure(route.dependant)
+        # The dev-only local bypass is not part of the public production contract.
+        if deps.require_admin in calls:
+            operations = document["paths"].get(schema_path(route.path), {})
+            for method in route.methods:
+                for param in operations.get(method.lower(), {}).get("parameters", []):
+                    if (
+                        param.get("in") == "header"
+                        and param.get("name") == "X-Admin-Token"
+                    ):
+                        param.update(required=True, schema={"type": "string"})
         hard_scheme = scheme_answers_first(calls)
         statuses = set()
         if calls & authentication:

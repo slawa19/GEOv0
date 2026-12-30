@@ -11,10 +11,12 @@ import uuid
 from nacl.signing import SigningKey
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
+from app.core.auth.canonical import canonical_json
 from app.core.auth.crypto import generate_keypair
 from app.core.auth.service import AuthService
 from app.db.models.participant import Participant
-from app.utils.exceptions import UnauthorizedException
+from app.utils.exceptions import GeoException
 
 
 async def _signed_challenge(sessionmaker) -> tuple[str, str, str]:
@@ -24,15 +26,17 @@ async def _signed_challenge(sessionmaker) -> tuple[str, str, str]:
         session.add(Participant(pid=pid, display_name="P", public_key=public_key, type="person", status="active"))
         await session.commit()
         challenge = (await AuthService(session).create_challenge(pid)).challenge
-    signature = SigningKey(base64.b64decode(private_key)).sign(challenge.encode("utf-8")).signature
+    message = canonical_json({"domain": "geo-auth-v1", "hub_id": settings.HUB_ID, "challenge": challenge})
+    signature = SigningKey(base64.b64decode(private_key)).sign(message).signature
     return pid, challenge, base64.b64encode(signature).decode("utf-8")
 
 
 async def _login(sessionmaker, pid: str, challenge: str, signature: str) -> dict | None:
     async with sessionmaker() as session:
         try:
-            return await AuthService(session).login(pid, challenge, signature)
-        except UnauthorizedException:
+            return await AuthService(session).login(pid, challenge, signature, auth_version=2)
+        except GeoException as exc:
+            assert (exc.status_code, exc.code) == (401, "E005")
             return None
 
 

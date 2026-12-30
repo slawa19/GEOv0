@@ -86,9 +86,9 @@ def _triangle_of(entry) -> str:
 
 
 @pytest.mark.asyncio
-async def test_a_complete_pass_answers_the_exact_committed_progress_shape(db_session, client, auth_headers) -> None:
+async def test_a_complete_pass_answers_the_exact_committed_progress_shape(db_session, client, admin_headers) -> None:
     await _seed(db_session)
-    response = await auto_clear_http(client, auth_headers, CODE)
+    response = await auto_clear_http(client, admin_headers, CODE)
     assert response.status_code == 200, response.text
     body = response.json()
     committed = require_auto_progress(body)
@@ -142,11 +142,11 @@ async def test_a_complete_pass_answers_the_exact_committed_progress_shape(db_ses
         pytest.param("&max_depth=99", id="out_of_range"),
     ],
 )
-async def test_max_depth_in_any_form_is_refused_before_the_runner(db_session, client, auth_headers, monkeypatch, query) -> None:
+async def test_max_depth_in_any_form_is_refused_before_the_runner(db_session, client, admin_headers, monkeypatch, query) -> None:
     await _seed(db_session)
     calls = _spy_execute(monkeypatch, lambda n: asyncio.sleep(0))
 
-    response = await auto_clear_http(client, auth_headers, CODE, query)
+    response = await auto_clear_http(client, admin_headers, CODE, query)
 
     body = response.json()
     errors = (((body.get("error") or {}).get("details") or {}).get("errors") or []) if isinstance(body, dict) else []
@@ -163,16 +163,16 @@ async def test_max_depth_in_any_form_is_refused_before_the_runner(db_session, cl
 
 
 @pytest.mark.asyncio
-async def test_the_diagnostic_cycles_answers_without_max_depth_and_refuses_it(db_session, client, auth_headers) -> None:
+async def test_the_diagnostic_cycles_answers_without_max_depth_and_refuses_it(db_session, client, admin_headers) -> None:
     """Was `test_counter_check_the_diagnostic_cycles_keeps_max_depth` until 035 A1 (owner decision П1-(а),
     2026-10-08): `/cycles` kept the parameter then; it answers with the plan's cycles and refuses it now, as `/auto`."""
 
     await _seed(db_session)
-    response = await client.get(f"/api/v1/clearing/cycles?equivalent={CODE}", headers=auth_headers)
+    response = await client.get(f"/api/v1/clearing/cycles?equivalent={CODE}", headers=admin_headers)
     assert response.status_code == 200, response.text
     assert len(response.json()["cycles"]) == 2
     for query in ("max_depth=3", "max_depth=99"):
-        bad = await client.get(f"/api/v1/clearing/cycles?equivalent={CODE}&{query}", headers=auth_headers)
+        bad = await client.get(f"/api/v1/clearing/cycles?equivalent={CODE}&{query}", headers=admin_headers)
         assert bad.status_code == 422 and bad.json()["error"]["code"] == "E009", bad.text
 
 
@@ -186,7 +186,7 @@ async def _stop_the_equivalent(factory) -> None:
 
 
 @pytest.mark.asyncio
-async def test_the_operator_stop_after_progress_answers_interrupted_with_e008(db_session, client, auth_headers, monkeypatch) -> None:
+async def test_the_operator_stop_after_progress_answers_interrupted_with_e008(db_session, client, admin_headers, monkeypatch) -> None:
     await _seed(db_session)
     factory = sessionmaker_of(db_session)
 
@@ -195,7 +195,7 @@ async def test_the_operator_stop_after_progress_answers_interrupted_with_e008(db
             await _stop_the_equivalent(factory)
 
     calls = _spy_execute(monkeypatch, before)
-    response = await auto_clear_http(client, auth_headers, CODE)
+    response = await auto_clear_http(client, admin_headers, CODE)
     body = response.json()
     require_target(response.status_code == 200 and isinstance(body, dict) and "status" in body, f"{response.status_code} {body!r}")
     committed = require_auto_progress(body)
@@ -221,7 +221,7 @@ def _internal_failure(kind: str) -> Exception:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["raw", "geo_e010"])
-async def test_an_unexpected_error_after_progress_is_reported_sanitised(db_session, client, auth_headers, monkeypatch, kind) -> None:
+async def test_an_unexpected_error_after_progress_is_reported_sanitised(db_session, client, admin_headers, monkeypatch, kind) -> None:
     await _seed(db_session)
 
     async def before(n: int) -> None:
@@ -229,7 +229,7 @@ async def test_an_unexpected_error_after_progress_is_reported_sanitised(db_sessi
             raise _internal_failure(kind)
 
     calls = _spy_execute(monkeypatch, before)
-    response = await auto_clear_http(client, auth_headers, CODE)
+    response = await auto_clear_http(client, admin_headers, CODE)
     body = response.json()
     require_target(response.status_code == 200 and isinstance(body, dict) and "status" in body, f"{response.status_code} {body!r}")
     committed = require_auto_progress(body)
@@ -242,7 +242,7 @@ async def test_an_unexpected_error_after_progress_is_reported_sanitised(db_sessi
 
 
 @pytest.mark.asyncio
-async def test_an_unexpected_error_before_any_commit_is_the_error_itself(db_session, client, auth_headers, monkeypatch) -> None:
+async def test_an_unexpected_error_before_any_commit_is_the_error_itself(db_session, client, admin_headers, monkeypatch) -> None:
     await _seed(db_session)
 
     async def before(n: int) -> None:
@@ -251,7 +251,7 @@ async def test_an_unexpected_error_before_any_commit_is_the_error_itself(db_sess
     calls = _spy_execute(monkeypatch, before)
     raised = None
     try:
-        response = await auto_clear_http(client, auth_headers, CODE)
+        response = await auto_clear_http(client, admin_headers, CODE)
     except RuntimeError as error:  # the test client re-raises what the server answers as a bare 500
         raised = error
         response = None
@@ -268,7 +268,7 @@ async def test_an_unexpected_error_before_any_commit_is_the_error_itself(db_sess
 
 
 @pytest.mark.asyncio
-async def test_a_cancelled_request_accounts_its_progress_and_stays_cancelled(db_session, client, auth_headers, monkeypatch, caplog) -> None:
+async def test_a_cancelled_request_accounts_its_progress_and_stays_cancelled(db_session, client, admin_headers, monkeypatch, caplog) -> None:
     await _seed(db_session)
     second_started = asyncio.Event()
 
@@ -279,7 +279,7 @@ async def test_a_cancelled_request_accounts_its_progress_and_stays_cancelled(db_
 
     calls = _spy_execute(monkeypatch, before)
     caplog.set_level(logging.INFO)
-    request = asyncio.create_task(auto_clear_http(client, auth_headers, CODE))
+    request = asyncio.create_task(auto_clear_http(client, admin_headers, CODE))
     waiter = asyncio.create_task(second_started.wait())
     await asyncio.wait({request, waiter}, timeout=60, return_when=asyncio.FIRST_COMPLETED)
     waiter.cancel()
@@ -299,7 +299,7 @@ async def test_a_cancelled_request_accounts_its_progress_and_stays_cancelled(db_
 
 
 @pytest.mark.asyncio
-async def test_an_internal_geo_error_before_any_commit_is_the_sanitised_envelope(db_session, client, auth_headers, monkeypatch) -> None:
+async def test_an_internal_geo_error_before_any_commit_is_the_sanitised_envelope(db_session, client, admin_headers, monkeypatch) -> None:
     """The E010 GeoException before any commit: the bare internal envelope, its private message only in the log."""
 
     await _seed(db_session)
@@ -308,7 +308,7 @@ async def test_an_internal_geo_error_before_any_commit_is_the_sanitised_envelope
         raise _internal_failure("geo_e010")
 
     _spy_execute(monkeypatch, before)
-    response = await auto_clear_http(client, auth_headers, CODE)
+    response = await auto_clear_http(client, admin_headers, CODE)
     assert response.status_code == 500, response.text
     assert response.json()["error"]["code"] == "E010"
     assert response.json()["error"]["message"] == "Internal server error"
@@ -320,7 +320,7 @@ async def test_an_internal_geo_error_before_any_commit_is_the_sanitised_envelope
 
 
 @pytest.mark.asyncio
-async def test_a_pass_that_keeps_meeting_a_stale_plan_answers_interrupted_replan_limit(db_session, client, auth_headers, monkeypatch) -> None:
+async def test_a_pass_that_keeps_meeting_a_stale_plan_answers_interrupted_replan_limit(db_session, client, admin_headers, monkeypatch) -> None:
     """R3: an ordinary interruption is `200 interrupted` with its reason, never a success and never an error.
 
     Every occurrence is skipped as the boundary skips a stale one (`None`), so the runner re-plans up to its bound.
@@ -332,7 +332,7 @@ async def test_a_pass_that_keeps_meeting_a_stale_plan_answers_interrupted_replan
         return None
 
     monkeypatch.setattr(ClearingService, "execute_occurrence", skip)
-    response = await auto_clear_http(client, auth_headers, CODE)
+    response = await auto_clear_http(client, admin_headers, CODE)
 
     assert response.status_code == 200, response.text
     body = response.json()
@@ -343,7 +343,7 @@ async def test_a_pass_that_keeps_meeting_a_stale_plan_answers_interrupted_replan
 
 
 @pytest.mark.asyncio
-async def test_a_lease_held_by_another_pass_is_409_and_nothing_runs(db_session, client, auth_headers, monkeypatch) -> None:
+async def test_a_lease_held_by_another_pass_is_409_and_nothing_runs(db_session, client, admin_headers, monkeypatch) -> None:
     """The equivalent's clearing lease held by another owner (Redis configured): 409/E008 after the wait, no pass."""
 
     from app.api import deps
@@ -356,7 +356,7 @@ async def test_a_lease_held_by_another_pass_is_409_and_nothing_runs(db_session, 
     app.dependency_overrides[deps.get_redis_client] = lambda: redis
     calls = _spy_execute(monkeypatch, lambda n: asyncio.sleep(0))
     try:
-        response = await auto_clear_http(client, auth_headers, CODE)
+        response = await auto_clear_http(client, admin_headers, CODE)
     finally:
         app.dependency_overrides.pop(deps.get_redis_client, None)
 

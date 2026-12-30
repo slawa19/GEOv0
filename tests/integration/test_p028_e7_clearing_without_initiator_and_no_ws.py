@@ -32,7 +32,6 @@ from app.main import app
 from app.utils.security import create_access_token
 from tests.conftest import MODE_B
 from tests.debt_setup import debt_fixture_setup
-from tests.integration.test_scenarios import register_and_login
 
 
 async def _triangle(db_session, code: str) -> dict[str, uuid.UUID]:
@@ -58,12 +57,11 @@ async def _triangle(db_session, code: str) -> dict[str, uuid.UUID]:
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_a_clearing_records_no_initiator_and_the_admin_graph_still_lists_it(client: AsyncClient, db_session):
-    user = await register_and_login(client, "E7 clearing")
+async def test_a_clearing_records_no_initiator_and_the_admin_graph_still_lists_it(admin_headers, client: AsyncClient, db_session):
     code = f"E7{uuid.uuid4().hex[:4].upper()}"
     await _triangle(db_session, code)
 
-    resp = await client.post("/api/v1/clearing/auto", params={"equivalent": code}, headers=user["headers"])
+    resp = await client.post("/api/v1/clearing/auto", params={"equivalent": code}, headers=admin_headers)
     assert resp.status_code == 200, resp.text
     assert resp.json()["cleared_cycles"] == 1, resp.json()
 

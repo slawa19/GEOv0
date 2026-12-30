@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import List, Optional, Any, Dict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
+from pydantic_core import PydanticCustomError
 from pydantic.config import ConfigDict
 
 
@@ -19,9 +21,22 @@ class ParticipantBase(BaseModel):
     public_key: str
 
 
-class ParticipantCreateRequest(ParticipantBase):
+class ParticipantCreateRequest(BaseModel):
+    # Missing names are derived after signature verification. JSON null is not a name.
+    display_name: str | SkipJsonSchema[None] = Field(
+        default_factory=lambda: None, min_length=1, max_length=255
+    )
+    type: str = Field(default="person", pattern="^(person|business)$")
+    public_key: str
     signature: str
     profile: Optional[ParticipantProfile] = None
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def require_supplied_name(cls, value: str | None) -> str:
+        if value is None:
+            raise PydanticCustomError("string_type", "display_name must be a string")
+        return value
 
 
 class EquivalentAmount(BaseModel):

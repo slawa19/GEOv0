@@ -103,7 +103,7 @@ from nacl.signing import SigningKey  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
 
 from app.config import settings  # noqa: E402
-from app.core.auth.canonical import canonical_json  # noqa: E402
+from app.core.auth.canonical import canonical_json, login_message_v2  # noqa: E402
 from app.core.auth.crypto import generate_keypair  # noqa: E402
 from app.core.payments.service import PaymentService  # noqa: E402
 from app.db import session as db_session  # noqa: E402
@@ -126,8 +126,8 @@ async def _register(client: httpx.AsyncClient, name: str) -> dict:
     pid = response.json()["pid"]
     challenge = (await client.post("/api/v1/auth/challenge", json={"pid": pid})).json()["challenge"]
     key = SigningKey(base64.b64decode(private))
-    signature = base64.b64encode(key.sign(challenge.encode("utf-8")).signature).decode("utf-8")
-    login = await client.post("/api/v1/auth/login", json={"pid": pid, "challenge": challenge, "signature": signature})
+    signature = base64.b64encode(key.sign(login_message_v2(hub_id=settings.HUB_ID, challenge=challenge)).signature).decode("utf-8")
+    login = await client.post("/api/v1/auth/login", json={"pid": pid, "challenge": challenge, "signature": signature, "auth_version": 2})
     assert login.status_code == 200, login.text
     return {"pid": pid, "priv": private, "headers": {"Authorization": f"Bearer {login.json()['access_token']}"}}
 

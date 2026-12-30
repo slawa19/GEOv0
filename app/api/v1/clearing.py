@@ -73,7 +73,7 @@ async def list_cycles(
     request: Request,
     equivalent: str = Query(..., description="Equivalent code"),
     db: AsyncSession = Depends(deps.get_db),
-    _current_participant=Depends(deps.get_current_participant),
+    _admin: None = Depends(deps.require_admin),
 ):
     """The cycles of the plan a clearing pass would compute now, on a fresh snapshot (035 A1, П1-(а)).
 
@@ -223,7 +223,7 @@ def _answer(result: ClearingPassResult, *, error: BaseException | None = None) -
 async def auto_clear(
     request: Request,
     equivalent: str = Query(..., description="Equivalent code"),
-    _current_participant=Depends(deps.get_current_participant),
+    _admin: None = Depends(deps.require_admin),
     redis_client=Depends(deps.get_redis_client),
     session_factory=Depends(deps.get_payment_session_factory),
 ):

@@ -17,6 +17,7 @@ Usage (PowerShell, from the repository root; no PYTHONPATH needed):
 
 Optional env vars:
   GEO_BASE_URL=http://127.0.0.1:18000
+  HUB_ID=hub-dev-local
   GEO_EQ=UAH
   GEO_DURATION_SEC=8
   GEO_INTENSITY=90
@@ -44,7 +45,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.core.auth.canonical import canonical_json  # noqa: E402
+from app.core.auth.canonical import canonical_json, login_message_v2  # noqa: E402
 from app.core.auth.crypto import generate_keypair  # noqa: E402
 
 
@@ -91,10 +92,11 @@ async def _auth_headers(client: httpx.AsyncClient) -> dict[str, str]:
     resp.raise_for_status()
     challenge = resp.json()["challenge"]
 
-    login_sig = base64.b64encode(signing_key.sign(challenge.encode("utf-8")).signature).decode("utf-8")
+    message = login_message_v2(hub_id=os.getenv("HUB_ID", "hub-dev-local"), challenge=challenge)
+    login_sig = base64.b64encode(signing_key.sign(message).signature).decode("utf-8")
     resp = await client.post(
         "/api/v1/auth/login",
-        json={"pid": pid, "challenge": challenge, "signature": login_sig},
+        json={"pid": pid, "challenge": challenge, "signature": login_sig, "auth_version": 2},
     )
     resp.raise_for_status()
     token = resp.json()["access_token"]

@@ -50,7 +50,6 @@ from app.db.models.simulator_storage import SimulatorRun
 from app.db.models.trustline import TrustLine
 from tests.conftest import MODE_B, sessionmaker_of
 from tests.debt_setup import debt_fixture_setup
-from tests.integration.test_scenarios import register_and_login
 from tests.p023_support import remaining_debts
 from tests.p035_support import held_rotated_plan, stamped_slow_rotated_plan
 
@@ -171,23 +170,22 @@ def _debt_id_sets(cycles) -> set[frozenset[str]]:
 
 
 @pytest.mark.asyncio
-async def test_the_deepest_cycle_search_does_not_hold_the_event_loop(client, db_session):
+async def test_the_deepest_cycle_search_does_not_hold_the_event_loop(admin_headers, client, db_session):
     eq, triangle = await _dense_graph_with_one_short_cycle(db_session)
     small, n = await _equivalent(db_session, "CS")
     await _ring(db_session, small, n, "S", 3, "7")
     dense_code, small_code = eq.code, small.code  # the route releases its read transaction, which expires `eq`
-    user = await register_and_login(client, "P035A1Loop")
 
     # Anti-vacuum for the instrument: a request on a three-debt equivalent stays under the threshold, so the
     # database, the planner process and the probe itself are not what the assertion below measures.
     control, control_hold = await _get_while_measuring_the_loop(
-        client, f"/api/v1/clearing/cycles?equivalent={small_code}", user["headers"])
+        client, f"/api/v1/clearing/cycles?equivalent={small_code}", admin_headers)
     control_delay = control_hold.worst
     assert control.status_code == 200 and len(control.json()["cycles"]) == 1, control.text
     assert control_delay < _LOOP_DELAY_THRESHOLD_SECONDS, f"the control request held the loop {control_delay:.3f} s"
 
     response, hold = await _get_while_measuring_the_loop(
-        client, f"/api/v1/clearing/cycles?equivalent={dense_code}", user["headers"])
+        client, f"/api/v1/clearing/cycles?equivalent={dense_code}", admin_headers)
     delay = hold.worst
     assert response.status_code == 200, response.text
     offered = _debt_id_sets(response.json()["cycles"])
@@ -201,7 +199,7 @@ async def test_the_deepest_cycle_search_does_not_hold_the_event_loop(client, db_
 
 
 @pytest.mark.asyncio
-async def test_the_offered_cycles_are_the_plan_computed_off_the_loop(client, db_session, monkeypatch):
+async def test_the_offered_cycles_are_the_plan_computed_off_the_loop(admin_headers, client, db_session, monkeypatch):
     """П1-(а): the answer is the set of cycles of `flow_planner` on the same snapshot, and the plan is computed in the
     planner process (`ProcessPoolExecutor`, as `runner._plan_off_the_loop`), not on the loop.
 
@@ -214,7 +212,6 @@ async def test_the_offered_cycles_are_the_plan_computed_off_the_loop(client, db_
     eq, n = await _equivalent(db_session, "CP")
     await _ring(db_session, eq, n, "R", 7, "10")
     await _ring(db_session, eq, n, "T", 3, ["7", "9", "11"])
-    user = await register_and_login(client, "P035A1Plan")
 
     code = eq.code  # the route releases its read transaction, which expires `eq`
     plan = await flow_planner.plan_for_equivalent(db_session, code)
@@ -229,7 +226,7 @@ async def test_the_offered_cycles_are_the_plan_computed_off_the_loop(client, db_
         return submit(self, fn, *args, **kwargs)
 
     monkeypatch.setattr(ProcessPoolExecutor, "submit", _recording_submit)
-    response = await client.get(f"/api/v1/clearing/cycles?equivalent={code}", headers=user["headers"])
+    response = await client.get(f"/api/v1/clearing/cycles?equivalent={code}", headers=admin_headers)
     assert response.status_code == 200, response.text
     offered = _debt_id_sets(response.json()["cycles"])
     assert offered == planned, (
@@ -356,7 +353,7 @@ async def _until_ended(workers) -> None:
 
 @pytest.mark.asyncio
 async def test_a_plan_that_is_slow_for_the_planner_does_not_hold_the_loop_and_the_answer_is_the_workers(
-    client, db_session, monkeypatch, tmp_path
+    admin_headers, client, db_session, monkeypatch, tmp_path
 ):
     """The dense graph above is heavy for the retired DFS and trivial for the planner (0.001 s), so the test above
     cannot tell a plan computed in the worker from one computed on the loop. Here the plan takes `_PLAN_SECONDS` in
@@ -372,7 +369,6 @@ async def test_a_plan_that_is_slow_for_the_planner_does_not_hold_the_loop_and_th
 
     eq, _triangle = await _dense_graph_with_one_short_cycle(db_session)
     code = eq.code
-    user = await register_and_login(client, "P035A1Slow")
     plan = await flow_planner.plan_for_equivalent(db_session, code)
     planned = {frozenset(str(edge.debt_id) for edge in cycle.edges) for cycle in plan.cycles}
 
@@ -386,7 +382,7 @@ async def test_a_plan_that_is_slow_for_the_planner_does_not_hold_the_loop_and_th
         stamps = tmp_path / "plan.stamps"
         handed = _slow_the_planner(monkeypatch, _PLAN_SECONDS, str(stamps))
         response, hold = await _get_while_measuring_the_loop(
-            client, f"/api/v1/clearing/cycles?equivalent={code}", user["headers"])
+            client, f"/api/v1/clearing/cycles?equivalent={code}", admin_headers)
         answered = time.perf_counter()
     finally:
         fresh.shutdown(wait=True, cancel_futures=True)
@@ -556,7 +552,7 @@ async def test_queued_diagnostics_do_not_delay_a_clearing_pass(db_session, monke
 @MODE_B
 @pytest.mark.asyncio
 async def test_a_second_diagnostic_request_is_refused_while_one_plan_is_in_flight(
-    client, db_session, monkeypatch, tmp_path
+    admin_headers, client, db_session, monkeypatch, tmp_path
 ):
     """One diagnostic plan a process. A request that arrives while it is computed is answered - 503 (E007,
     `details.reason = diagnostics_busy`) with a request id, not queued and not an empty list; when the plan is done
@@ -565,13 +561,12 @@ async def test_a_second_diagnostic_request_is_refused_while_one_plan_is_in_fligh
 
     code = (await _three_triangles(db_session, "QB"))[0]
     factory = sessionmaker_of(db_session)
-    user = await register_and_login(client, "P035A1Busy")
     url = f"/api/v1/clearing/cycles?equivalent={code}"
     gate, handed = _hold_diagnostic_plans(monkeypatch, tmp_path)
 
     first = asyncio.create_task(_diagnose(factory, code))
     await _until(lambda: handed)
-    busy = await client.get(url, headers=user["headers"])
+    busy = await client.get(url, headers=admin_headers)
     assert not first.done(), "stand: the held plan ended while the gate was closed"
     assert busy.status_code == 503, busy.text
     error = busy.json()["error"]
@@ -581,7 +576,7 @@ async def test_a_second_diagnostic_request_is_refused_while_one_plan_is_in_fligh
 
     gate.open()
     assert len(await first) == 1
-    after = await client.get(url, headers=user["headers"])
+    after = await client.get(url, headers=admin_headers)
     assert after.status_code == 200 and len(after.json()["cycles"]) == 1, after.text
 
 
@@ -620,7 +615,7 @@ async def test_a_pass_beside_a_hung_diagnostic_plan_is_not_delayed(db_session, m
 @MODE_B
 @pytest.mark.asyncio
 async def test_a_diagnostic_plan_past_its_time_is_refused_and_its_worker_replaced(
-    client, db_session, monkeypatch, tmp_path
+    admin_headers, client, db_session, monkeypatch, tmp_path
 ):
     """The planning phase of a diagnostic request has an upper bound of time. Past it the request is answered 503
     (E007, `details.reason = diagnostics_timeout`), the worker that is still computing is terminated and a new one
@@ -631,7 +626,6 @@ async def test_a_diagnostic_plan_past_its_time_is_refused_and_its_worker_replace
 
     code = (await _three_triangles(db_session, "QT"))[0]
     factory = sessionmaker_of(db_session)
-    user = await register_and_login(client, "P035A1Timeout")
     url = f"/api/v1/clearing/cycles?equivalent={code}"
     gate, handed = _hold_diagnostic_plans(monkeypatch, tmp_path)
     default_bound = runner.DIAGNOSTIC_PLAN_TIMEOUT_SECONDS
@@ -649,13 +643,13 @@ async def test_a_diagnostic_plan_past_its_time_is_refused_and_its_worker_replace
     await _until_ended(hung_workers)
 
     # The same refusal over HTTP (a new worker, the plan hangs again), then the gate opens: 200 from a new worker.
-    timed_out = await client.get(url, headers=user["headers"])
+    timed_out = await client.get(url, headers=admin_headers)
     assert timed_out.status_code == 503, timed_out.text
     error = timed_out.json()["error"]
     assert (error["code"], error["details"]["reason"]) == ("E007", "diagnostics_timeout") and error["request_id"]
     gate.open()
     monkeypatch.setattr(runner, "DIAGNOSTIC_PLAN_TIMEOUT_SECONDS", default_bound)  # the new worker starts cold
-    recovered = await client.get(url, headers=user["headers"])
+    recovered = await client.get(url, headers=admin_headers)
     assert recovered.status_code == 200 and len(recovered.json()["cycles"]) == 1, recovered.text
 
 
@@ -692,34 +686,33 @@ async def test_a_cancelled_diagnostic_request_leaves_no_plan_running_in_the_slot
 @MODE_B
 @pytest.mark.asyncio
 async def test_a_stopped_equivalent_and_disabled_clearing_still_show_the_plan_the_pass_refuses(
-    client, db_session, monkeypatch
+    admin_headers, client, db_session, monkeypatch
 ):
     """Recorded behaviour, not a promise that the pass would run: `/cycles` is the plan a pass WOULD COMPUTE on this
     snapshot. The pass itself can refuse - the equivalent is stopped, or clearing is switched off - and `/cycles`
     still shows the plan rather than hiding real cycles under an empty list."""
 
     code = (await _three_triangles(db_session, "QS"))[0]
-    user = await register_and_login(client, "P035A1Stopped")
     cycles_url, auto_url = f"/api/v1/clearing/cycles?equivalent={code}", f"/api/v1/clearing/auto?equivalent={code}"
 
     monkeypatch.setattr(settings, "CLEARING_ENABLED", False)
-    shown = await client.get(cycles_url, headers=user["headers"])
-    refused = await client.post(auto_url, headers=user["headers"])
+    shown = await client.get(cycles_url, headers=admin_headers)
+    refused = await client.post(auto_url, headers=admin_headers)
     assert shown.status_code == 200 and len(shown.json()["cycles"]) == 1, shown.text
     assert (refused.status_code, refused.json()["error"]["details"]["reason"]) == (409, "clearing_disabled"), refused.text
     monkeypatch.setattr(settings, "CLEARING_ENABLED", True)
 
     await db_session.execute(update(Equivalent).where(Equivalent.code == code).values(is_active=False))
     await db_session.commit()
-    shown = await client.get(cycles_url, headers=user["headers"])
-    refused = await client.post(auto_url, headers=user["headers"])
+    shown = await client.get(cycles_url, headers=admin_headers)
+    refused = await client.post(auto_url, headers=admin_headers)
     assert shown.status_code == 200 and len(shown.json()["cycles"]) == 1, shown.text
     assert (refused.status_code, refused.json()["error"]["code"]) == (409, "E008"), refused.text
     assert refused.json()["error"]["details"]["reason"] == "equivalent_inactive", refused.text
 
 
 @pytest.mark.asyncio
-async def test_an_equivalent_without_cycles_answers_an_empty_list_and_max_depth_is_refused(client, db_session):
+async def test_an_equivalent_without_cycles_answers_an_empty_list_and_max_depth_is_refused(admin_headers, client, db_session):
     """No debts at all, and debts that close no cycle: 200 with `cycles: []`, not an error. `max_depth` in any form is
     422 (E009) as on `POST /clearing/auto` - an old client is told, not silently answered with something else."""
 
@@ -730,14 +723,13 @@ async def test_an_equivalent_without_cycles_answers_an_empty_list_and_max_depth_
     await db_session.flush()
     await _add_debts(db_session, chain, [(people[0], people[1]), (people[1], people[2])], "5")
     empty_code, chain_code = empty.code, chain.code
-    user = await register_and_login(client, "P035A1Empty")
 
     for code in (empty_code, chain_code):
-        response = await client.get(f"/api/v1/clearing/cycles?equivalent={code}", headers=user["headers"])
+        response = await client.get(f"/api/v1/clearing/cycles?equivalent={code}", headers=admin_headers)
         assert (response.status_code, response.json()) == (200, {"cycles": []}), (code, response.text)
 
     for query in ("max_depth=3", "max_depth=", "max_depth", "max_depth=99", "max_depth=3&max_depth=4"):
-        refused = await client.get(f"/api/v1/clearing/cycles?equivalent={chain_code}&{query}", headers=user["headers"])
+        refused = await client.get(f"/api/v1/clearing/cycles?equivalent={chain_code}&{query}", headers=admin_headers)
         error = refused.json().get("error") or {}
         assert (refused.status_code, error.get("code")) == (422, "E009"), (query, refused.text)
         assert any("max_depth" in str(e.get("loc")) for e in error["details"]["errors"]), (query, refused.text)
@@ -769,7 +761,7 @@ class _FailsWith:
     ids=["pool broken at submission", "worker died while planning", "plan integrity error"],
 )
 async def test_a_planner_that_cannot_answer_is_an_error_with_a_request_id_not_an_empty_list(
-    client, db_session, pool, discarded
+    admin_headers, client, db_session, pool, discarded
 ):
     """The semantics of `runner._plan_off_the_loop`, on the diagnostic pool: a broken pool is discarded and the failure
     is loud; there is no fallback detector. The next request gets a new pool and answers."""
@@ -777,13 +769,12 @@ async def test_a_planner_that_cannot_answer_is_an_error_with_a_request_id_not_an
     eq, n = await _equivalent(db_session, "CF")
     await _ring(db_session, eq, n, "F", 3, "7")
     code = eq.code
-    user = await register_and_login(client, "P035A1Fail")
     url = f"/api/v1/clearing/cycles?equivalent={code}"
 
     real = runner._diagnostic_executor
     runner._diagnostic_executor = pool
     try:
-        failed = await client.get(url, headers=user["headers"])
+        failed = await client.get(url, headers=admin_headers)
         left = runner._diagnostic_executor
     finally:
         runner._diagnostic_executor = real
@@ -793,5 +784,5 @@ async def test_a_planner_that_cannot_answer_is_an_error_with_a_request_id_not_an
     assert "cycles" not in failed.json()
     assert (left is None) is discarded, f"the pool after the failure: {left!r}"
 
-    recovered = await client.get(url, headers=user["headers"])
+    recovered = await client.get(url, headers=admin_headers)
     assert recovered.status_code == 200 and len(recovered.json()["cycles"]) == 1, recovered.text

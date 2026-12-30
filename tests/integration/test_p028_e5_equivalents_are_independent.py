@@ -103,7 +103,7 @@ async def test_me_with_one_equivalent_has_one_element(client, db_session, auth_u
 
 
 @pytest.mark.asyncio
-async def test_public_profile_shows_incoming_trust_per_equivalent_and_nothing_new(client, db_session, auth_user):
+async def test_public_profile_shows_incoming_trust_per_equivalent_and_nothing_new(client, db_session, admin_headers):
     bob, alice = _person("bob", "B"), _person("alice", "A")
     db_session.add_all([bob, alice])
     uah, hour = await _two_equivalents(db_session)
@@ -111,7 +111,7 @@ async def test_public_profile_shows_incoming_trust_per_equivalent_and_nothing_ne
     await db_session.flush()
     await _seed_debts(db_session, "public-profile", [_debt(bob, alice, uah, "3")])
 
-    r = await client.get("/api/v1/participants/bob", headers=auth_user["headers"])
+    r = await client.get("/api/v1/participants/bob", headers=admin_headers)
     assert r.status_code == 200, r.text
     public = r.json()["public_stats"]
     assert set(public) == {"total_incoming_trust", "member_since"}, public

@@ -20,7 +20,6 @@ from app.core.trustlines.service import TrustLineService
 from app.db.models.trustline import TrustLine
 from app.schemas.trustline import TrustLineCloseRequest
 from tests.conftest import MODE_B, sessionmaker_of
-from tests.integration.test_scenarios import register_and_login
 from tests.unit.test_p021_interact_trust_line_actions_wire import TRIPLE, _post, stand  # noqa: F401 - fixture
 
 CANON = Path(__file__).resolve().parents[2] / "api" / "openapi.yaml"
@@ -126,10 +125,9 @@ async def test_a_line_closed_while_the_action_waits_answers_the_flat_conflict(cl
 
 
 @pytest.mark.asyncio
-async def test_clearing_switched_off_is_a_declared_conflict(client, db_session, monkeypatch) -> None:
-    user = await register_and_login(client, "E6Clearing")
+async def test_clearing_switched_off_is_a_declared_conflict(admin_headers, client, db_session, monkeypatch) -> None:
     monkeypatch.setattr(settings, "CLEARING_ENABLED", False)
-    resp = await client.post("/api/v1/clearing/auto", params={"equivalent": "UAH"}, headers=user["headers"])
+    resp = await client.post("/api/v1/clearing/auto", params={"equivalent": "UAH"}, headers=admin_headers)
     assert resp.status_code == 409, resp.text
     error = resp.json()["error"]
     assert (error["code"], error["details"]["reason"]) == ("E008", "clearing_disabled"), error

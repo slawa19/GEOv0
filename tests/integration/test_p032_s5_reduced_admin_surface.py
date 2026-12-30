@@ -22,6 +22,7 @@ from app.db.models.equivalent import Equivalent
 from app.db.models.participant import Participant
 from app.db.models.transaction import Transaction
 from app.db.models.trustline import TrustLine
+from tests.conftest import MODE_B
 from tests.debt_setup import debt_fixture_setup
 
 _ADMIN = {"X-Admin-Token": settings.ADMIN_TOKEN}
@@ -83,10 +84,12 @@ async def test_admin_abort_is_gone_even_for_an_aborted_transaction(client, db_se
 
 
 @pytest.mark.asyncio
-async def test_the_public_clearing_cycles_diagnostic_stays(client):
-    # Counter-check of the 404 above: only the admin copy was removed (F-1), the public diagnostic stays.
-    r = await client.get("/api/v1/clearing/cycles", params={"equivalent": "UAH"})
-    assert r.status_code != 404, r.text
+@MODE_B  # A real simulator run in the shared test database correctly makes this route return 409.
+async def test_the_clearing_cycles_diagnostic_stays(client, db_session):
+    # The duplicate was removed (F-1). The remaining diagnostic requires admin access since 056.
+    await _seed(db_session)
+    r = await client.get("/api/v1/clearing/cycles", params={"equivalent": "UAH"}, headers=_ADMIN)
+    assert r.status_code == 200, r.text
 
 
 @pytest.mark.asyncio

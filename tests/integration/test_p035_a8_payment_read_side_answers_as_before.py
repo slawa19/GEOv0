@@ -133,7 +133,7 @@ async def _trust(client: AsyncClient, creditor: dict, debtor: dict, limit: str) 
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_the_read_side_and_the_replay_answer_every_branch(client: AsyncClient, db_session, monkeypatch) -> None:
+async def test_the_read_side_and_the_replay_answer_every_branch(admin_headers, client: AsyncClient, db_session, monkeypatch) -> None:
     db_session.add(Equivalent(code="USD", description="USD", precision=2))
     await db_session.commit()
 
@@ -290,7 +290,7 @@ async def test_the_read_side_and_the_replay_answer_every_branch(client: AsyncCli
     seen.name(closing, "tx-closing")
     await post("POST closing (carol pays alice)", carol, _payment(carol, alice["pid"], closing, "3.00"))
     assert seen.last["status"] == 200, seen.last
-    cleared = await auto_clear_http(client, alice["headers"], "USD")
+    cleared = await auto_clear_http(client, admin_headers, "USD")
     assert cleared.status_code == 200, cleared.text
     clearing_rows = (
         await db_session.execute(select(Transaction.tx_id).where(Transaction.type == "CLEARING"))
