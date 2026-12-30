@@ -20,6 +20,7 @@ from typing import Any
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db.models.audit_log import AuditLog
 from app.utils.request_id import new_request_id, request_id_var, validate_request_id
 
@@ -53,8 +54,16 @@ def add_audit_entry(
         before_state=before_state,
         after_state=after_state,
         request_id=rid,
-        ip_address=(request.client.host if request.client else None) or None,
-        user_agent=request.headers.get("user-agent"),
+        ip_address=(
+            None
+            if settings.PRIVACY_REDACT_CLIENT_IP
+            else (request.client.host if request.client else None) or None
+        ),
+        user_agent=(
+            None
+            if settings.PRIVACY_REDACT_CLIENT_IP
+            else request.headers.get("user-agent")
+        ),
     )
     db.add(entry)
     return entry
