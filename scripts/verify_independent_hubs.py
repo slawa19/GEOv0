@@ -21,6 +21,7 @@ import httpx
 from nacl.signing import SigningKey
 from sqlalchemy.engine import make_url
 
+from app.config import _require_postgresql_database_url
 from app.core.auth.canonical import canonical_json, login_message_v2
 
 
@@ -50,11 +51,12 @@ def call(client, path, auth=None, body=None, expected=200):
 
 @contextmanager
 def hub(label, port, directory):
-    url = make_url(os.environ[f"H1_DB_{label}"])
+    raw_url = os.environ[f"H1_DB_{label}"]
+    _require_postgresql_database_url(raw_url)
+    url = make_url(raw_url)
     check(
-        (url.drivername, url.host, url.port, url.database, bool(url.query))
+        (url.host, url.port, url.database, bool(url.query))
         == (
-            "postgresql+asyncpg",
             "127.0.0.1",
             25461,
             "geov0_test_h61" + label.lower(),
