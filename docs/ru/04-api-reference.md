@@ -9,6 +9,8 @@
 **Версия:** 0.1  
 **Дата:** Январь 2026
 
+> Формы запросов, ответы и security сверяйте с [каноническим OpenAPI](../../api/openapi.yaml). Примеры ниже иллюстрируют структуру: PID/ID, подписи и timestamps заменяются реальными значениями. Для подписанных UPDATE/CLOSE `issued_at` должен быть текущим (окно 300 с назад / 30 с вперёд); фиксированная дата примера будет отвергнута. Не отправляйте placeholders как готовый запрос.
+
 ---
 
 ## Содержание
@@ -57,6 +59,8 @@ Development (local runner): http://127.0.0.1:18000/api/v1
   }
 }
 ```
+
+Ошибки несут корреляционный `error.request_id` и заголовок `X-Request-ID`; сохраните ID для диагностики. Конкретный HTTP status и форма details зависят от операции. Валидация FastAPI обычно даёт 422, явная денежная/доменная валидация — 400; POST `/payments` валидирует тело на собственном пути и может вернуть 400.
 
 ### 1.4. Пагинация
 
@@ -109,6 +113,20 @@ Development (local runner): http://127.0.0.1:18000/api/v1
 ---
 
 ## 2. Аутентификация
+
+Границы доступа определяются dependency операции, а не только префиксом URL:
+
+| Поверхность | Авторизация |
+|---|---|
+| Регистрация, `/auth/*`, public health | Без participant Bearer; общий rate limit действует на `/api/v1` |
+| Participants reads/update, equivalents, trustlines, payments, balance, clearing | Bearer активного участника; admin token не заменяет его |
+| `/integrity/summary` | Bearer активного участника либо `X-Admin-Token` |
+| Остальные `/integrity/*`, `/admin/*`, `/admin/health/db` | Admin dependency: `X-Admin-Token`; dev-only исключение ограничено настройками и IP allowlist |
+| `/simulator/*` | Собственная actor/session авторизация и ownership по OpenAPI |
+
+Simulator разрешает actor в порядке admin token, participant Bearer, подписанная cookie `geo_sim_sid`; иначе 401. `/simulator/session/ensure` выдаёт cookie, изменяющие cookie-auth запросы проверяют Origin. Admin может выбирать owner через `X-Simulator-Owner`. Знание run ID не заменяет проверку ownership. Interact actions используют собственные схемы и idempotency key, а не подписанное тело participant payment. Публичного `/ws` нет; simulator SSE имеет отдельный run/replay контракт.
+
+Сводка целостности `/integrity/summary` читает сохранённую reconciliation/hold и состояние запуска, не выполняет проверку; отсутствие результата — warning. Admin `/integrity/status` выполняет проверки состояния и добавляет сохранённую reconciliation; `/integrity/checksum/{equivalent}` читает checkpoint. `POST /integrity/verify` с optional `equivalent` выполняет проверки состояния и пишет аудит, но не запускает reconciliation и не снимает hold. Снятие hold — отдельный `/admin/equivalents/{code}/integrity-hold/clear` со своим контрактом отказа.
 
 ### 2.1. Challenge-Response Flow
 
@@ -387,23 +405,25 @@ Authorization: Bearer {token}
 - `status` — `active` | `closed`; если параметр пропущен, выбираются только `active`
 - `page`, `per_page`
 
-**Response:**
+**Ответ.** Сервер применяет `page` и `per_page` к выборке и возвращает объект с полем `items`. Отдельного поля `pagination` нет. Пример для одной исходящей линии без запроса закрытия:
+
 ```json
 {
-  "data": [
-    {
-      "id": "uuid",
-      "from": "my_pid",
-      "to": "bob_pid",
-      "to_display_name": "Bob",
-      "equivalent": "UAH",
-      "limit": "1000.00",
-      "used": "300.00",
-      "available": "700.00",
-      "status": "active"
-    }
-  ],
-  "pagination": {...}
+  "items": [{
+    "id": "32f21177-b9cf-4b80-bb21-e72dceeedb68",
+    "from": "creditor_pid",
+    "to": "debtor_pid",
+    "from_display_name": "Пекарня",
+    "to_display_name": "Кафе",
+    "equivalent": "UAH",
+    "limit": "100.00",
+    "used": "30.00",
+    "available": "70.00",
+    "status": "active",
+    "created_at": "2026-12-01T09:00:00Z",
+    "updated_at": "2026-12-01T09:00:00Z",
+    "close_requested_at": null
+  }]
 }
 ```
 
@@ -437,8 +457,9 @@ Content-Type: application/json
   "signature": "base64_signature"
 }
 
-Примечание (MVP): `policy.daily_limit` принимается и сохраняется как часть policy, но **не enforced** в платёжном критическом пути (informational only).
 ```
+
+Примечание (MVP): `policy.daily_limit` принимается и сохраняется как часть policy, но **не enforced** в платёжном критическом пути (informational only). Политика PATCH сливается на верхнем уровне; отсутствующее поле или `null` не очищает всю policy. Дробные денежные значения policy передавайте строками: canonical JSON отвергает float.
 
 С 2026-10-06 (030 S5, F-030-13) подпись берётся над `operation`, `id` из пути, новыми `limit`/`policy`, `expected` — состоянием линии, как его отдал `GET /trustlines/{id}`, — и `issued_at` (окно 300 с назад / 30 с вперёд). Линия, отличная от `expected`, — `409` `TRUSTLINE_STATE_CHANGED` с `details.current`. Семантика — протокол §5.2; канон — `api/openapi.yaml` (`TrustLineUpdateRequest`, `TrustLineExpectedState`).
 
@@ -465,11 +486,13 @@ Authorization: Bearer {token}
 
 ---
 
+У DELETE trustline ответ 200 содержит `status`, `message`, полную `trustline` с `close_requested_at`; это может быть ещё active-линия с запросом закрытия. Снижение лимита ниже долга разрешено и может дать отрицательное `available`: долг не списывается. Для подписанного PATCH/DELETE expected проверяется по заблокированной строке; повтор closed-линии даёт `TRUSTLINE_CLOSED`, а расхождение expected — `TRUSTLINE_STATE_CHANGED` с текущим состоянием. Новое доверие после закрытия создаёт новый ID.
+
 ## 5. Платежи
 
 ### 5.1. Проверить ёмкость
 
-Назначение: проверить, может ли отправитель оплатить **конкретную сумму** `amount` адресату `to` в заданном `equivalent` (с учётом текущих лимитов trustlines, занятых резервов и параметров маршрутизации).
+Назначение: проверить, может ли отправитель оплатить **конкретную сумму** `amount` адресату `to` в заданном `equivalent` (с учётом текущих лимитов trustlines, встречных долгов, политик и параметров маршрутизации; ответ не резервирует ёмкость).
 
 ```http
 GET /payments/capacity?to={pid}&equivalent={code}&amount={amount}
@@ -488,44 +511,26 @@ Authorization: Bearer {token}
 
 ### 5.2. Рассчитать максимум (max-flow)
 
-Назначение: получить оценку **максимально возможной суммы** платежа от текущего пользователя к `to` в заданном `equivalent` и диагностическую информацию (состав путей и узкие места). Используется для UI подсказок и для тестирования производительности алгоритмов маршрутизации.
+Источник платежа — текущий участник. Обязательны `to` и `equivalent`. Оценка может включать погашение встречного долга, поэтому по ней нельзя определить размер линии доверия. Она не резервирует средства.
 
 ```http
-GET /payments/max-flow?to={pid}&equivalent={code}
+GET /payments/max-flow?to={pid}&equivalent=UAH
 Authorization: Bearer {token}
 ```
 
-**Response:**
+**Пример ответа** для одной пары из [обзора](00-overview.md), когда кафе запрашивает доступную сумму платежа пекарне и подробности путей отключены.
+
 ```json
 {
-  "max_amount": "1500.00",
-  "paths": [
-    {
-      "path": ["my_pid", "p2", "p3", "recipient_pid"],
-      "capacity": "700.00"
-    },
-    {
-      "path": ["my_pid", "p4", "recipient_pid"],
-      "capacity": "800.00"
-    }
-  ],
-  "bottlenecks": [
-    {
-      "from": "my_pid",
-      "to": "p2",
-      "limit": "1000.00",
-      "used": "400.00",
-      "available": "600.00"
-    }
-  ],
-  "algorithm": "limited_multipath",
-  "computed_at": "2025-11-29T12:00:00Z"
+  "max_amount": "70.00",
+  "paths": [],
+  "bottlenecks": [],
+  "algorithm": "Edmonds-Karp (BFS)",
+  "computed_at": "2026-12-01T09:01:00Z"
 }
 ```
 
-**Примечания:**
-- Реализация по умолчанию должна соответствовать режиму маршрутизации, заданному на Hub.
-- Если включён экспериментальный режим **full multipath**, ответ может содержать больше путей и дополнительные поля диагностики, но контракт (наличие `max_amount`) сохраняется.
+[Реализация](../../app/core/payments/router.py) возвращает пустой `bottlenecks`. Флаг `FEATURE_FLAGS_FULL_MULTIPATH_ENABLED` управляет выдачей путей. Пустое поле `paths` само по себе не означает нулевую ёмкость.
 
 ### 5.3. Создать платёж
 
@@ -600,6 +605,8 @@ Content-Type: application/json
   }
 }
 ```
+
+При потере ответа платежа повторяйте тот же `tx_id` и canonical payload. Окончательный отказ после допуска сохраняется ABORTED; новая попытка после него требует нового ID. Исчерпание конфликтных повторов с `details.retryable=true` и неопределённый исход COMMIT не разрешают считать операцию окончательно отказанной и генерировать новый ID. POST-replay может вернуть HTTP 200 с сохранённым ABORTED: проверяйте `status`/`error`. Публичных payment prepare/commit/abort/cancel endpoints нет.
 
 ### 5.4. История платежей
 

@@ -33,7 +33,7 @@ YAML-файла конфигурации приложения.
 (программа 017): без него или с другим драйвером приложение отказывает при старте
 (`app/config.py`). Умолчания нет. `scripts/run_local.ps1` и `scripts/run_full_stack.ps1`
 выставляют URL собственной базы лаунчера `geov0_dev_<DbSlug>` на `127.0.0.1:5432`;
-второй URL со стороны хоста — тестовый тир `geov0_test_<TaskSlug>` — описан в `README.md`.
+тестовый тир использует отдельное пространство `geov0_test_<TaskSlug>` (см. ниже).
 
 Прежние SQLite-файлы (`.local-run/geov0.db`, корневой `./geov0.db`) — данные
 пользователя: tooling их не читает, не переносит и не удаляет.
@@ -47,17 +47,13 @@ YAML-файла конфигурации приложения.
 `DB_POOL_TIMEOUT_SECONDS`, `DB_POOL_RECYCLE_SECONDS` и
 `DB_POSTGRES_ISOLATION_LEVEL` применимы к PostgreSQL — единственному движку.
 
-`DB_POSTGRES_ISOLATION_LEVEL` — не выбор: с 2026-09-25 приложение принимает
-только `SERIALIZABLE` (регистр и пробелы не важны, значение нормализуется) и
-отказывается стартовать с любым другим уровнем (`RuntimeError` при построении
-`Settings`, `app/config.py::_require_serializable_isolation`). Причина —
-писатели лимита доверия — затухание и понижение линии через simulator
-trustline-update и `PATCH` кредитора — читают долг без блокировки строк и
-корректны только потому, что `SERIALIZABLE`
-обрывает цикл rw-зависимостей с параллельным платежом; ниже него лимит может
-опуститься под закоммиченный долг (спека 019, Changelog 2026-09-25). Имя
-оставлено ради совместимости с окружениями, где оно уже задано как
-`SERIALIZABLE`.
+`DB_POSTGRES_ISOLATION_LEVEL` принимает только `READ COMMITTED` (регистр и пробелы
+нормализуются). Любой другой уровень, включая `SERIALIZABLE`, вызывает `RuntimeError`
+при построении `Settings`. Денежные писатели блокируют линии затрагиваемых пар
+`FOR UPDATE` и читают долги после ожидания блокировки; нужен свежий statement snapshot.
+Этот контракт задают `app/config.py::_require_read_committed_isolation` и
+`app/core/money_boundary.py`. Старый deployment override `SERIALIZABLE` следует удалить
+или заменить на `READ COMMITTED`.
 
 ## Группы backend-параметров
 
@@ -93,7 +89,7 @@ trustline-update и `PATCH` кредитора — читают долг без 
   `app/config.py` приложение окружение не читает (`tests/unit/test_p024_no_os_environ_outside_config.py`);
 - simulator, публичное демо (044 стадия 2, 2026-10-18): `SIMULATOR_MAX_ACTIVE_RUNS` — общий предел активных
   прогонов процесса; в коде по умолчанию `1` (консервативно), `scripts/run_full_stack.ps1` и оба Compose-файла
-  ставят `10` — столько прогонов посетителей при темпе 15 держит один процесс по замеру (Changelog 044). При
+  ставят `10` как профиль публичного демо. Это не гарантия ёмкости другого окружения. При
   исчерпании `POST /simulator/runs` отвечает 409 `details.conflict_kind=global_active_limit` с
   `details.max_active_runs`, экран называет это число. `SIMULATOR_RUN_IDLE_STOP_SEC` (по умолчанию `600`, `0` —
   выключено): прогон без единого SSE-подписчика дольше этого срока останавливается собственным циклом
@@ -122,7 +118,7 @@ In-memory fallback rate limiter хранит не более `10_000` bucket/hos
 
 **Current behavior.** `PATCH /admin/config` (единственный писатель с 2026-10-07: отдельный
 `PATCH /admin/feature-flags` удалён программой 032, F-6, — флаги меняются как ключи конфигурации)
-валидирует значения и изменяют объект настроек только в текущем backend-процессе.
+валидирует значения и изменяет объект настроек только в текущем backend-процессе.
 В БД сохраняется audit-запись о действии, но не само новое значение. Поэтому
 изменение не переживает restart и не синхронизируется между несколькими backend
 replicas. Канонический перечень изменяемых ключей и валидация находятся в backend
@@ -133,12 +129,6 @@ schemas/routes, а REST wire shape — в
 deployment environment/`.env`; именно там следует задавать устойчивую конфигурацию.
 Admin PATCH сейчас подходит только для временной настройки одного процесса, а
 audit log подтверждает факт и причину изменения, не восстанавливает его значение.
-
-**Optimal target.** Если продукту потребуется устойчивое runtime-управление для
-нескольких replicas, ему нужен отдельный DB-backed контракт с загрузкой при старте,
-атомарным обновлением, распространением/инвалидацией и behavioral tests. Такого
-контракта в текущей реализации нет; этот справочник не выдаёт audit persistence за
-configuration persistence.
 
 ## Тестовые overrides и артефакты
 
@@ -167,6 +157,9 @@ Admin UI использует `VITE_API_BASE_URL` и `VITE_ADMIN_TOKEN` (реж�
 нет с 2026-10-07, 032 S4); локальный runner пишет `admin-ui/.env.local`. Playwright output можно изолировать через
 `GEO_ADMIN_PLAYWRIGHT_OUTPUT_DIR`, `GEO_ADMIN_PLAYWRIGHT_REPORT_DIR` и
 `GEO_SIMULATOR_PLAYWRIGHT_OUTPUT_DIR`; дефолты находятся под `.local-run/`.
+
+`VITE_*` попадают в клиентскую сборку: `VITE_ADMIN_TOKEN` подходит для локального dev,
+а не для доставки секретного токена публичным браузерам. После изменения build-time параметров UI пересобирается.
 
 Секреты, `.env`, локальные БД, логи, PID, NDJSON и test output не являются
 каноническими данными и не коммитятся.
