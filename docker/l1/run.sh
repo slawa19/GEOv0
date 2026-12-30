@@ -27,6 +27,7 @@ up() {
     passport init
     recovery init
     dc up -d --build --wait
+    dc images --format json > "$L1_DIR/images.json"
     ledger seed
     passport check 1 2
     echo "Connection: $L1_DIR/connection.json"
@@ -45,6 +46,8 @@ restore() {
     dc up -d --no-deps --wait app
 }
 resume() {
+    ledger integrity
+    echo "verify/status/summary healthy, no hold, periodic clearing paused"
     passport epoch
     sed -i 's/^CLEARING_PERIODIC_ENABLED=false$/CLEARING_PERIODIC_ENABLED=true/' "$L1_DIR/.env"
     dc up -d --wait app
@@ -109,8 +112,12 @@ test_all() {
 case ${1:-} in
     up|rotate|restore|resume|logs) "$1" ;;
     base|target) recovery "$1" ;;
-    return-gw1) dc start gw1; passport check 1 2 ;;
-    down) dc down -v ;;
+    return-gw1) dc up -d --no-deps --wait gw1; passport check 1 2 ;;
+    down)
+        dc down -v
+        # Retain logs and private test evidence without reusing the previous database.
+        mv "$L1_DIR" "$L1_DIR.finished-$(date +%s%N)"
+        ;;
     test) test_all ;;
     *) echo "Expected up, rotate, return-gw1, base, target, restore, resume, logs, test or down" >&2; exit 2 ;;
 esac

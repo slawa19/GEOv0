@@ -252,6 +252,16 @@ async def integrity(client):
 
 
 async def main(mode):
+    if mode == "integrity":
+        check(
+            not settings.CLEARING_PERIODIC_ENABLED,
+            "verification requires paused clearing",
+        )
+        async with httpx.AsyncClient(
+            base_url=INTERNAL, trust_env=False, timeout=20
+        ) as admin:
+            await integrity(admin)
+        return
     if mode in ("seed", "ring"):
         async with httpx.AsyncClient(base_url=INTERNAL, trust_env=False) as admin:
             await seed(admin)
@@ -290,8 +300,7 @@ async def main(mode):
                 await read(client, auth, state["payments"][0], a, b, 10)
                 await read(client, auth, state["payments"][2], c, a, 16)
                 await evidence(state, True)
-                await integrity(client)
-                print("PITR confirmed, verify/status/summary healthy, no hold")
+                print("PITR: pre-target committed, post-target 404, journal matches")
                 return
             else:
                 raise ValueError(mode)
