@@ -10,7 +10,7 @@ REST-контракт задаёт [OpenAPI](../../api/openapi.yaml), денеж
 
 | Поверхность | Реализация и точка входа |
 |---|---|
-| Backend | Python 3.11, FastAPI, Pydantic v2; [app/main.py](../../app/main.py), [API router](../../app/api/router.py) |
+| Backend | Python 3.11, FastAPI, Pydantic v2. Точки входа [Core](../../app/hub_app.py) и [Development с симулятором](../../app/main.py), общий [API router](../../app/api/router.py) |
 | Хранилище | PostgreSQL через SQLAlchemy async/asyncpg, Alembic; [session.py](../../app/db/session.py), [миграции](../../migrations/versions/) |
 | Admin UI | Vue 3, TypeScript, Vite, Pinia, Element Plus; [package.json](../../admin-ui/package.json), [src](../../admin-ui/src/) |
 | Simulator UI v2 | Vue 3, TypeScript, Vite; [package.json](../../simulator-ui/v2/package.json), [src](../../simulator-ui/v2/src/) |
@@ -50,7 +50,7 @@ flowchart TD
 | [Clearing runner](../../app/core/clearing/runner.py) | Snapshot → план → последовательность occurrences → replan | План в памяти; завершённые occurrences в PostgreSQL |
 | [Integrity](../../app/core/integrity.py), [reconciliation](../../app/core/ledger/reconciliation.py) | Checkpoints и независимая сверка долгов с журналом/intent | PostgreSQL; состояние фоновой задачи в процессе |
 | [Simulator runtime](../../app/core/simulator/runtime_impl.py) | Registry сценариев/прогонов, lifecycle, tick, подписчики | Активные RunRecord и очереди в памяти; persistence отдельно |
-| [Settings](../../app/config.py) | Загрузка и startup guards | Объект настроек текущего процесса |
+| [CoreSettings](../../app/settings.py) и [настройки Development](../../app/config.py) | Загрузка и startup guards | Объект настроек текущего процесса |
 
 PostgreSQL — единственный движок. Приложение требует `postgresql+asyncpg` и
 `READ COMMITTED`: после ожидания row lock денежный писатель должен увидеть
@@ -232,7 +232,7 @@ Refresh-токен одноразовый и связан с текущим хр
 revocation keys: частичная потеря данных ослабляет гарантию одноразовости.
 Подробности — [deployment](05-deployment.md#сессии-участников-и-redis).
 
-[main.py](../../app/main.py) связывает запросы через `X-Request-ID`, возвращает
+[Общий middleware](../../app/application.py) связывает запросы через `X-Request-ID`, возвращает
 публичную error envelope и скрывает текст внутренних ошибок. Метрики доступны
 при включённом флаге. Liveness показывает, что процесс отвечает; readiness также
 учитывает DB и фоновые задачи. Работающий HTTP-процесс может быть degraded.

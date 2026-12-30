@@ -262,7 +262,7 @@ jobs:
   # dispatch only, and it owned both PostgreSQL pytest sessions. They moved into `required-backend`
   # above on 2026-09-21, and on 2026-09-23 (017 stage 2c) they and the default tier became ONE
   # session of the whole tier on PostgreSQL, with the same migration preflight through the
-  # production entrypoint. Nothing of it was dropped; see
+  # shared Alembic entry. See
   # `tooling-tests/portable/test_p017_required_gate_runs_on_postgres.py`, which names the concurrency matrix's
   # three tests and fails if the tier goes back to a schedule-only job.
   container-smoke:
@@ -289,24 +289,25 @@ jobs:
           db_password="$(openssl rand -hex 32)"
           jwt_secret="$(openssl rand -hex 32)"
           admin_token="$(openssl rand -hex 32)"
-          simulator_secret="$(openssl rand -hex 32)"
           printf '::add-mask::%s\n' \
-            "$db_password" "$jwt_secret" "$admin_token" "$simulator_secret"
+            "$db_password" "$jwt_secret" "$admin_token"
 
           {
             echo "PHASE1_NETWORK=geov0-phase1-${suffix}"
             echo "PHASE1_POSTGRES=geov0-phase1-postgres-${suffix}"
             echo "PHASE1_APP=geov0-phase1-app-${suffix}"
+            echo "PHASE1_TOOLS=geov0-phase1-tools:$GITHUB_SHA"
             echo "PHASE1_IMAGE=geov0-phase1-container-smoke:${GITHUB_SHA}"
             echo "PHASE1_DB_PASSWORD=${db_password}"
             echo "PHASE1_JWT_SECRET=${jwt_secret}"
             echo "PHASE1_ADMIN_TOKEN=${admin_token}"
-            echo "PHASE1_SIMULATOR_SECRET=${simulator_secret}"
           } >> "$GITHUB_ENV"
 
       - name: Build canonical production-like image
         shell: bash
-        run: docker build --file docker/Dockerfile --tag "$PHASE1_IMAGE" .
+        run: |
+          docker build --file docker/Dockerfile --target core --tag "$PHASE1_IMAGE" .
+          docker build --file docker/Dockerfile --target tools --tag "$PHASE1_TOOLS" .
 
       - name: Sign a temporary public hub descriptor for production startup
         shell: bash
@@ -343,7 +344,7 @@ jobs:
           set -euo pipefail
           head_revision="$(docker run --rm --interactive \
             --entrypoint python \
-            "$PHASE1_IMAGE" - <<'PY'
+            "$PHASE1_TOOLS" - <<'PY'
           from alembic.config import Config
           from alembic.script import ScriptDirectory
 
@@ -401,7 +402,7 @@ jobs:
             --entrypoint alembic \
             --env ENV=test \
             --env "DATABASE_URL=${database_url}" \
-            "$PHASE1_IMAGE" \
+            "$PHASE1_TOOLS" \
             -c migrations/alembic.ini upgrade 016_debts_equivalent_debtor_index_and_no_self_loop
 
           revision="$(docker exec "$PHASE1_POSTGRES" \
@@ -428,6 +429,8 @@ jobs:
           set -euo pipefail
 
           database_url="postgresql+asyncpg://geo:${PHASE1_DB_PASSWORD}@${PHASE1_POSTGRES}:5432/geov0_test_phase1_empty"
+          docker run --rm --network "$PHASE1_NETWORK" --env ENV=test \
+            --env "DATABASE_URL=$database_url" "$PHASE1_TOOLS"
           docker run --detach \
             --name "$PHASE1_APP" \
             --network "$PHASE1_NETWORK" \
@@ -439,8 +442,6 @@ jobs:
             --env REDIS_ENABLED=false \
             --env "JWT_SECRET=${PHASE1_JWT_SECRET}" \
             --env "ADMIN_TOKEN=${PHASE1_ADMIN_TOKEN}" \
-            --env "SIMULATOR_SESSION_SECRET=${PHASE1_SIMULATOR_SECRET}" \
-            --env SIMULATOR_CSRF_ORIGIN_ALLOWLIST=https://simulator.phase1.invalid \
             --env "GEO_APP_VERSION=${GITHUB_SHA}" \
             --env "PHASE1_ALEMBIC_HEAD=${PHASE1_ALEMBIC_HEAD}" \
             "$PHASE1_IMAGE"
@@ -460,14 +461,18 @@ jobs:
             sleep 2
           done
 
-          docker exec -i "$PHASE1_APP" python - <<'PY'
+          # The ORM comparison is a test client, separate from the running Core.
+          docker run --rm -i --network "$PHASE1_NETWORK" --env ENV=test \
+            --env "DATABASE_URL=$database_url" --env PHASE1_ALEMBIC_HEAD \
+            --volume "$PWD/app/db/models/simulator_storage.py:/app/expected_model.py:ro" \
+            "$PHASE1_TOOLS" python - <<'PY'
           import asyncio
           import os
 
           from sqlalchemy import inspect, text
           from sqlalchemy.ext.asyncio import create_async_engine
 
-          from app.db.models.simulator_storage import SimulatorRun
+          from expected_model import SimulatorRun
           from app.config import settings
 
 
@@ -550,8 +555,6 @@ jobs:
             --env REDIS_ENABLED=false \
             --env "JWT_SECRET=${PHASE1_JWT_SECRET}" \
             --env "ADMIN_TOKEN=${PHASE1_ADMIN_TOKEN}" \
-            --env "SIMULATOR_SESSION_SECRET=${PHASE1_SIMULATOR_SECRET}" \
-            --env SIMULATOR_CSRF_ORIGIN_ALLOWLIST=https://simulator.phase1.invalid \
             --env "GEO_APP_VERSION=${GITHUB_SHA}" \
             --env "PHASE1_ALEMBIC_HEAD=${PHASE1_ALEMBIC_HEAD}" \
             "$PHASE1_IMAGE"
@@ -576,12 +579,14 @@ jobs:
           echo "repeat_start_graceful_exit=${exit_code}"
           docker rm "$PHASE1_APP"
 
-      - name: Upgrade revision 016 fixture through the canonical entrypoint
+      - name: Upgrade revision 016 fixture with Tools and boot Core
         shell: bash
         run: |
           set -euo pipefail
 
           database_url="postgresql+asyncpg://geo:${PHASE1_DB_PASSWORD}@${PHASE1_POSTGRES}:5432/geov0_test_phase1_from_016"
+          docker run --rm --network "$PHASE1_NETWORK" --env ENV=test \
+            --env "DATABASE_URL=$database_url" "$PHASE1_TOOLS"
           docker run --detach \
             --name "$PHASE1_APP" \
             --network "$PHASE1_NETWORK" \
@@ -593,8 +598,6 @@ jobs:
             --env REDIS_ENABLED=false \
             --env "JWT_SECRET=${PHASE1_JWT_SECRET}" \
             --env "ADMIN_TOKEN=${PHASE1_ADMIN_TOKEN}" \
-            --env "SIMULATOR_SESSION_SECRET=${PHASE1_SIMULATOR_SECRET}" \
-            --env SIMULATOR_CSRF_ORIGIN_ALLOWLIST=https://simulator.phase1.invalid \
             --env "GEO_APP_VERSION=${GITHUB_SHA}" \
             --env "PHASE1_ALEMBIC_HEAD=${PHASE1_ALEMBIC_HEAD}" \
             "$PHASE1_IMAGE"
@@ -613,14 +616,42 @@ jobs:
             sleep 2
           done
 
+          # Exercise both refusal paths in the actual Core, with no simulator ORM.
           docker exec -i "$PHASE1_APP" python - <<'PY'
+          import asyncio
+          from app.config import settings
+          from app.core.clearing.runner import check_periodic_isolation, ClearingPeriodicRefused
+          from app.db.session import AsyncSessionLocal
+
+          async def check():
+              async with AsyncSessionLocal() as db:
+                  for enabled, reason in (
+                      (True, "simulator_real_runs_in_database"),
+                      (False, "simulator_persistence_disabled"),
+                  ):
+                      settings.SIMULATOR_DB_ENABLED = enabled
+                      try:
+                          await check_periodic_isolation(db)
+                      except ClearingPeriodicRefused as exc:
+                          assert exc.reason == reason, exc.reason
+                          print("core isolation:", exc.reason)
+                      else:
+                          raise AssertionError(reason)
+          asyncio.run(check())
+          PY
+
+          # The ORM comparison is a test client, separate from the running Core.
+          docker run --rm -i --network "$PHASE1_NETWORK" --env ENV=test \
+            --env "DATABASE_URL=$database_url" --env PHASE1_ALEMBIC_HEAD \
+            --volume "$PWD/app/db/models/simulator_storage.py:/app/expected_model.py:ro" \
+            "$PHASE1_TOOLS" python - <<'PY'
           import asyncio
           import os
 
           from sqlalchemy import inspect, text
           from sqlalchemy.ext.asyncio import create_async_engine
 
-          from app.db.models.simulator_storage import SimulatorRun
+          from expected_model import SimulatorRun
           from app.config import settings
 
 

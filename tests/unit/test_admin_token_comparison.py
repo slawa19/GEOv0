@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.api import deps
+from app.api import deps, simulator_deps
 from app.config import settings
 
 
@@ -52,7 +52,7 @@ async def test_every_admin_dependency_path_uses_shared_token_matcher(monkeypatch
         request=_request(),
         x_admin_token="strict-admin-token",
     )
-    actor = await deps.require_simulator_actor(
+    actor = await simulator_deps.require_simulator_actor(
         request=_request(),
         db=MagicMock(),
         x_admin_token="simulator-admin-token",

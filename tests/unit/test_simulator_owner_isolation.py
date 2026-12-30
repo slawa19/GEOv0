@@ -482,7 +482,7 @@ def test_create_run_clears_missing_stale_owner_mapping() -> None:
 def test_check_run_access_empty_owner_denies_non_admin() -> None:
     """run с owner_id='', actor non-admin → 403 (deny-by-default §7)."""
     from app.api.v1.simulator import _check_run_access
-    from app.api.deps import SimulatorActor
+    from app.api.simulator_deps import SimulatorActor
     from app.utils.exceptions import ForbiddenException
 
     run = _make_run("run-no-owner", owner_id="")
@@ -497,7 +497,7 @@ def test_check_run_access_empty_owner_denies_non_admin() -> None:
 def test_check_run_access_empty_owner_allows_admin() -> None:
     """run с owner_id='', actor admin → OK (deny-by-default не применяется к admin)."""
     from app.api.v1.simulator import _check_run_access
-    from app.api.deps import SimulatorActor
+    from app.api.simulator_deps import SimulatorActor
 
     run = _make_run("run-no-owner", owner_id="")
     actor = SimulatorActor(kind="admin", owner_id="admin", is_admin=True)

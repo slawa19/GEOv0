@@ -48,7 +48,6 @@ def init():
         "POSTGRES_PASSWORD",
         "ADMIN_TOKEN",
         "JWT_SECRET",
-        "SIMULATOR_SESSION_SECRET",
     ):
         fields[name] = secrets.token_hex(32)
     env.write_text("".join(f"{k}={v}\n" for k, v in fields.items()))

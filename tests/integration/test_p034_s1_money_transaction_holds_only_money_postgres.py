@@ -50,7 +50,7 @@ from sqlalchemy import event
 
 from app.core.payments.service import PaymentService
 from app.core.simulator.edge_patch_builder import EdgePatchBuilder
-from app.core.simulator.net_balance_utils import to_money_str
+from app.utils.money import to_money_str
 from app.core.simulator.viz_patch_helper import VizPatchHelper
 from tests.integration.test_p015_p1_money_replay_postgres import (  # noqa: F401 - `factory` is a fixture
     _OPENING,

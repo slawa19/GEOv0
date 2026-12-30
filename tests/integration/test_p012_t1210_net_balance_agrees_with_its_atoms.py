@@ -87,8 +87,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.simulator.real_scenario_seeder import simulated_public_key
 from app.core.simulator.models import RunRecord
-from app.core.simulator.net_balance_utils import net_decimal_to_atoms, to_money_str
-from app.core.simulator import viz_rules
+from app.core.net_balance_utils import net_decimal_to_atoms
+from app.utils.money import to_money_str
+from app.core import viz_rules
 from app.core.simulator.snapshot_builder import SnapshotBuilder
 from app.core.simulator.viz_patch_helper import VizPatchHelper
 from app.db.models.debt import Debt

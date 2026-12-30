@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from app.api.cors import HubAPI
 from app.config import settings
-from app.main import app, unhandled_exception_handler, request_id_middleware
+from app.main import app
+from app.application import unhandled_exception_handler, request_id_middleware
 
 EXTERNAL = "https://client.example"
 

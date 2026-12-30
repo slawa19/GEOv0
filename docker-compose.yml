@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: geo
       POSTGRES_DB: geov0
     ports:
-      - "${GEO_DB_PORT:-5432}:5432"
+      - "127.0.0.1:${GEO_DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -20,7 +20,7 @@ services:
     image: redis:7-alpine
     container_name: geov0-redis
     ports:
-      - "${GEO_REDIS_PORT:-6379}:6379"
+      - "127.0.0.1:${GEO_REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -31,10 +31,11 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      target: core
     container_name: geov0-app
     ports:
-      - "${GEO_API_PORT:-8000}:8000"
-    environment:
+      - "127.0.0.1:${GEO_API_PORT:-8000}:8000"
+    environment: &hub-env
       # Base Compose is production-like and fails closed when security values are
       # not supplied. Use docker-compose.dev.yml for intentional dev defaults.
       ENV: "${ENV:-prod}"
@@ -55,11 +56,7 @@ services:
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 15
       JWT_REFRESH_TOKEN_EXPIRE_DAYS: 7
       ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
-      SIMULATOR_SESSION_SECRET: "${SIMULATOR_SESSION_SECRET:-}"
-      SIMULATOR_CSRF_ORIGIN_ALLOWLIST: "${SIMULATOR_CSRF_ORIGIN_ALLOWLIST:-}"
-      # 044 stage 2: one run per visitor, N = 10 on one process (measured); idle runs stop after 600 s.
-      SIMULATOR_MAX_ACTIVE_RUNS: "${SIMULATOR_MAX_ACTIVE_RUNS:-10}"
-      SIMULATOR_RUN_IDLE_STOP_SEC: "${SIMULATOR_RUN_IDLE_STOP_SEC:-600}"
+      SIMULATOR_DB_ENABLED: "${SIMULATOR_DB_ENABLED:-true}"
       # Periodic clearing (programme 023, R1): a SEPARATE hub deployment sets CLEARING_PERIODIC_ENABLED=true.
       # Off by default; never on a database shared with the simulator (the runner refuses there).
       CLEARING_PERIODIC_ENABLED: "${CLEARING_PERIODIC_ENABLED:-false}"
@@ -69,10 +66,22 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - ./seeds:/app/seeds:ro
+    volumes: &hub-descriptor
       # Unsigned development uses an empty directory with no configured descriptor.
       - "${HUB_DESCRIPTOR_PATH:-./.local-run/hub-public}:/run/geo-hub/descriptor.json:ro"
+
+  # Run once against a healthy database before starting a new Core version.
+  tools:
+    profiles: [maintenance]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: tools
+    environment: *hub-env
+    volumes: *hub-descriptor
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres_data:

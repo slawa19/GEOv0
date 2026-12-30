@@ -7,8 +7,8 @@ from typing import Any, Iterable
 
 from sqlalchemy import and_, func, or_, select
 
-from app.core.simulator import viz_rules
-from app.core.simulator.net_balance_utils import to_money_str
+from app.core import viz_rules
+from app.utils.money import to_money_str
 from app.core.simulator.viz_patch_helper import VizPatchHelper
 from app.db.models.debt import Debt
 from app.db.models.equivalent import Equivalent

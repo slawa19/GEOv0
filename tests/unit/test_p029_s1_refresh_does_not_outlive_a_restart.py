@@ -19,7 +19,7 @@ import pytest
 import redis.asyncio as redis_asyncio
 from fastapi import FastAPI
 
-import app.main as main_module
+import app.application as main_module
 import app.utils.security as security
 from app.config import settings
 from app.core.auth.service import AuthService
@@ -201,7 +201,6 @@ async def test_startup_refuses_a_redis_that_may_evict_revocations(monkeypatch) -
     client = _PolicyRedis("volatile-lru")
     monkeypatch.setattr(settings, "REDIS_ENABLED", True, raising=False)
     monkeypatch.setattr(redis_asyncio, "from_url", lambda *args, **kwargs: client)
-    monkeypatch.setattr("app.core.simulator.storage.reconcile_stale_runs", lambda: asyncio.sleep(0, 0))
     with pytest.raises(RuntimeError, match="noeviction"):
         async with main_module.lifespan(FastAPI()):
             pytest.fail("the application started")
@@ -209,7 +208,7 @@ async def test_startup_refuses_a_redis_that_may_evict_revocations(monkeypatch) -
 
 
 async def test_startup_accepts_noeviction_and_names_the_requirement_when_config_is_forbidden(caplog) -> None:
-    with caplog.at_level(logging.ERROR, logger="app.main"):
+    with caplog.at_level(logging.ERROR, logger="app.application"):
         await main_module._require_redis_noeviction(_PolicyRedis("noeviction"))
         assert caplog.records == []  # anti-vacuum: the line below is not logged on every start
         await main_module._require_redis_noeviction(_PolicyRedis(redis_asyncio.ResponseError("unknown command")))

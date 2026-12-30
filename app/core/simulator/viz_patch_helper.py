@@ -12,11 +12,8 @@ from app.db.models.debt import Debt
 from app.db.models.equivalent import Equivalent
 from app.db.models.participant import Participant
 from app.db.models.trustline import TrustLine
-from app.core.simulator.net_balance_utils import (
-    atoms_to_net_sign,
-    net_decimal_to_atoms,
-    to_money_str,
-)
+from app.core.net_balance_utils import atoms_to_net_sign, net_decimal_to_atoms
+from app.utils.money import to_money_str
 
 
 @dataclass

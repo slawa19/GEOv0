@@ -13,7 +13,6 @@ from app.api.v1 import (
     health,
     hub,
     admin,
-    simulator,
 )
 
 api_router = APIRouter()
@@ -57,4 +56,3 @@ api_router.include_router(
 api_router.include_router(health.router, tags=["Health"], dependencies=_http_deps)
 api_router.include_router(health.admin_router, tags=["Health"], dependencies=_http_deps)
 api_router.include_router(admin.router, tags=["Admin"], dependencies=_http_deps)
-api_router.include_router(simulator.router, tags=["Simulator"], dependencies=_http_deps)

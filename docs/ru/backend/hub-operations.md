@@ -15,7 +15,7 @@
 | Что проверять | Что доступно |
 |---|---|
 | Целостность | Действующие [API](../../../app/api/v1/integrity.py) и [сверка долгов](../../../scripts/reconcile_debts.py) описаны в §4 |
-| Настройки хаба | [Конфигурация](../../../app/config.py) поддерживает `ADMIN_DEV_MODE=false`, `FEATURE_FLAGS_FULL_MULTIPATH_ENABLED=false`, `CLEARING_PERIODIC_ENABLED` и `SIMULATOR_DB_ENABLED`. Периодический клиринг по умолчанию выключен |
+| Настройки хаба | [Конфигурация](../../../app/settings.py) поддерживает `ADMIN_DEV_MODE=false`, `FEATURE_FLAGS_FULL_MULTIPATH_ENABLED=false`, `CLEARING_PERIODIC_ENABLED` и `SIMULATOR_DB_ENABLED`. Периодический клиринг по умолчанию выключен |
 | Паспорт и внешний доступ | Для проверки нужен выпуск [056](../../../specs/056-external-client-access/spec.md) с подписанным паспортом и внешним CORS. Приватность маршрутов проверять по [057](../../../specs/057-bidirectional-max-flow/spec.md) |
 | Приватность 058 | [Лимит](../../../app/api/deps.py) учитывает адрес за доверенным шлюзом. [Аудит](../../../app/api/audit.py) в режиме приватности записывает NULL вместо IP и User-Agent. См. [переменные](../config-reference.md) |
 

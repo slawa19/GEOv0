@@ -2120,3 +2120,18 @@ async def test_non_action_validation_keeps_geo_error_envelope(client) -> None:
     payload = response.json()
     assert payload["error"]["code"] == "E009"
     assert isinstance(payload["error"].get("details", {}).get("errors"), list)
+
+
+def test_core_publishes_hub_and_admin_without_the_development_extension() -> None:
+    from app.hub_app import app as core
+    from app.main import app as development
+
+    full = development.openapi()
+    hub = core.openapi()
+    prefix = "/api/v1/simulator/"
+    assert "/api/v1/simulator/session/ensure" in full["paths"]
+    assert "SimulatorActionError" in full["components"]["schemas"]
+    assert set(hub["paths"]) == {path for path in full["paths"] if not path.startswith(prefix)}
+    assert not any(name.startswith("Simulator") for name in hub["components"]["schemas"])
+    assert "403" in hub["paths"]["/api/v1/admin/participants"]["get"]["responses"]
+    assert "401" in hub["paths"]["/api/v1/payments"]["post"]["responses"]

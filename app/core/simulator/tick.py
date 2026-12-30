@@ -76,7 +76,7 @@ from app.core.simulator.money_replay import (
     money_conflict_name,
     run_money_phase_with_bounded_replay,
 )
-from app.core.simulator.net_balance_utils import to_money_str
+from app.utils.money import to_money_str
 from app.core.simulator.real_payments_executor import (
     DeferredRealPaymentEffects,
     RealPaymentsResult,

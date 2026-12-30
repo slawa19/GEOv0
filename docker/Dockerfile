@@ -1,38 +1,21 @@
-# GEO Hub — canonical base/production image
-# Used by docker-compose.yml; docker-entrypoint.sh performs the migration preflight.
-
-# Build stage
-FROM python:3.11-slim as builder
-
-WORKDIR /build
-COPY requirements.txt .
-RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
-
-# Runtime stage
-FROM python:3.11-slim
-
+# GEO Hub — canonical base/production image. BuildKit skips tools for a core-only build.
+FROM python:3.11-slim AS runtime
 WORKDIR /app
-
-# Install dependencies from wheels
-COPY --from=builder /wheels /wheels
-RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
-
-# Copy application
+COPY requirements-core.txt ./
+RUN pip install --no-cache-dir -r requirements-core.txt
 COPY app/ ./app/
+# Dockerfile.dockerignore excludes the development composition and simulator.
+RUN mv app/core_config.py app/config.py && mv app/db/models/core_models.py app/db/models/__init__.py
+
+FROM runtime AS tools
+COPY requirements-tools.txt ./
+RUN pip install --no-cache-dir -r requirements-tools.txt
 COPY migrations/ ./migrations/
 COPY scripts/reconcile_debts.py scripts/take_reconciliation_baseline.py ./scripts/
+CMD ["alembic", "-c", "migrations/alembic.ini", "upgrade", "head"]
 
-# Simulator fixtures (scenario registry + schema)
-COPY fixtures/simulator/ ./fixtures/simulator/
-
-COPY docker/docker-entrypoint.sh ./
-
-RUN chmod +x docker-entrypoint.sh
-
+FROM runtime AS core
 EXPOSE 8000
-
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
-
-ENTRYPOINT ["./docker-entrypoint.sh"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log"]
+CMD ["uvicorn", "app.hub_app:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log"]

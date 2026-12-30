@@ -63,10 +63,21 @@ Compose создаёт persistent named volume `postgres_data`. Его удал�
 локальные данные и не является обычной командой остановки. Порты можно изменить
 через `GEO_DB_PORT`, `GEO_REDIS_PORT` и `GEO_API_PORT`.
 
-Перед запуском base Compose вне dev задайте как минимум безопасные значения
-`JWT_SECRET`, `ADMIN_TOKEN`, `SIMULATOR_SESSION_SECRET` и допустимый
-`SIMULATOR_CSRF_ORIGIN_ALLOWLIST`. Backend fail-fast guard отклоняет dev-заглушки
-в `staging`/`prod`.
+Для базового Compose задайте JWT_SECRET и ADMIN_TOKEN, идентификатор хаба, публичный ключ, эпоху и путь к подписанному дескриптору по [инструкции оператора](backend/hub-operations.md). Порты опубликованы только на 127.0.0.1. Не используйте локальные пароли этого Compose на публичном сервере. SIMULATOR_SESSION_SECRET и SIMULATOR_CSRF_ORIGIN_ALLOWLIST применяются только к полной сборке.
+
+Для новой установки Core используйте отдельное имя проекта geocore, чтобы том БД разработки оставался отдельно. При обновлении укажите прежнее имя проекта с существующим томом. Перед переключением остановите другой стек командой down с его файлами и именем проекта, сохранив тома. Имена контейнеров и порты пересекаются.
+
+Перед первым запуском или обновлением остановите запись и сохраните копию. Из одной ревизии соберите Core и Tools. Выполняйте следующую команду только при успехе предыдущей. При ошибке миграции не запускайте API.
+
+~~~bash
+set -e
+docker compose -p geocore build app tools
+docker compose -p geocore up -d --wait db redis
+docker compose -p geocore run --rm --no-deps tools
+docker compose -p geocore up -d --no-build --wait app
+~~~
+
+Core не содержит миграций. Для повторного старта с уже подготовленной схемой достаточно последней команды. Статус доступен оператору через GET /api/v1/admin/migrations. Оба инструмента сверки запускаются отдельно из Tools.
 
 `ENV` — канонический ключ окружения. Поддерживаемый legacy `ENVIRONMENT`
 участвует в проверке конфликта; неподдерживаемое значение legacy игнорируется при
@@ -94,8 +105,8 @@ Base Compose собирает канонический production-like обра�
 
 ```powershell
 $env:CLEARING_PERIODIC_ENABLED = "true"   # только отдельный хаб, не БД симулятора
-# Для dev-профиля:
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# Для уже подготовленной отдельной БД хаба:
+docker compose -p geocore up -d --no-build --wait app
 ```
 
 Base Compose передаёт переменную (`${CLEARING_PERIODIC_ENABLED:-false}`); dev overlay её не включает.
@@ -127,7 +138,7 @@ Base Compose передаёт переменную (`${CLEARING_PERIODIC_ENABLED
 ```powershell
 .\.venv\Scripts\python.exe scripts\reconcile_debts.py --all             # каждый эквивалент, активный или нет
 .\.venv\Scripts\python.exe scripts\reconcile_debts.py --equivalent UAH  # повторяемый
-docker compose exec app python scripts/reconcile_debts.py --all         # в Compose
+docker compose -p geocore run --rm tools python scripts/reconcile_debts.py --all         # в Compose
 ```
 
 Это та же сверка с той же реакцией (`FAILED` ставит удержание в той же транзакции, без повторного прогона, — fail-closed с

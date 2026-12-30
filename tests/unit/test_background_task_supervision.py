@@ -4,13 +4,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from fastapi import FastAPI
 from httpx import AsyncClient
 
 import app.core.integrity as integrity_module
 import app.db.session as db_session_module
 import app.core.maintenance_jobs as maintenance_jobs
-import app.main as main_module
+import app.application as main_module
+from app.main import app as development_app, create_development_app
 import app.utils.background_jobs as background_jobs
 from app.utils.background_jobs import background_jobs_degraded
 
@@ -154,7 +154,7 @@ async def test_lifespan_stops_supervised_tasks_before_closing_resources(
 
     redis_sentinel = RedisSentinel()
     engine_sentinel = EngineSentinel()
-    test_app = FastAPI()
+    test_app = create_development_app()
 
     async def resource_using_worker() -> None:
         worker_started.set()
@@ -285,13 +285,13 @@ async def test_root_and_versioned_health_report_background_degradation(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr(
-        main_module.app.state,
+        development_app.state,
         "background_jobs",
         {"integrity": {"status": "failed", "event": "periodic_error"}},
         raising=False,
     )
 
-    async with AsyncClient(app=main_module.app, base_url="http://test") as client:
+    async with AsyncClient(app=development_app, base_url="http://test") as client:
         root_health = await client.get("/health")
         versioned_health = await client.get("/api/v1/health")
         root_liveness = await client.get("/healthz")
@@ -313,3 +313,27 @@ async def test_root_and_versioned_health_report_background_degradation(
 # `test_integrity_failure_degrades_and_later_success_recovers`, and cancellation-is-not-failure by
 # `test_shutdown_cancellation_is_not_reported_as_failure`. The supervisor tests above used the name
 # "recovery" only as a label; they now use "integrity", a job that exists.
+
+
+@pytest.mark.asyncio
+async def test_only_development_recovers_and_stops_simulator_runs(monkeypatch) -> None:
+    from app.core.simulator.runtime import runtime
+    from app.hub_app import app as core
+
+    recover = AsyncMock(return_value=0)
+    shutdown = AsyncMock()
+    monkeypatch.setattr("app.core.simulator.storage.reconcile_stale_runs", recover)
+    monkeypatch.setattr(runtime, "shutdown", shutdown)
+    monkeypatch.setattr(main_module.settings, "REDIS_ENABLED", False)
+    monkeypatch.setattr(main_module, "_start_configured_background_tasks", lambda app: None)
+    monkeypatch.setattr(main_module, "engine", SimpleNamespace(dispose=AsyncMock()))
+
+    async with core.router.lifespan_context(core):
+        recover.assert_not_awaited()
+    shutdown.assert_not_awaited()
+
+    development = create_development_app()
+    async with development.router.lifespan_context(development):
+        recover.assert_awaited_once_with()
+        shutdown.assert_not_awaited()
+    shutdown.assert_awaited_once_with()

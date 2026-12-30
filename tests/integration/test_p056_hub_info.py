@@ -8,7 +8,8 @@ import httpx
 import pytest
 from nacl.signing import SigningKey
 
-import app.main as main
+import app.application as main
+from app.main import app as development_app
 from app.config import settings
 from app.core import hub
 from app.core.auth.canonical import canonical_json
@@ -22,7 +23,7 @@ def isolated_lifespan(monkeypatch):
     monkeypatch.setattr(
         "app.core.simulator.storage.reconcile_stale_runs", AsyncMock(return_value=0)
     )
-    monkeypatch.setattr(main.app.state, "hub_descriptor", None, raising=False)
+    monkeypatch.setattr(development_app.state, "hub_descriptor", None, raising=False)
     monkeypatch.setattr(settings, "REDIS_ENABLED", False)
     monkeypatch.setattr(settings, "HUB_DESCRIPTOR_PATH", None)
     monkeypatch.setattr(settings, "HUB_ROOT_PUBKEY_B64", None)
@@ -74,7 +75,7 @@ async def test_public_discovery_reads_active_codes_each_time(client, db_session)
     second = Equivalent(code="AAA", precision=2)
     db_session.add_all([first, second])
     await db_session.flush()
-    async with main.lifespan(main.app):
+    async with main.lifespan(development_app):
         response = await client.get("/api/v1/hub-info")
         assert response.status_code == 200
         assert response.headers["cache-control"] == "no-store"
@@ -99,9 +100,9 @@ async def test_discovery_rejects_db_failure(client, db_session, monkeypatch):
     failed = AsyncMock(side_effect=RuntimeError("database offline"))
     monkeypatch.setattr(db_session, "scalars", failed)
     async with (
-        main.lifespan(main.app),
+        main.lifespan(development_app),
         httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=main.app, raise_app_exceptions=False),
+            transport=httpx.ASGITransport(app=development_app, raise_app_exceptions=False),
             base_url="http://test",
         ) as http,
     ):
@@ -114,13 +115,13 @@ async def test_discovery_rejects_db_failure(client, db_session, monkeypatch):
 @pytest.mark.asyncio
 async def test_signed_discovery_changes_only_on_restart(client, issue_descriptor):
     first = issue_descriptor()
-    async with main.lifespan(main.app):
+    async with main.lifespan(development_app):
         second = issue_descriptor(revision=4)
         response = await client.get("/api/v1/hub-info")
         assert response.status_code == 200
         assert response.json()["hub_descriptor"] == first
         assert response.json()["auth_v2_required"] is True
-    async with main.lifespan(main.app):
+    async with main.lifespan(development_app):
         assert (await client.get("/api/v1/hub-info")).json()["hub_descriptor"] == second
 
 
@@ -140,7 +141,7 @@ async def test_missing_descriptor_configuration(monkeypatch, env, key, path):
     monkeypatch.setattr(settings, "HUB_ROOT_PUBKEY_B64", key)
     monkeypatch.setattr(settings, "HUB_DESCRIPTOR_PATH", path)
     with pytest.raises(RuntimeError, match="Configure both"):
-        async with main.lifespan(main.app):
+        async with main.lifespan(development_app):
             pytest.fail("missing descriptor configuration accepted")
 
 
@@ -161,7 +162,7 @@ async def test_missing_descriptor_configuration(monkeypatch, env, key, path):
 async def test_invalid_signed_descriptor_prevents_startup(issue_descriptor, updates):
     issue_descriptor(**updates)
     with pytest.raises(RuntimeError, match="hub|Hub"):
-        async with main.lifespan(main.app):
+        async with main.lifespan(development_app):
             pytest.fail("invalid descriptor accepted")
 
 
@@ -173,7 +174,7 @@ async def test_invalid_signature_refuses_without_disclosing_configuration(
     wrong_key = base64.b64encode(bytes(SigningKey.generate().verify_key)).decode()
     monkeypatch.setattr(settings, "HUB_ROOT_PUBKEY_B64", wrong_key)
     with pytest.raises(RuntimeError, match="verify") as error:
-        async with main.lifespan(main.app):
+        async with main.lifespan(development_app):
             pytest.fail("incorrect signature accepted")
     assert wrong_key not in str(error.value)
     assert settings.HUB_DESCRIPTOR_PATH not in str(error.value)

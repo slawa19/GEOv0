@@ -37,7 +37,18 @@ def _is_default_fastapi_validation_response(response: object) -> bool:
     return schema == {"$ref": "#/components/schemas/HTTPValidationError"}
 
 
-def _custom_openapi(app: FastAPI) -> dict:
+def validation_response(description: str) -> dict:
+    return {
+        "description": description,
+        "content": {
+            "application/json": {
+                "schema": {"$ref": "#/components/schemas/ErrorEnvelope"}
+            }
+        },
+    }
+
+
+def _custom_openapi(app: FastAPI, extra_guards, extend) -> dict:
     if app.openapi_schema is not None:
         return app.openapi_schema
 
@@ -48,54 +59,20 @@ def _custom_openapi(app: FastAPI) -> dict:
         description=app.description,
         routes=app.routes,
     )
-    from app.schemas.simulator import SimulatorActionError
-
     _register_openapi_model_schema(document, ErrorEnvelope)
-    _register_openapi_model_schema(document, SimulatorActionError)
-
-    for path, path_item in (document.get("paths") or {}).items():
+    if extend is not None:
+        extend(document)
+    for path_item in (document.get("paths") or {}).values():
         if not isinstance(path_item, dict):
             continue
-        is_simulator_action = path.startswith("/api/v1/simulator/runs/") and (
-            "/actions/" in path
-        )
         for operation in path_item.values():
             if not isinstance(operation, dict):
                 continue
             responses = operation.get("responses") or {}
-            validation_response = responses.get("422")
-            if not _is_default_fastapi_validation_response(validation_response):
-                continue
-            responses.pop("422")
-            if is_simulator_action:
-                responses.setdefault(
-                    "400",
-                    {
-                        "description": "Simulator action validation error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/SimulatorActionError"
-                                }
-                            }
-                        },
-                    },
-                )
-            responses["422"] = {
-                "description": (
-                    "Invalid simulator identity transport"
-                    if is_simulator_action
-                    else "Validation error"
-                ),
-                "content": {
-                    "application/json": {
-                        "schema": {"$ref": "#/components/schemas/ErrorEnvelope"}
-                    }
-                },
-            }
-
+            if _is_default_fastapi_validation_response(responses.get("422")):
+                responses["422"] = validation_response("Validation error")
     declare_rate_limit_status(app, document)
-    declare_auth_statuses(app, document)
+    declare_auth_statuses(app, document, extra_guards)
     declare_internal_error_status(app, document)
 
     app.openapi_schema = document
@@ -108,7 +85,7 @@ def declare_rate_limit_status(app: FastAPI, document: dict) -> None:
     `F-011-3`: every HTTP router is mounted with `Depends(deps.rate_limit)`, so nearly the whole
     surface can return 429, yet the canon named it once in the entire document.  The set is
     derived from the route table rather than listed, so it cannot fall out of step with how the
-    routers are mounted - and `_RATE_LIMIT_EXEMPT_PATHS` is honoured, because declaring 429 for a
+    routers are mounted - and `rate_limit_exempt_paths` is honoured, because declaring 429 for a
     route the limiter returns early on would be the very defect this program catalogues.
     """
 
@@ -127,7 +104,7 @@ def declare_rate_limit_status(app: FastAPI, document: dict) -> None:
     for route in app.routes:
         if not isinstance(route, APIRoute):
             continue
-        if route.path in deps._RATE_LIMIT_EXEMPT_PATHS:
+        if route.path in getattr(app.state, "rate_limit_exempt_paths", ()):
             continue
         if not any(
             dependency.call is deps.rate_limit
@@ -161,7 +138,7 @@ def declare_rate_limit_status(app: FastAPI, document: dict) -> None:
             )
 
 
-def declare_auth_statuses(app: FastAPI, document: dict) -> None:
+def declare_auth_statuses(app: FastAPI, document: dict, extra_guards=()) -> None:
     """Declare 401/403 on exactly the operations whose dependencies can answer them (011/T1106).
 
     The sibling of `declare_rate_limit_status`, and for the same reason. `get_openapi` learns a
@@ -221,17 +198,27 @@ def declare_auth_statuses(app: FastAPI, document: dict) -> None:
 
     from app.api import deps
 
+    # Optional actors can refuse both missing and insufficient credentials.
+    reasons = [
+        "a missing or wrong X-Admin-Token",
+        *(reason for _, reason in extra_guards),
+        "or a participant whose account is not active.",
+    ]
+    forbidden = (
+        "The credentials were recognised and are not permitted here: "
+        + ", ".join(reasons)
+    )
     # Dependencies with at least one `UnauthorizedException` path -> 401.
     authentication = {
         deps.get_current_participant,
         deps.require_participant_or_admin,
-        deps.require_simulator_actor,
+        *(guard for guard, _ in extra_guards),
     }
     # Dependencies with at least one `ForbiddenException` path -> 403.
     authorisation = {
         deps.require_admin,
         deps.require_participant_or_admin,
-        deps.require_simulator_actor,
+        *(guard for guard, _ in extra_guards),
         deps.get_current_participant,
     }
 
@@ -363,12 +350,7 @@ def declare_auth_statuses(app: FastAPI, document: dict) -> None:
             if "403" in statuses:
                 responses.setdefault(
                     "403",
-                    envelope(
-                        "The credentials were recognised and are not permitted here: a "
-                        "missing or wrong X-Admin-Token, a cookie-auth simulator request "
-                        "whose Origin is not in the CSRF allowlist, or a participant whose "
-                        "account is not active."
-                    ),
+                    envelope(forbidden),
                 )
 
 
@@ -421,7 +403,7 @@ def declare_internal_error_status(app: FastAPI, document: dict) -> None:
             )
 
 
-def install_openapi(app: FastAPI) -> None:
+def install_openapi(app: FastAPI, *, extra_guards=(), extend=None) -> None:
     """Make `app.openapi()` return the post-processed document (cached on `app.openapi_schema`)."""
 
-    app.openapi = lambda: _custom_openapi(app)
+    app.openapi = lambda: _custom_openapi(app, extra_guards, extend)

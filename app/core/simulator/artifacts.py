@@ -366,7 +366,7 @@ class ArtifactsManager:
                 if run is not None:
                     run._artifact_events_dropped += count
                     total = int(run._artifact_events_dropped)
-            from app.utils import metrics
+            from app.core.simulator import metrics
 
             metrics.SIMULATOR_ARTIFACT_EVENTS_DROPPED_TOTAL.labels(reason=reason).inc(
                 count

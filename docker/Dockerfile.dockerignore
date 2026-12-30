@@ -1,14 +1,21 @@
-# Server build only. The development Dockerfile uses the root .dockerignore.
+# Server targets only. Development uses the root Dockerfile and .dockerignore.
 **
-!requirements.txt
+!requirements-core.txt
 !app/**/*.py
+!app/db/schema_head.txt
+app/config.py
+app/main.py
+app/db/models/__init__.py
+app/**/simulator*.py
+app/core/simulator
+app/core/simulator/**
+
+# Files requested only by the one-shot tools target.
+!requirements-tools.txt
 !migrations/**/*.py
 !migrations/alembic.ini
 !migrations/script.py.mako
 !scripts/reconcile_debts.py
 !scripts/take_reconciliation_baseline.py
-!fixtures/simulator/scenario.schema.json
-!fixtures/simulator/*/scenario.json
-!docker/docker-entrypoint.sh
 **/__pycache__
 **/*.py[co]

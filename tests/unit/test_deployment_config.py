@@ -27,14 +27,18 @@ def _read_text(name: str) -> str:
 
 
 def test_base_compose_is_production_like_and_fails_closed() -> None:
-    environment = _read_compose("docker-compose.yml")["services"]["app"][
-        "environment"
-    ]
+    services = _read_compose("docker-compose.yml")["services"]
+    environment = services["app"]["environment"]
 
     assert environment["ENV"] == "${ENV:-prod}"
     assert "ENVIRONMENT" not in environment
-    for field in _SECURITY_FIELDS:
+    for field in ("ADMIN_TOKEN", "JWT_SECRET"):
         assert environment[field] == f"${{{field}:-}}"
+    assert "SIMULATOR_SESSION_SECRET" not in environment
+    assert "SIMULATOR_CSRF_ORIGIN_ALLOWLIST" not in environment
+    for name in ("app", "redis", "db"):
+        assert all(port.startswith("127.0.0.1:") for port in services[name]["ports"])
+    assert not any("seeds" in mount for mount in services["app"]["volumes"])
 
 
 def test_dev_compose_uses_canonical_env_and_explicit_dev_defaults() -> None:
@@ -62,9 +66,14 @@ def test_dockerfiles_have_distinct_documented_roles() -> None:
     assert dev["dockerfile"] == "Dockerfile"
     assert "canonical base/production image" in canonical_dockerfile
     assert "development image" in dev_dockerfile
-    assert 'ENTRYPOINT ["./docker-entrypoint.sh"]' in canonical_dockerfile
+    assert base["target"] == "core"
+    tools = _read_compose("docker-compose.yml")["services"]["tools"]
+    assert tools["build"] == {**base, "target": "tools"}
+    assert tools["profiles"] == ["maintenance"]
+    assert "ENTRYPOINT" not in canonical_dockerfile
+    assert 'CMD ["alembic", "-c", "migrations/alembic.ini", "upgrade", "head"]' in canonical_dockerfile
     assert 'ENTRYPOINT ["./docker/docker-entrypoint.sh"]' in dev_dockerfile
-    assert 'CMD ["uvicorn", "app.main:app"' in canonical_dockerfile
+    assert 'CMD ["uvicorn", "app.hub_app:app"' in canonical_dockerfile
     assert 'CMD ["uvicorn", "app.main:app"' in dev_dockerfile
 
 

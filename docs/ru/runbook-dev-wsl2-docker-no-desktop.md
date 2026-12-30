@@ -110,36 +110,29 @@ systemd=true
 
 ### 4.1 Базовый production-like запуск (без hot-reload)
 
-Base Compose задаёт `ENV=prod` и намеренно оставляет security-поля пустыми. До
-запуска скопируйте `.env.example` в `.env` и заполните `JWT_SECRET`,
-`ADMIN_TOKEN`, `SIMULATOR_SESSION_SECRET` и
-`SIMULATOR_CSRF_ORIGIN_ALLOWLIST`. Иначе API корректно завершится с ошибкой
-guardrail, не запустившись с небезопасным placeholder.
+Базовый Compose запускает GEO Core в `ENV=prod`. В `.env` задайте `JWT_SECRET`, `ADMIN_TOKEN`,
+`HUB_ID`, `HUB_ROOT_PUBKEY_B64` и `HUB_DESCRIPTOR_PATH` по [справочнику](config-reference.md).
 
-1) Поднять сервисы.
+Для новой установки Core используйте отдельное имя проекта geocore, чтобы том БД разработки оставался отдельно. При обновлении укажите прежнее имя проекта с существующим томом. Перед переключением остановите другой стек командой down с его файлами и именем проекта, сохранив тома. Имена контейнеров и порты пересекаются.
 
-По умолчанию API слушает `http://localhost:8000`. Если этот порт уже занят другим сервисом (в Windows+WSL2 это встречается часто),
-выберите другой host-port через переменную окружения (порт внутри контейнера остаётся `8000`):
+При первой установке соберите образы, запустите БД и Redis, примените миграции через Tools
+и только после их успеха запустите Core. Для обновления см. [порядок поставки](../../delivery/README.md).
 
-- `GEO_API_PORT=18000 docker compose up -d --build`
+```bash
+docker compose -p geocore build app tools &&
+docker compose -p geocore up -d --wait db redis &&
+docker compose -p geocore run --rm tools &&
+docker compose -p geocore up -d app
+```
 
-Если конфликтов нет:
-
-- `docker compose up -d --build`
+Если порт 8000 занят, перед запуском задайте `export GEO_API_PORT=18000`.
 
 Ожидаемые сервисы по `docker-compose.yml`:
 - `db` (Postgres 16) порт 5432
 - `redis` (Redis 7) порт 6379
 - `app` (FastAPI) порт 8000
 
-2) Применить миграции (важно):
-
-По умолчанию миграции запускаются автоматически при старте контейнера `app` (см. `docker/docker-entrypoint.sh`).
-Если нужно прогнать вручную:
-
-- `docker compose exec app alembic -c migrations/alembic.ini upgrade head`
-
-3) Начальные данные в базу Compose (`geov0`) не заливаются. Импорт наборов в базу
+Начальные данные в базу Compose (`geov0`) не заливаются. Импорт наборов в базу
 (`seed_db.py --source fixtures` / `--source seeds`) удалён программой 030, стадия S2 (`F-030-3`): демо-данные
 идут через реальный API с теми же проверками. Рецепт (`scripts/seed_db.py --source recipe --community <id>`)
 засевает только пустую одноразовую базу с именем по контракту (`geov0_dev_<slug>` / `geov0_test_<slug>` на
@@ -153,15 +146,13 @@ loopback-хосте) и отказывает любой другой — зас�
 - **Свежая локальная база — автоматически.** `scripts/run_local.ps1` (`start` без базы и `reset-db`),
   `scripts/run_full_stack.ps1` (без базы и `-ResetDb`) и `scripts/verify_admin_e2e.ps1`
   снимают его сразу после заливки, до старта бэкенда, и падают, если он не снялся. После ручной заливки
-  выполните команду выше сами, до платежей.
+  снимите baseline до платежей.
 - **Обновление существующей базы — явно и вручную (переключение).** Сначала сделайте систему тихой:
   остановите клиентский трафик и прогоны симулятора, а также всё, что пишет `debts` в обход приложения
-  (сервисный SQL, восстановление из копии, скрипт мимо журнала долгов). Запущенный, но простаивающий API
-  писателем не является и может остаться: платёж или клиринг, если они всё же случатся, берут owner-lock
-  эквивалента, который берёт и baseline, а заливка, гонящаяся с baseline, отвергается на уровне
-  изоляции приложения `SERIALIZABLE` (`40001`). Затем:
-  `docker compose exec app python scripts/take_reconciliation_baseline.py --all` или `--equivalent CODE`
-  (можно повторять).
+  (сервисный SQL, восстановление из копии, скрипт мимо журнала долгов). Остановите Core,
+  включая фоновый клиринг. При необходимости исходной сверки выполните
+  `docker compose -p geocore run --rm tools python scripts/take_reconciliation_baseline.py --all`
+  или укажите `--equivalent CODE` вместо `--all`.
   - `--all` снимает baseline для каждого эквивалента, у которого его ещё нет, и пропускает те, у которых
     он уже есть. `--equivalent CODE` отказывает эквиваленту, у которого baseline уже есть (код выхода 1).
   - Каждый эквивалент — одна транзакция под его owner-lock.

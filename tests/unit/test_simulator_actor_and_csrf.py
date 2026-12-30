@@ -15,7 +15,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.api.deps import SimulatorActor, _check_csrf_origin
+from app.api.simulator_deps import SimulatorActor, _check_csrf_origin
 from app.config import settings as app_settings
 from app.utils.exceptions import ForbiddenException, GeoException
 
@@ -327,7 +327,7 @@ def test_csrf_missing_origin_is_forbidden_exception(monkeypatch) -> None:
 
 def test_owner_header_trimmed(monkeypatch) -> None:
     """X-Simulator-Owner '  anon:abc123  ' → trim → actor.owner_id == 'cli:anon:abc123'."""
-    from app.api.deps import require_simulator_actor
+    from app.api.simulator_deps import require_simulator_actor
 
     monkeypatch.setattr(app_settings, "ADMIN_TOKEN", "test-admin-trim-token")
 
@@ -350,7 +350,7 @@ def test_owner_header_trimmed(monkeypatch) -> None:
 
 def test_owner_header_invalid_after_trim_raises_e009(monkeypatch) -> None:
     """X-Simulator-Owner '  invalid!!  ' → trim → невалидные символы → GeoException E009."""
-    from app.api.deps import require_simulator_actor
+    from app.api.simulator_deps import require_simulator_actor
 
     monkeypatch.setattr(app_settings, "ADMIN_TOKEN", "test-admin-trim-token")
 

@@ -8,7 +8,8 @@ dc() { docker compose --env-file "$L1_DIR/.env" -p geo059 -f "$L1_COMPOSE" "$@";
 export -f dc
 passport() { python3 docker/l1/passport.py "$@"; }
 recovery() { bash docker/l1/recovery.sh "$@"; }
-ledger() { dc exec -T app python /run/l1/verify_ledger.py "$@"; }
+tools() { dc run --rm --no-deps -T tools "$@"; }
+ledger() { tools python /run/l1/verify_ledger.py "$@"; }
 
 logs() {
     local svc id snapshot
@@ -30,17 +31,31 @@ up() {
     mkdir "$L1_DIR"
     passport init
     recovery init
-    if [[ ${1:-} == bake ]]; then
-        # Compose names the app image after the fixed project and service.
-        docker buildx bake -f delivery/docker-bake.hcl --load --set geo.tags=geo059-app:latest
-        local baked_id
-        baked_id=$(docker image inspect -f '{{.Id}}' geo059-app:latest)
-        dc build db
-        dc up -d --no-build --wait
-        test "$(docker inspect -f '{{.Image}}' "$(dc ps -q app)")" = "$baked_id"
-    else
-        dc up -d --build --wait
+    if [[ ${1:-} != prebuilt ]]; then
+        local bake=(docker buildx bake -f delivery/docker-bake.hcl --load)
+        if [[ ${1:-} == test ]]; then
+            # Build Core with no checkout of optional code, even in the input tree.
+            local context="$L1_DIR/core"
+            mkdir "$context"
+            tar --exclude=__pycache__ --exclude=app/main.py --exclude=app/config.py \
+                --exclude=app/db/models/__init__.py --exclude=app/core/simulator \
+                --exclude='simulator*.py' -cf - \
+                app docker/Dockerfile docker/Dockerfile.dockerignore requirements-core.txt |
+                tar -C "$context" -xf -
+            bake+=(--set "geo.context=$context")
+        fi
+        "${bake[@]}" hub
     fi
+    local core_id tools_id
+    core_id=$(docker image inspect -f '{{.Id}}' geo-hub:local)
+    tools_id=$(docker image inspect -f '{{.Id}}' geo-tools:local)
+    dc up -d --build --wait db redis
+    dc run --no-deps -T --name geo059-migrate tools
+    test "$(docker inspect -f '{{.Image}}' geo059-migrate)" = "$tools_id"
+    docker rm geo059-migrate
+    dc up -d --no-build --wait
+    test "$(docker inspect -f '{{.Image}}' "$(dc ps -q app)")" = "$core_id"
+    echo "Core=$core_id Tools=$tools_id"
     dc images --format json > "$L1_DIR/images.json"
     ledger seed
     passport check 1 2
@@ -105,16 +120,26 @@ assert {b"--no-proxy-headers", b"--no-access-log"} <= set(args)'
     echo 'Loopback ports, Uvicorn flags and shared client rate identity OK'
 }
 test_all() {
-    up bake
-    dc exec -T app python -c 'from pathlib import Path
+    up test
+    dc exec -T app python -c 'from importlib.util import find_spec
+from pathlib import Path
+import json
+import urllib.request
+for path in ("scripts", "migrations", "fixtures", "seeds", "admin-ui", "simulator-ui", "tests", "app/main.py", "app/core/simulator"):
+    assert not Path(path).exists(), path
+assert not list(Path("app").rglob("simulator*.py"))
+assert find_spec("alembic") is None
+schema = json.load(urllib.request.urlopen("http://127.0.0.1:8000/openapi.json", timeout=10))
+assert "/api/v1/admin/migrations" in schema["paths"]
+assert "/api/v1/payments" in schema["paths"]
+assert not any("/simulator" in p for p in schema["paths"])
+assert not any("simulator" in n.lower() for n in schema["components"]["schemas"])'
+    tools python -c 'from pathlib import Path
 assert {p.name for p in Path("scripts").iterdir()} == {
     "reconcile_debts.py", "take_reconciliation_baseline.py"
 }
-assert Path("fixtures/simulator/scenario.schema.json").is_file()
-assert any(Path("fixtures/simulator").glob("*/scenario.json"))
-for path in ("fixtures/simulator/_archive", "fixtures/simulator/negative", "admin-ui", "simulator-ui", "tests"):
-    assert not Path(path).exists(), path'
-    dc exec -T app python scripts/take_reconciliation_baseline.py --all
+assert Path("migrations/alembic.ini").is_file()'
+    tools python scripts/take_reconciliation_baseline.py --all
     probe
     ledger ring > "$L1_DIR/ring.json"
     rotate
@@ -136,14 +161,16 @@ for path in ("fixtures/simulator/_archive", "fixtures/simulator/negative", "admi
 }
 case ${1:-} in
     up|rotate|restore|resume) "$1" ;;
+    up-prebuilt) up prebuilt ;;
+    xlo) ledger xlo ;;
     logs) logs gw1 gw2 app ;;
     base|target) recovery "$1" ;;
     return-gw1) dc up -d --no-deps --wait gw1; passport check 1 2 ;;
     down)
-        dc down -v
+        dc --profile maintenance down -v
         # Retain logs and private test evidence without reusing the previous database.
         mv "$L1_DIR" "$L1_DIR.finished-$(date +%s%N)"
         ;;
     test) test_all ;;
-    *) echo "Expected up, rotate, return-gw1, base, target, restore, resume, logs, test or down" >&2; exit 2 ;;
+    *) echo "Expected up, up-prebuilt, xlo, rotate, return-gw1, base, target, restore, resume, logs, test or down" >&2; exit 2 ;;
 esac
