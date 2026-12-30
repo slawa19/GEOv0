@@ -1,0 +1,9 @@
+#!/bin/sh
+# archive_command runs as postgres. Publish complete ciphertext without replacement.
+set -eu
+out=/archive/$2.age
+tmp=$(mktemp /archive/.wal.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+age -R /recipients < "$1" > "$tmp"
+chmod 644 "$tmp"
+ln "$tmp" "$out"
