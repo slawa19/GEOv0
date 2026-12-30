@@ -160,6 +160,23 @@ def _receipt(response, tx_id):
     assert data["equivalent"] == "UAH" and Decimal(data["amount"]) == Decimal("500")
 
 
+async def _resolve_committed(client, headers, now):
+    # Each reader has the signed offer, but neither the outbox nor an attempt hint.
+    for number in (1, 2):
+        candidate = _purchase(now, number)
+        tx = candidate["tx_id"]
+        response = await client.get(f"{PAYMENTS}/{tx}", headers=headers)
+        assert response.status_code == 200, response.text
+        row = response.json()
+        if row["status"] != "ABORTED":
+            _receipt(response, tx)
+            return candidate
+        assert row["tx_id"] == tx and row["error"]["code"] == "E007"
+        assert row["from"] == BUYER and row["to"] == SELLER
+        assert row["equivalent"] == "UAH" and Decimal(row["amount"]) == 500
+    pytest.fail("No committed attempt found in the two-attempt scenario")
+
+
 async def _confirmed_abort(client, headers):
     response = await client.get(f"{PAYMENTS}/{TX}", headers=headers)
     assert response.status_code == 200, response.text
@@ -248,11 +265,8 @@ async def test_xlo_purchase_and_recovery(
     ) as other:
         restored = _key(BUYER_ENTROPY)
         headers = await _login(other, restored)
-        if abort_first:
-            await _confirmed_abort(other, headers)
-        recovered = _purchase(1798650102, attempt)
+        recovered = await _resolve_committed(other, headers, 1798650102)
         tx_id = recovered["tx_id"]
-        _receipt(await other.get(f"{PAYMENTS}/{tx_id}", headers=headers), tx_id)
         me = await other.get("/api/v1/participants/me", headers=headers)
         assert me.status_code == 200 and me.json()["pid"] == BUYER, me.text
         balances = {
@@ -260,11 +274,8 @@ async def test_xlo_purchase_and_recovery(
             for row in me.json()["stats"]["per_equivalent"]
         }
         assert balances["UAH"] == -500 and balances["HOUR"] == -3
-    seller_tx = _purchase(1798650103, attempt)["tx_id"]
-    _receipt(
-        await client.get(f"{PAYMENTS}/{seller_tx}", headers=seller["headers"]),
-        seller_tx,
-    )
+    seller_receipt = await _resolve_committed(client, seller["headers"], 1798650103)
+    assert seller_receipt == recovered == purchase
 
     # Explicit hub idempotency probe, not an automatic re-send on recovery.
     _receipt(
