@@ -30,7 +30,17 @@ up() {
     mkdir "$L1_DIR"
     passport init
     recovery init
-    dc up -d --build --wait
+    if [[ ${1:-} == bake ]]; then
+        # Compose names the app image after the fixed project and service.
+        docker buildx bake -f delivery/docker-bake.hcl --load --set geo.tags=geo059-app:latest
+        local baked_id
+        baked_id=$(docker image inspect -f '{{.Id}}' geo059-app:latest)
+        dc build db
+        dc up -d --no-build --wait
+        test "$(docker inspect -f '{{.Image}}' "$(dc ps -q app)")" = "$baked_id"
+    else
+        dc up -d --build --wait
+    fi
     dc images --format json > "$L1_DIR/images.json"
     ledger seed
     passport check 1 2
@@ -95,7 +105,15 @@ assert {b"--no-proxy-headers", b"--no-access-log"} <= set(args)'
     echo 'Loopback ports, Uvicorn flags and shared client rate identity OK'
 }
 test_all() {
-    up
+    up bake
+    dc exec -T app python -c 'from pathlib import Path
+assert {p.name for p in Path("scripts").iterdir()} == {
+    "reconcile_debts.py", "take_reconciliation_baseline.py"
+}
+assert Path("fixtures/simulator/scenario.schema.json").is_file()
+for path in ("fixtures/simulator/_archive", "admin-ui", "simulator-ui", "tests"):
+    assert not Path(path).exists(), path'
+    dc exec -T app python scripts/take_reconciliation_baseline.py --all
     probe
     ledger ring > "$L1_DIR/ring.json"
     rotate

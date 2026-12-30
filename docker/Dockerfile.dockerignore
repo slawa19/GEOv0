@@ -1,0 +1,14 @@
+# Server build only. The development Dockerfile uses the root .dockerignore.
+**
+!requirements.txt
+!app/**/*.py
+!migrations/**/*.py
+!migrations/alembic.ini
+!migrations/script.py.mako
+!scripts/reconcile_debts.py
+!scripts/take_reconciliation_baseline.py
+!fixtures/simulator/**/*.json
+!docker/docker-entrypoint.sh
+fixtures/simulator/_archive
+**/__pycache__
+**/*.py[co]

@@ -25,9 +25,6 @@ esac
 # Run migrations (this is also what establishes the alembic_version precondition)
 alembic -c migrations/alembic.ini upgrade head
 
-# Load seed data (if needed)
-# python scripts/seed_db.py
-
 if [ "$#" -eq 0 ]; then
   echo "docker-entrypoint.sh: no command supplied" >&2
   exit 64

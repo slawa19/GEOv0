@@ -20,10 +20,10 @@ RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
 # Copy application
 COPY app/ ./app/
 COPY migrations/ ./migrations/
-COPY scripts/ ./scripts/
+COPY scripts/reconcile_debts.py scripts/take_reconciliation_baseline.py ./scripts/
 
 # Simulator fixtures (scenario registry + schema)
-COPY fixtures/ ./fixtures/
+COPY fixtures/simulator/ ./fixtures/simulator/
 
 COPY docker/docker-entrypoint.sh ./
 
