@@ -65,14 +65,25 @@ else:
     dc exec -T app python -c 'import sys
 args = open("/proc/1/cmdline", "rb").read().split(b"\0")
 assert {b"--no-proxy-headers", b"--no-access-log"} <= set(args)'
+    # The internal admin seed and the browser have separate identities.
+    # Compare counter deltas, independent of existing keys and minute boundaries.
+    counts() {
+        dc exec -T redis redis-cli --raw EVAL \
+            "local t={} for _,k in ipairs(redis.call('keys','rl:*')) do table.insert(t,k..':'..redis.call('get',k)) end return t" 0
+    }
+    counts > "$L1_DIR/before"
     for n in 1 2; do
         curl -fsS --noproxy '*' --cacert "$L1_DIR/tls.crt" --max-time 10 \
             --resolve gw1.localhost:18461:127.0.0.1 -H "X-Forwarded-For: 198.51.100.$n" \
             -A 'L1-Ledger-UA' -o /dev/null \
             'https://gw1.localhost:18461/api/v1/hub-info?device_info=L1-secret&tel=380001234567&card=4111111111111111'
     done
-    dc exec -T redis redis-cli --scan --pattern 'rl:*' | cut -d: -f2 | sort -u |
-        awk 'length != 32 {bad=1} END {exit (bad || NR != 1)}'
+    counts > "$L1_DIR/now"
+    awk -F: 'FILENAME == ARGV[1] {old[$2 FS $3]=$4; next}
+        $4 > old[$2 FS $3] {delta[$2]+=$4-old[$2 FS $3]}
+        END {for (key in delta) if (length(key)==32 && delta[key]==2) ok++
+             if (ok != 1) {print "Expected one rate identity with +2 requests"; exit 1}}' \
+        "$L1_DIR/before" "$L1_DIR/now"
     echo 'Loopback ports, Uvicorn flags and shared client rate identity OK'
 }
 test_all() {
@@ -81,11 +92,11 @@ test_all() {
     ledger ring > "$L1_DIR/ring.json"
     rotate
     ledger read2 < "$L1_DIR/ring.json"
-    dc start gw1
+    dc up -d --no-deps --wait gw1
     passport check 1 2
     dc stop gw2
     ledger read1 < "$L1_DIR/ring.json"
-    dc start gw2
+    dc up -d --no-deps --wait gw2
     recovery base
     recovery target
     ledger after < "$L1_DIR/ring.json" > "$L1_DIR/after.json"
