@@ -111,7 +111,8 @@ assert {p.name for p in Path("scripts").iterdir()} == {
     "reconcile_debts.py", "take_reconciliation_baseline.py"
 }
 assert Path("fixtures/simulator/scenario.schema.json").is_file()
-for path in ("fixtures/simulator/_archive", "admin-ui", "simulator-ui", "tests"):
+assert any(Path("fixtures/simulator").glob("*/scenario.json"))
+for path in ("fixtures/simulator/_archive", "fixtures/simulator/negative", "admin-ui", "simulator-ui", "tests"):
     assert not Path(path).exists(), path'
     dc exec -T app python scripts/take_reconciliation_baseline.py --all
     probe

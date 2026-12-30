@@ -7,8 +7,8 @@
 !migrations/script.py.mako
 !scripts/reconcile_debts.py
 !scripts/take_reconciliation_baseline.py
-!fixtures/simulator/**/*.json
+!fixtures/simulator/scenario.schema.json
+!fixtures/simulator/*/scenario.json
 !docker/docker-entrypoint.sh
-fixtures/simulator/_archive
 **/__pycache__
 **/*.py[co]
