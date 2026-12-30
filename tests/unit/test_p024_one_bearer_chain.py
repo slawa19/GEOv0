@@ -12,7 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.api import deps
+from app.api import deps, simulator_deps
 from app.config import settings
 from app.core.simulator.session import COOKIE_NAME, create_session
 from app.db.models.participant import Participant
@@ -41,7 +41,7 @@ def _request(cookie: str | None = None) -> MagicMock:
 
 
 async def _actor(db, token: str | None, cookie: str | None = None):
-    return await deps.require_simulator_actor(
+    return await simulator_deps.require_simulator_actor(
         request=_request(cookie), db=db, x_admin_token=None, x_simulator_owner=None, token=token
     )
 

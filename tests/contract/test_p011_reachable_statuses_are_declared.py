@@ -129,7 +129,7 @@ from fastapi.dependencies.models import Dependant
 from fastapi.dependencies.utils import get_flat_params
 from fastapi.routing import APIRoute
 
-from app.api import deps
+from app.api import deps, simulator_deps
 from app.config import settings
 from app.main import app
 from app.openapi_postprocess import declare_rate_limit_status
@@ -150,14 +150,14 @@ _STRING_LIKE: set[Any] = {str, typing.Optional[str], typing.Any, inspect._empty,
 _AUTHENTICATION_DEPENDENCIES = {
     deps.get_current_participant,
     deps.require_participant_or_admin,
-    deps.require_simulator_actor,
+    simulator_deps.require_simulator_actor,
 }
 
 # S3 - dependencies with at least one `ForbiddenException` path.
 _AUTHORISATION_DEPENDENCIES = {
     deps.require_admin,
     deps.require_participant_or_admin,
-    deps.require_simulator_actor,
+    simulator_deps.require_simulator_actor,
     deps.get_current_participant,
 }
 
@@ -237,7 +237,7 @@ def reachable_statuses(route: APIRoute) -> dict[str, str]:
         statuses["401"] = "S2"
     if calls & _AUTHORISATION_DEPENDENCIES:
         statuses["403"] = "S3"
-    if deps.require_simulator_actor in calls:
+    if simulator_deps.require_simulator_actor in calls:
         statuses["422"] = "S1+S4" if statuses.get("422") == "S1" else "S4"
 
     return statuses
@@ -517,7 +517,7 @@ def test_the_predicate_detects_the_shapes_each_signal_names() -> None:
     actor = _synthetic_route(
         "/api/v1/simulator/x",
         nothing_falsifiable,
-        dependencies=[Depends(deps.require_simulator_actor)],
+        dependencies=[Depends(simulator_deps.require_simulator_actor)],
     )
     assert reachable_statuses(actor) == {"401": "S2", "403": "S3", "422": "S4"}
 
@@ -525,7 +525,7 @@ def test_the_predicate_detects_the_shapes_each_signal_names() -> None:
     actor_with_query = _synthetic_route(
         "/api/v1/simulator/x",
         required_query,
-        dependencies=[Depends(deps.require_simulator_actor)],
+        dependencies=[Depends(simulator_deps.require_simulator_actor)],
     )
     assert actor_with_query and reachable_statuses(actor_with_query)["422"] == "S1+S4"
 
@@ -534,7 +534,7 @@ def test_the_predicate_detects_the_shapes_each_signal_names() -> None:
     actor_action = _synthetic_route(
         "/api/v1/simulator/runs/{run_id}/actions/x",
         required_query,
-        dependencies=[Depends(deps.require_simulator_actor)],
+        dependencies=[Depends(simulator_deps.require_simulator_actor)],
         methods=("POST",),
     )
     assert reachable_statuses(actor_action) == {

@@ -20,6 +20,7 @@ services:
       SIMULATOR_RUN_IDLE_STOP_SEC: "${SIMULATOR_RUN_IDLE_STOP_SEC:-600}"
       LOG_LEVEL: DEBUG
     volumes:
+      - ./seeds:/app/seeds:ro
       # Full mount for hot-reload
       - ./app:/app/app
       - ./tests:/app/tests

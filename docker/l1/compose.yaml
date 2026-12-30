@@ -37,21 +37,15 @@ services:
       retries: 15
 
   app:
-    build:
-      context: ../..
-      dockerfile: docker/Dockerfile
+    image: geo-hub:local
+    pull_policy: never
     ports: ["127.0.0.1:18463:8000"]
     networks:
       default:
         ipv4_address: 172.29.59.10
-    extra_hosts:
-      gw1.localhost: 172.29.59.11
-      gw2.localhost: 172.29.59.12
     volumes:
       - ${L1_DIR:?}/descriptor.json:/run/l1/descriptor.json:ro
-      - ${L1_DIR:?}/tls.crt:/run/l1/tls.crt:ro
-      - ./verify_ledger.py:/run/l1/verify_ledger.py:ro
-    environment:
+    environment: &hub-env
       PYTHONPATH: /app
       ENV: prod
       ADMIN_DEV_MODE: "false"
@@ -68,8 +62,6 @@ services:
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: ${JWT_SECRET:?}
       ADMIN_TOKEN: ${ADMIN_TOKEN:?}
-      SIMULATOR_SESSION_SECRET: ${SIMULATOR_SESSION_SECRET:?}
-      SIMULATOR_CSRF_ORIGIN_ALLOWLIST: https://admin.test
       SIMULATOR_DB_ENABLED: "true"
       CLEARING_PERIODIC_ENABLED: "${CLEARING_PERIODIC_ENABLED:?}"
       CLEARING_PERIODIC_INTERVAL_SECONDS: "2"
@@ -83,6 +75,19 @@ services:
       interval: 2s
       timeout: 5s
       retries: 45
+
+  tools:
+    image: geo-tools:local
+    pull_policy: never
+    profiles: [maintenance]
+    environment: *hub-env
+    extra_hosts:
+      gw1.localhost: 172.29.59.11
+      gw2.localhost: 172.29.59.12
+    volumes:
+      - ${L1_DIR:?}/descriptor.json:/run/l1/descriptor.json:ro
+      - ${L1_DIR:?}/tls.crt:/run/l1/tls.crt:ro
+      - ./verify_ledger.py:/run/l1/verify_ledger.py:ro
 
   gw1:
     <<: *gateway

@@ -13,7 +13,7 @@ Three rules live here and nowhere else:
   (from, to, equivalent) with the live one, and the debt of the pair belongs to the live line, so a closed
   line has ``used = 0`` and therefore ``available = limit`` everywhere (before this module the graph attached
   the live line's debt to the closed one and the list did not).
-* **Node colour and size** come from ``app.core.simulator.viz_rules`` - the rules the simulator already
+* **Node colour and size** come from ``app.core.viz_rules`` - the rules the simulator already
   uses - not from a private copy.
 * **Optional collections** (``include=``) are fetched, cut to their limit and reported (``included`` /
   ``truncated``) by ``fetch_optional_collections``; see its docstring for what an empty list can and cannot say.
@@ -29,8 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.config import settings
-from app.core.simulator import viz_rules
-from app.core.simulator.net_balance_utils import net_decimal_to_atoms
+from app.core import viz_rules
+from app.core.net_balance_utils import net_decimal_to_atoms
 from app.db.models.audit_log import AuditLog
 from app.db.models.debt import Debt
 from app.db.models.equivalent import Equivalent as EquivalentModel

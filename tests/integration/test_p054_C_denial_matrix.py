@@ -26,7 +26,7 @@ import uuid
 import pytest
 from fastapi.routing import APIRoute
 
-from app.api import deps
+from app.api import deps, simulator_deps
 from app.config import settings
 from app.core.simulator.session import COOKIE_NAME
 from app.main import app
@@ -119,7 +119,7 @@ def _classify(route: APIRoute) -> str | None:
         return "participant_or_admin"
     if deps.get_current_participant in guards:
         return "participant"
-    if deps.require_simulator_actor in guards:
+    if simulator_deps.require_simulator_actor in guards:
         return "simulator_admin" if route.path.startswith("/api/v1/simulator/admin/") else "simulator"
     return None
 

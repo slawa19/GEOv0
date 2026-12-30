@@ -82,12 +82,12 @@ async def test_a1_migrations_status_reports_a_database_at_head_as_up_to_date(cli
 
 @pytest.mark.asyncio
 async def test_a1_a_failed_migrations_read_is_logged_not_swallowed(client, monkeypatch, caplog, own_app_engine) -> None:
-    from alembic.runtime.migration import MigrationContext
+    from sqlalchemy.ext.asyncio import AsyncConnection
 
-    def _refuse(*_args, **_kwargs):
-        raise RuntimeError("p032-s1 migration context unavailable")
+    async def _refuse(*_args, **_kwargs):
+        raise RuntimeError("p032-s1 revision read unavailable")
 
-    monkeypatch.setattr(MigrationContext, "configure", staticmethod(_refuse))
+    monkeypatch.setattr(AsyncConnection, "scalar", _refuse)
     with caplog.at_level(logging.ERROR, logger="app.api.v1.admin"):
         response = await client.get("/api/v1/admin/migrations", headers=ADMIN)
 

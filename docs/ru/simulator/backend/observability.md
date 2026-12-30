@@ -21,7 +21,7 @@
 
 Включается/выключается настройкой:
 
-- `METRICS_ENABLED` (см. `app/config.py`)
+- `METRICS_ENABLED` (см. `app/settings.py`)
 
 Базовые метрики определены в `app/utils/metrics.py`:
 
@@ -32,11 +32,13 @@
 - `geo_recovery_events_total{event,result}`
 - `geo_routing_failures_total{reason}`
 
-HTTP метрики собираются middleware в `app/main.py`.
+Счётчик потерь при записи артефактов `geo_simulator_artifact_events_dropped_total` регистрируется только в Development (`app/core/simulator/metrics.py`).
+
+HTTP метрики собираются middleware в `app/application.py`.
 
 ### 1.2 Корреляция запросов (request_id)
 
-В middleware (`app/main.py`) реализован request id:
+В middleware (`app/application.py`) реализован request id:
 
 - Принимается входной `X-Request-ID` (если есть), иначе генерируется.
 - Возвращается клиенту в `X-Request-ID` и, для ошибок в `ErrorEnvelope`, в `error.request_id` (024 `T2414.2`).
@@ -190,7 +192,7 @@ UI‑графики (Real Mode вкладка Metrics) должны потреб
 
 ## 7) Checklist для реализации (когда дойдём до кода)
 
-- Добавить `geo_simulator_*` метрики в `app/utils/metrics.py` (без high‑cardinality labels)
+- Добавить остальные метрики `geo_simulator_*` в `app/core/simulator/metrics.py` (без high‑cardinality labels)
 - Инструментировать runner loop (tick duration/lag)
 - Инструментировать SSE handler (clients, events sent, disconnects)
 - Ввести пороги «slow tick» и логировать только превышения

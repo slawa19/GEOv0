@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, TypeAdapter, ValidationError, WithJsonSchema
-from sqlalchemy import String, cast, desc, func, select, and_
+from sqlalchemy import String, cast, desc, func, select, and_, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
@@ -804,35 +804,22 @@ async def admin_delete_equivalent(
 
 @router.get("/migrations", response_model=AdminMigrationsStatus)
 async def migrations_status() -> AdminMigrationsStatus:
-    """The database's Alembic revision against the repository's head.
-
-    032 A-1: the application's engine is ASYNC, and `engine.sync_engine.connect()` from a coroutine raises
-    `MissingGreenlet` every time - which the old `except Exception` turned into "not up to date" on every database.
-    The revision is read on an async connection through `run_sync` now, and a failure is LOGGED with its traceback
-    before the degraded answer (both revisions `null`, `is_up_to_date: false`) - never swallowed silently.
-    """
+    """Compare the database stamp with the revision shipped in this Core build."""
+    from app.db.session import engine
 
     try:
-        from alembic.config import Config
-        from alembic.runtime.migration import MigrationContext
-        from alembic.script import ScriptDirectory
-
-        repo_root = Path(__file__).resolve().parents[3]
-        alembic_ini = repo_root / "migrations" / "alembic.ini"
-        cfg = Config(str(alembic_ini))
-        cfg.set_main_option("script_location", str(repo_root / "migrations"))
-
-        script = ScriptDirectory.from_config(cfg)
-        head = script.get_current_head()
-
-        from app.db.session import engine
-
+        head = (
+            (Path(__file__).resolve().parents[2] / "db" / "schema_head.txt")
+            .read_text(encoding="ascii")
+            .strip()
+        )
         async with engine.connect() as conn:
-            current = await conn.run_sync(
-                lambda sync_conn: MigrationContext.configure(
-                    sync_conn
-                ).get_current_revision()
-            )
+            stamped = await conn.scalar(text("SELECT to_regclass('alembic_version')"))
+            current = None
+            if stamped is not None:
+                current = (
+                    await conn.execute(text("SELECT version_num FROM alembic_version"))
+                ).scalar_one_or_none()
 
         return AdminMigrationsStatus(
             current_revision=current,

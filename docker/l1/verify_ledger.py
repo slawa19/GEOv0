@@ -16,7 +16,7 @@ from app.config import settings
 from app.core.auth.canonical import canonical_json
 from app.core.auth.crypto import get_pid_from_public_key
 
-INTERNAL = "http://127.0.0.1:8000/api/v1/"
+INTERNAL = "http://app:8000/api/v1/"
 ADMIN = {"X-Admin-Token": settings.ADMIN_TOKEN}
 AMOUNTS = [10, 13, 16]
 
@@ -252,6 +252,9 @@ async def integrity(client):
 
 
 async def main(mode):
+    if mode == "xlo":
+        await evidence(json.load(sys.stdin), False)
+        return
     if mode == "integrity":
         check(
             not settings.CLEARING_PERIODIC_ENABLED,
@@ -265,8 +268,15 @@ async def main(mode):
     if mode in ("seed", "ring"):
         async with httpx.AsyncClient(base_url=INTERNAL, trust_env=False) as admin:
             await seed(admin)
-        if mode == "seed":
-            return
+            if mode == "seed":
+                await call(admin, "admin/migrations", expected=403)
+                migration = await call(admin, "admin/migrations", headers=ADMIN)
+                check(
+                    migration["is_up_to_date"]
+                    and migration["current_revision"] == migration["head_revision"],
+                    "Core does not see the migrated schema",
+                )
+                return
     gw = 2 if mode in ("read2", "after") else 1
     external = dict(
         base_url=f"https://gw{gw}.localhost:1846{gw}/api/v1/",

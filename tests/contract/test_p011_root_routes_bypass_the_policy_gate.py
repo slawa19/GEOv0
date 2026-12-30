@@ -4,7 +4,7 @@ Program 011, finding `F-011-4`, recorded behaviour of decision `T1103b` (2026-08
 
 `/metrics` is declared with `@app.get` and `/health`, `/healthz`, `/health/db` are the public health
 router mounted at the root without dependencies (`app/main.py`, 024 `T2414.2`), so they never inherit `dependencies=[Depends(deps.rate_limit)]` from `api_router`.  The finding
-worth keeping is the consequence: adding their paths to `_RATE_LIMIT_EXEMPT_PATHS` cannot change
+worth keeping is the consequence: adding their paths to `rate_limit_exempt_paths` cannot change
 anything, because that list is consulted *inside* `rate_limit`, which is never called for them.
 A remediation written against that list would look like a fix and do nothing.
 
@@ -48,17 +48,17 @@ def _has_rate_limit(route: APIRoute) -> bool:
 def test_adding_root_paths_to_the_exempt_list_would_change_nothing() -> None:
     """The inertness the finding is actually about, and the current behaviour T1103b pinned.
 
-    `_RATE_LIMIT_EXEMPT_PATHS` is read inside `rate_limit`. For a route that never calls
+    `rate_limit_exempt_paths` is read inside `rate_limit`. For a route that never calls
     `rate_limit`, membership in that list is unreachable code, so a fix expressed that way is a
     fix in appearance only. (025 `T2504.2`: the separate pin "root routes do not go through
     `rate_limit`" was a duplicate of the loop below and was removed; its message is kept there.)
     """
 
-    exempt_is_read_inside_rate_limit = "_RATE_LIMIT_EXEMPT_PATHS" in (
-        deps.rate_limit.__code__.co_names
+    exempt_is_read_inside_rate_limit = "rate_limit_exempt_paths" in (
+        deps.rate_limit.__code__.co_consts
     )
     assert exempt_is_read_inside_rate_limit, (
-        "rate_limit no longer consults _RATE_LIMIT_EXEMPT_PATHS; the inertness argument in "
+        "rate_limit no longer consults rate_limit_exempt_paths; the inertness argument in "
         "F-011-4 rests on it and must be re-derived"
     )
 
@@ -70,8 +70,8 @@ def test_adding_root_paths_to_the_exempt_list_would_change_nothing() -> None:
             f"update the decision, not this test."
         )
 
-    assert not (ROOT_ROUTES & set(deps._RATE_LIMIT_EXEMPT_PATHS)), (
-        "root paths were added to _RATE_LIMIT_EXEMPT_PATHS. That has no effect - the list is "
+    assert not (ROOT_ROUTES & set(app.state.rate_limit_exempt_paths)), (
+        "root paths were added to rate_limit_exempt_paths. That has no effect - the list is "
         "consulted inside a dependency these routes never invoke - and it reads as protection "
         "that is not there."
     )

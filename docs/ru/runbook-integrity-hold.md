@@ -51,7 +51,7 @@
 результат и не удержание. Иначе с ОСВОБОЖДЕНИЕМ замка (исправлено 2026-10-19 по §15-ревью Codex): если освобождение
 не ответило в срок, завершённая проверка остаётся завершённой, в лог пишется `lock.release_uncertain`, а ключ
 истекает по TTL. Повторяющийся `_timed_out` на выросшей истории — поднять `INTEGRITY_ATTEMPT_TIMEOUT_SECONDS`
-по замеру длительности прогона (`app/config.py`), а не выключать цикл: порядок оператора — `scripts/reconcile_debts.py --all` (срок попытки его не ограничивает), затем поднять срок по замеру.
+по замеру длительности прогона (`app/settings.py`), а не выключать цикл: порядок оператора — `scripts/reconcile_debts.py --all` (срок попытки его не ограничивает), затем поднять срок по замеру.
 
 Как увидеть: `summary` — `status: critical`, `hold: true`; `status` (админ) — alert `Integrity hold on <CODE>` с
 `hold_result_id` и находки последнего результата.
@@ -92,6 +92,8 @@
    .\.venv\Scripts\python.exe scripts\take_reconciliation_baseline.py --equivalent <CODE>
    ```
 
+   В Compose замените geocore именем действующего проекта и используйте `docker compose -p geocore run --rm tools python scripts/take_reconciliation_baseline.py --equivalent <CODE>`.
+
    Baseline принимает необъяснённое смещение и ничего не удостоверяет — поэтому он берётся только после правки
    данных, а не вместо неё.
 
@@ -127,7 +129,7 @@ ORDER BY eq.code;
    Exit `0` — `PASSED`; `1` — `FAILED`/`UNVERIFIABLE`, находки напечатаны (`FAILED` ставит
    удержание, если его ещё нет; сохранённый `FAILED` без удержания команда удерживает без проверки и печатает с пометкой —
    запустите её ещё раз, чтобы проверить); `2` — проверки не было (база недоступна, неизвестный код, ошибка сверки) — это не «всё хорошо».
-   В Compose — `docker compose exec app python scripts/reconcile_debts.py --equivalent <CODE>`. После `PASSED` в
+   В Compose — `docker compose -p geocore run --rm tools python scripts/reconcile_debts.py --equivalent <CODE>`. После `PASSED` в
    `GET /api/v1/integrity/status` у эквивалента нет alert о `FAILED`, есть `Debt reconciliation PASSED … after the
    integrity hold; an admin may clear it`.
 3. Явное снятие с причиной и записью аудита — на экране «Целостность» админки (с 2026-10-07, программа 032 S5):

@@ -104,7 +104,7 @@ ALLOWED: tuple[Allowed, ...] = (
     # REFUSALS THAT ENFORCE THE ONE DIALECT. Each reads the backend of a URL it was handed only to
     # refuse anything that is not PostgreSQL; there is no second arm that runs.
     Allowed(
-        "app/config.py",
+        "app/settings.py",  # 060: shared PostgreSQL validation moved here (2026-12-30)
         "dialect-identity",
         1,
         "`_require_postgresql_database_url` refuses a DATABASE_URL whose `drivername` is not "

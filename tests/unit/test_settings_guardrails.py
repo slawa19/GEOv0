@@ -21,6 +21,22 @@ def _isolate_legacy_environment(monkeypatch) -> None:
     monkeypatch.delenv("DEBUG", raising=False)
 
 
+def test_production_core_needs_hub_credentials_but_no_simulator_session(monkeypatch) -> None:
+    from app.config import Settings
+    from app.settings import CoreSettings
+
+    monkeypatch.delenv("SIMULATOR_SESSION_SECRET", raising=False)
+    monkeypatch.delenv("SIMULATOR_CSRF_ORIGIN_ALLOWLIST", raising=False)
+    hub = {k: v for k, v in _SECURE_NON_DEV_SETTINGS.items() if not k.startswith("SIMULATOR_")}
+    core = CoreSettings(_env_file=None, ENV="prod", **hub)
+
+    assert core.HUB_ID == hub["HUB_ID"]
+    with pytest.raises(RuntimeError, match="SIMULATOR_SESSION_SECRET"):
+        Settings(_env_file=None, ENV="prod", **hub)
+    with pytest.raises(RuntimeError, match="ADMIN_TOKEN"):
+        CoreSettings(_env_file=None, ENV="prod", **{**hub, "ADMIN_TOKEN": CoreSettings.DEFAULT_ADMIN_TOKEN})
+
+
 def test_settings_guardrail_prod_rejects_default_jwt_secret() -> None:
     from app.config import Settings
 

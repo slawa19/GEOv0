@@ -24,7 +24,7 @@ from app.core.simulator.real_scenario_seeder import (
     scenario_participant_status,
     simulated_public_key,
 )
-from app.core.simulator.net_balance_utils import to_money_str
+from app.utils.money import to_money_str
 from app.core.simulator.sse_broadcast import SseBroadcast, SseEventEmitter
 from app.db.models.equivalent import Equivalent
 from app.db.models.participant import Participant

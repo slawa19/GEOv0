@@ -320,10 +320,10 @@ def lifespan_on_the_test_database(monkeypatch):
     another loop dropped an unawaited `Connection._cancel` (`tests/conftest.py`,
     `_close_app_engine_pool_on_this_loop`, has the mechanism).
     """
-    import app.main as main_module
+    from app.config import settings
     from tests.conftest import TEST_DATABASE_URL
 
-    monkeypatch.setattr(main_module.settings, "DATABASE_URL", TEST_DATABASE_URL)
+    monkeypatch.setattr(settings, "DATABASE_URL", TEST_DATABASE_URL)
 
 
 @pytest.mark.usefixtures("lifespan_on_the_test_database")

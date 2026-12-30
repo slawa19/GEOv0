@@ -70,7 +70,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.simulator.real_scenario_seeder import simulated_public_key
 from app.core.simulator.edge_patch_builder import EdgePatchBuilder
 from app.core.simulator.models import RunRecord
-from app.core.simulator.net_balance_utils import to_money_str
+from app.utils.money import to_money_str
 from app.core.simulator.real_runner_impl import RealRunnerImpl
 from app.core.simulator.snapshot_builder import SnapshotBuilder
 from app.core.simulator.viz_patch_helper import VizPatchHelper

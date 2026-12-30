@@ -5,7 +5,7 @@ from httpx import AsyncClient
 from nacl.signing import SigningKey
 from sqlalchemy import select
 
-import app.main as main_module
+import app.application as main_module
 from app.api.v1 import health as health_module
 from app.config import settings
 from app.core.auth.canonical import canonical_json

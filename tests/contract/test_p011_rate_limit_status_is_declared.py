@@ -60,7 +60,7 @@ def _rate_limited_operations() -> set[tuple[str, str]]:
             dependency.call is deps.rate_limit
             for dependency in route.dependant.dependencies
         )
-        if route.path not in deps._RATE_LIMIT_EXEMPT_PATHS
+        if route.path not in app.state.rate_limit_exempt_paths
         for method in route.methods
         if method in _HTTP_METHODS
     }
@@ -106,7 +106,7 @@ async def test_a_real_operation_really_answers_429(client, monkeypatch) -> None:
 def test_the_exempt_path_is_really_exempt() -> None:
     """Counter-check: the one exemption is a real exemption, not a stale entry."""
 
-    exempt = set(deps._RATE_LIMIT_EXEMPT_PATHS)
+    exempt = set(app.state.rate_limit_exempt_paths)
     assert exempt == {"/api/v1/simulator/session/ensure"}, (
         f"the exempt list moved; RT-011-3 expectations were measured against {exempt}"
     )

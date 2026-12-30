@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.core.simulator.net_balance_utils import atoms_to_net_sign, net_decimal_to_atoms
+from app.core.net_balance_utils import atoms_to_net_sign, net_decimal_to_atoms
 
 
 def test_net_decimal_to_atoms_and_sign_precision2() -> None:

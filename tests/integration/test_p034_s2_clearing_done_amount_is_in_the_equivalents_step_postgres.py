@@ -24,7 +24,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.simulator.net_balance_utils import to_money_str
+from app.utils.money import to_money_str
 from tests.integration.test_p023_d_tick_driver_through_runner_postgres import (  # noqa: F401 - `factory` is a fixture
     CODE,
     T1,

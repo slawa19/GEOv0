@@ -1,7 +1,8 @@
 # Конфигурация GEOv0
 
 **Статус:** справочник текущей реализации. Актуальность проверяется по
-[`app/config.py`](../../app/config.py); переменные Compose дополнительно задаются в
+[общим настройкам](../../app/settings.py) и точкам входа [Core и Tools](../../app/core_config.py) и
+[Development](../../app/config.py). Переменные Compose дополнительно задаются в
 [`docker-compose.yml`](../../docker-compose.yml) и
 [`docker-compose.dev.yml`](../../docker-compose.dev.yml). В проекте нет активного
 YAML-файла конфигурации приложения.
@@ -18,11 +19,9 @@ YAML-файла конфигурации приложения.
 - `GEO_ENV` не является входом `Settings`. Поле `environment` в
   `/api/v1/health` возвращает уже разрешённый `settings.ENV`, поэтому не может
   расходиться с startup guard из-за позднего чтения process environment.
-- Небезопасные значения `JWT_SECRET`, `ADMIN_TOKEN` и
-  `SIMULATOR_SESSION_SECRET` допустимы только в `dev`/`test`. В остальных средах
-  startup guard завершает процесс ошибкой.
-- Пустой `SIMULATOR_CSRF_ORIGIN_ALLOWLIST` допускается только в безопасных средах;
-  элементы списка должны быть точными HTTP(S) origins.
+- Вне `dev`/`test` обязательны сильные `JWT_SECRET` и `ADMIN_TOKEN`. Сборка с симулятором
+  дополнительно требует `SIMULATOR_SESSION_SECRET` и непустой `SIMULATOR_CSRF_ORIGIN_ALLOWLIST`
+  с точными HTTP(S) origins. Core и Tools эти две настройки не читают.
 - `DEBUG=true` допустим только в `dev`/`test` (054-C-8, 2026-10-30): в debug-режиме
   Starlette отдаёт клиенту трассировку исключения, поэтому в остальных средах
   startup guard завершает процесс ошибкой.
@@ -31,7 +30,7 @@ YAML-файла конфигурации приложения.
 
 `DATABASE_URL` обязателен и принимается только со схемой `postgresql+asyncpg://`
 (программа 017): без него или с другим драйвером приложение отказывает при старте
-(`app/config.py`). Умолчания нет. `scripts/run_local.ps1` и `scripts/run_full_stack.ps1`
+(`app/settings.py`). Умолчания нет. `scripts/run_local.ps1` и `scripts/run_full_stack.ps1`
 выставляют URL собственной базы лаунчера `geov0_dev_<DbSlug>` на `127.0.0.1:5432`;
 тестовый тир использует отдельное пространство `geov0_test_<TaskSlug>` (см. ниже).
 
@@ -51,7 +50,7 @@ YAML-файла конфигурации приложения.
 нормализуются). Любой другой уровень, включая `SERIALIZABLE`, вызывает `RuntimeError`
 при построении `Settings`. Денежные писатели блокируют линии затрагиваемых пар
 `FOR UPDATE` и читают долги после ожидания блокировки; нужен свежий statement snapshot.
-Этот контракт задают `app/config.py::_require_read_committed_isolation` и
+Этот контракт задают `app/settings.py::_require_read_committed_isolation` и
 `app/core/money_boundary.py`. Старый deployment override `SERIALIZABLE` следует удалить
 или заменить на `READ COMMITTED`.
 
@@ -79,16 +78,17 @@ YAML-файла конфигурации приложения.
   что равносильно `ROUTING_MAX_PATHS=1` (`app/core/payments/service.py`), и не влияет на `GET /payments/max-flow`;
   `FEATURE_FLAGS_FULL_MULTIPATH_ENABLED=true` лишь включает поле `paths` в ответе `GET /payments/max-flow`
   (`app/core/payments/router.py`) — алгоритм, `max_amount` и маршрутизацию платежей не меняет;
-- simulator: `SIMULATOR_DB_ENABLED`, `SIMULATOR_VIZ_QUANTILE_REFRESH_TICKS`,
+- `SIMULATOR_DB_ENABLED` сохранён и в Core для проверки изоляции базы. При значении `false`
+  глобальный клиринг отказывает, поскольку историю запусков нельзя проверить;
+- только в сборке с симулятором действуют `SIMULATOR_VIZ_QUANTILE_REFRESH_TICKS`,
   `SIMULATOR_SESSION_*`, `SIMULATOR_MAX_ACTIVE_RUNS_PER_OWNER`,
   `SIMULATOR_CSRF_ORIGIN_ALLOWLIST`, а с 2026-09-29 (024 `T2414.1`) и прежние прямые чтения
   окружения — `SIMULATOR_ACTIONS_ENABLE`, `SIMULATOR_SCENARIO_ALLOWLIST`, `SIMULATOR_REAL_*`,
   `SIMULATOR_SSE_*` и остальные ручки рантайма симулятора. Имена и дефолты прежние; пустое или
   нечисловое значение по-прежнему даёт дефолт, а не отказ старта. Новое: они читаются вместе с
-  остальными настройками, в том числе из `.env`, один раз при старте процесса. Вне
-  `app/config.py` приложение окружение не читает (`tests/unit/test_p024_no_os_environ_outside_config.py`);
+  остальными настройками, в том числе из `.env`, один раз при старте процесса;
 - simulator, публичное демо (044 стадия 2, 2026-10-18): `SIMULATOR_MAX_ACTIVE_RUNS` — общий предел активных
-  прогонов процесса; в коде по умолчанию `1` (консервативно), `scripts/run_full_stack.ps1` и оба Compose-файла
+  прогонов процесса; в коде по умолчанию `1` (консервативно), `scripts/run_full_stack.ps1` и `docker-compose.dev.yml`
   ставят `10` как профиль публичного демо. Это не гарантия ёмкости другого окружения. При
   исчерпании `POST /simulator/runs` отвечает 409 `details.conflict_kind=global_active_limit` с
   `details.max_active_runs`, экран называет это число. `SIMULATOR_RUN_IDLE_STOP_SEC` (по умолчанию `600`, `0` —
@@ -111,7 +111,7 @@ In-memory fallback rate limiter хранит не более `10_000` bucket/hos
 локальный fallback не является распределённым rate limiter.
 
 Не переносите дефолты из этого документа в новый параллельный конфиг: изменение
-контракта выполняется согласованно в `app/config.py`, Compose/env-примере, тестах и
+контракта выполняется согласованно в классе настроек профиля, Compose/env-примере, тестах и
 этом справочнике.
 
 ## Идентификация хаба, вход и CORS

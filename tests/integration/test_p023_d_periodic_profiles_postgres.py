@@ -95,7 +95,7 @@ async def _until(condition, timeout: float = 60.0) -> bool:
 
 @pytest.mark.asyncio
 async def test_hub_profile_starts_the_loop_and_clears_an_eligible_debt(db_session, monkeypatch) -> None:
-    import app.main as main
+    import app.core.maintenance_jobs as main
 
     built, factory = await _profile(monkeypatch, db_session, {"CLEARING_PERIODIC_ENABLED": "true"})
     assert built.CLEARING_PERIODIC_ENABLED is True, "the deployment variable reaches Settings"
@@ -116,7 +116,7 @@ async def _is_zero(factory) -> bool:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("env", [{}, {"ENV": "prod"}], ids=["defaults", "env_prod_is_not_an_enablement"])
 async def test_simulator_profile_does_not_start_the_loop(db_session, monkeypatch, env) -> None:
-    import app.main as main
+    import app.core.maintenance_jobs as main
 
     built, factory = await _profile(monkeypatch, db_session, env)
     assert built.CLEARING_PERIODIC_ENABLED is False
@@ -133,7 +133,7 @@ async def test_simulator_profile_does_not_start_the_loop(db_session, monkeypatch
 
 @pytest.mark.asyncio
 async def test_a_wrong_explicit_enablement_keeps_the_refusal_and_degraded_health(db_session, monkeypatch) -> None:
-    import app.main as main
+    import app.core.maintenance_jobs as main
     from app.utils.background_jobs import background_health_status
 
     built, factory = await _profile(monkeypatch, db_session, {"CLEARING_PERIODIC_ENABLED": "true"})

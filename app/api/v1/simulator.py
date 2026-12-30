@@ -24,7 +24,7 @@ from app.core.trustlines.service import (
     _is_live_trustline_uniqueness_violation,
 )
 
-from app.api import deps
+from app.api import deps, simulator_deps
 from app.config import settings
 from app.core.simulator.runtime import runtime
 from app.core.clearing.service import OCCURRENCE_AMOUNT_NOT_IN_STEP
@@ -152,7 +152,7 @@ logger = logging.getLogger(__name__)
 async def ensure_session(request: Request, response: Response):
     """If valid cookie exists — return actor info. Otherwise create new session cookie."""
     # No auth required by design (§4.4) — creates cookie for any visitor.
-    # Rate-limit exempt via _RATE_LIMIT_EXEMPT_PATHS in deps.py.
+    # Rate-limit exempt in the development app.
     from app.core.simulator.session import COOKIE_NAME, create_session, validate_session
 
     cookie_value = request.cookies.get(COOKIE_NAME)
@@ -548,7 +548,7 @@ def _flat_trustline_conflict(
 
 def _get_run_checked_or_error(
     run_id: str,
-    actor: "deps.SimulatorActor",
+    actor: "simulator_deps.SimulatorActor",
 ) -> tuple[Optional[Any], Optional[JSONResponse]]:
     """Get run and validate access/state; return action error envelope on failure.
 
@@ -587,7 +587,7 @@ def _get_run_checked_or_error(
 
 def _get_run_for_readonly_actions_or_error(
     run_id: str,
-    actor: "deps.SimulatorActor",
+    actor: "simulator_deps.SimulatorActor",
 ) -> tuple[Optional[Any], Optional[JSONResponse]]:
     """Get run and validate access for read-only action endpoints.
 
@@ -617,7 +617,7 @@ def _get_run_for_readonly_actions_or_error(
     return run, None
 
 
-def _check_run_access(run, actor: "deps.SimulatorActor", run_id: str) -> None:
+def _check_run_access(run, actor: "simulator_deps.SimulatorActor", run_id: str) -> None:
     """Check that actor has access to the run. Raises 403 if not owner and not admin.
 
     Also raises 404 if run is None (convenience so callers can call with runtime.get_run result).
@@ -631,7 +631,7 @@ def _check_run_access(run, actor: "deps.SimulatorActor", run_id: str) -> None:
             raise ForbiddenException("Access denied: not run owner")
 
 
-def _get_run_checked(run_id: str, actor: "deps.SimulatorActor"):
+def _get_run_checked(run_id: str, actor: "simulator_deps.SimulatorActor"):
     """Get run, check access and action-acceptance state. Returns RunRecord or raises.
 
     One get_run() call for existence, access and action acceptance (FIX-CR4: eliminates double get_run).
@@ -1470,7 +1470,9 @@ async def _publish_trustline_change_best_effort(
 async def action_trustline_create(
     run_id: str,
     req: SimulatorActionTrustlineCreateRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     if (err := _require_actions_enabled_or_error()) is not None:
@@ -1699,7 +1701,9 @@ async def action_trustline_create(
 async def action_trustline_update(
     run_id: str,
     req: SimulatorActionTrustlineUpdateRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     if (err := _require_actions_enabled_or_error()) is not None:
@@ -1852,7 +1856,9 @@ async def action_trustline_update(
 async def action_trustline_close(
     run_id: str,
     req: SimulatorActionTrustlineCloseRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     if (err := _require_actions_enabled_or_error()) is not None:
@@ -2077,7 +2083,9 @@ def _payment_routes_of(result: Any) -> list[SimulatorActionPaymentRoute]:
 async def action_payment_real(
     run_id: str,
     req: SimulatorActionPaymentRealRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     if (err := _require_actions_enabled_or_error()) is not None:
@@ -2334,7 +2342,9 @@ async def action_payment_real(
 async def action_clearing_real(
     run_id: str,
     req: SimulatorActionClearingRealRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
     session_factory=Depends(deps.get_payment_session_factory),
 ):
@@ -2597,7 +2607,9 @@ def _interact_cycle_of(
 )
 async def action_participants_list(
     run_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     if (err := _require_actions_enabled_or_error()) is not None:
@@ -2681,7 +2693,9 @@ async def action_trustlines_list(
     # action route (`request_validation_exception_handler`), no longer a 404 EQUIVALENT_NOT_FOUND for "".
     equivalent: str = Query(...),
     participant_pid: Optional[str] = Query(None),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     if (err := _require_actions_enabled_or_error()) is not None:
@@ -2897,7 +2911,9 @@ async def payment_targets(
     max_hops: int = Query(6, ge=1, le=8),
     limit: int = Query(200, ge=1, le=1000),
     include_max_available: bool = Query(False),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     """Phase 2.5: backend-first reachable payment targets.
@@ -3163,7 +3179,9 @@ class _RunEventsResponse(StreamingResponse):
 @router.get("/graph/snapshot", response_model=SimulatorGraphSnapshot)
 async def graph_snapshot_active_run(
     equivalent: str = Query(...),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     equivalent = _norm_equivalent(equivalent)
@@ -3191,7 +3209,9 @@ async def ego_snapshot_active_run(
     equivalent: str = Query(...),
     pid: str = Query(...),
     depth: int = Query(1, ge=1, le=2),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     equivalent = _norm_equivalent(equivalent)
@@ -3225,7 +3245,9 @@ async def ego_snapshot_active_run(
 async def events_stream_active_run(
     equivalent: str = Query(...),
     last_event_id: Optional[str] = Header(None, alias="Last-Event-ID"),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     equivalent = _norm_equivalent(equivalent)
     run_id = runtime.get_active_run_id(owner_id=actor.owner_id)
@@ -3320,7 +3342,9 @@ async def events_poll_active_run(
             "(`F-011-7`)."
         ),
     ),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     # MVP: no replay buffer.
     return []
@@ -3333,7 +3357,9 @@ async def events_poll_active_run(
 
 @router.get("/scenarios", response_model=ScenariosListResponse)
 async def list_scenarios(
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     return ScenariosListResponse(items=runtime.list_scenarios())
 
@@ -3341,7 +3367,9 @@ async def list_scenarios(
 @router.post("/scenarios", response_model=ScenarioSummary)
 async def upload_scenario(
     body: ScenarioUploadRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     # 044 `T4405` (admission (v)): only the administrator uploads. An uploaded scenario is a template every run of it
     # instantiates; the registry stores no uploader, so an anonymous upload would be a template nobody owns. Refused
@@ -3367,7 +3395,9 @@ async def upload_scenario(
 )
 async def get_scenario_summary(
     scenario_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     return runtime.get_admitted_scenario(scenario_id, is_admin=actor.is_admin).detail()
 
@@ -3387,7 +3417,9 @@ async def scenario_graph_preview(
             "`fixtures`, a topology-only picture; an explicit `fixtures` is now refused (422).",
         ),
     ] = "real",
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     """Preview the scenario graph topology without starting a run (the template's picture; 044: no database read)."""
@@ -3413,7 +3445,9 @@ async def scenario_graph_preview(
 )
 async def start_run(
     body: RunCreateRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     runtime.get_admitted_scenario(
         body.scenario_id, is_admin=actor.is_admin
@@ -3431,7 +3465,9 @@ async def start_run(
 
 @router.get("/runs/active", response_model=ActiveRunResponse)
 async def get_active_run(
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     """Return the current active run id (if any).
 
@@ -3459,7 +3495,9 @@ async def get_active_run(
 @router.get("/runs/{run_id}", response_model=RunStatus)
 async def get_run_status(
     run_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return runtime.get_run_status(run_id)
@@ -3468,7 +3506,9 @@ async def get_run_status(
 @router.post("/runs/{run_id}/pause", response_model=RunStatus)
 async def pause_run(
     run_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.pause(run_id)
@@ -3479,7 +3519,9 @@ async def pause_run(
 )
 async def resume_run(
     run_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.resume(run_id)
@@ -3495,7 +3537,9 @@ async def stop_run(
     reason: Optional[str] = Query(
         default=None, description="Human-readable stop reason"
     ),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     client = getattr(request, "client", None)
@@ -3527,7 +3571,9 @@ async def stop_run(
 )
 async def restart_run(
     run_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.restart(run_id)
@@ -3537,7 +3583,9 @@ async def restart_run(
 async def set_run_intensity(
     run_id: str,
     body: SetIntensityRequest,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.set_intensity(run_id, intensity_percent=body.intensity_percent)
@@ -3556,7 +3604,9 @@ async def run_events_stream(
     run_id: str,
     equivalent: str = Query(...),
     last_event_id: Optional[str] = Header(None, alias="Last-Event-ID"),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     equivalent = _norm_equivalent(equivalent)
     _check_run_access(runtime.get_run(run_id), actor, run_id)
@@ -3588,7 +3638,9 @@ async def run_events_stream(
 async def graph_snapshot_for_run(
     run_id: str,
     equivalent: str = Query(...),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
     db=Depends(deps.get_db),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
@@ -3610,7 +3662,9 @@ async def metrics_for_run(
     from_ms: int = Query(..., ge=0),
     to_ms: int = Query(..., ge=0),
     step_ms: int = Query(..., ge=1),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.build_metrics(
@@ -3634,7 +3688,9 @@ async def bottlenecks_for_run(
     equivalent: str = Query(...),
     limit: int = Query(20, ge=1, le=200),
     min_score: Optional[float] = Query(None, ge=0.0, le=1.0),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.build_bottlenecks(
@@ -3648,7 +3704,9 @@ async def bottlenecks_for_run(
 @router.get("/runs/{run_id}/artifacts", response_model=ArtifactIndex)
 async def artifacts_index(
     run_id: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     return await runtime.list_artifacts(run_id=run_id)
@@ -3658,7 +3716,9 @@ async def artifacts_index(
 async def artifacts_download(
     run_id: str,
     name: str,
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     _check_run_access(runtime.get_run(run_id), actor, run_id)
     path = runtime.get_artifact_path(run_id=run_id, name=name)
@@ -3677,7 +3737,9 @@ async def admin_list_runs(
     owner_id: Optional[str] = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     """List all runs with optional filters. Admin only.
 
@@ -3735,7 +3797,9 @@ async def admin_stop_all_runs(
     state: str = Query(
         default="*", description="State filter: running|paused|stopping|*"
     ),
-    actor: deps.SimulatorActor = Depends(deps.require_simulator_actor),
+    actor: simulator_deps.SimulatorActor = Depends(
+        simulator_deps.require_simulator_actor
+    ),
 ):
     """Stop all currently active runs. Admin only.
 

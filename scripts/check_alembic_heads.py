@@ -20,6 +20,13 @@ def main() -> int:
             f"Expected exactly one Alembic head, found {len(heads)}: {rendered}"
         )
 
+    expected = (repo_root / "app/db/schema_head.txt").read_text(encoding="ascii").strip()
+    if heads[0] != expected:
+        raise SystemExit(
+            f"Core expects {expected!r}, Alembic head is {heads[0]!r}. "
+            "Update app/db/schema_head.txt with the migration."
+        )
+
     print(f"Alembic head check passed: {heads[0]}")
     return 0
 
