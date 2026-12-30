@@ -1,0 +1,33 @@
+name: Isolated GEO hub
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ['docker/l1/**', '.github/workflows/local-hub.yml']
+permissions:
+  contents: read
+jobs:
+  hub:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test-only host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age python3-nacl
+          echo /usr/bin >> "$GITHUB_PATH"
+      - name: Exercise isolated hub
+        run: bash docker/l1/run.sh test
+      - name: Service diagnostics
+        if: failure()
+        run: |
+          export L1_DIR="$PWD/.local-run/geo059"
+          if test -f "$L1_DIR/.env"; then
+            docker compose --env-file "$L1_DIR/.env" -p geo059 -f docker/l1/compose.yaml logs --tail 50 --no-color db app gw1 gw2 |
+              grep -E 'ERROR|FATAL|Error:|Exception:|\[emerg\]|PANIC|WARNING|archive command failed|restore point' || true
+          fi
+      - name: Remove isolated services
+        if: always() && hashFiles('.local-run/geo059/.env') != ''
+        run: bash docker/l1/run.sh down

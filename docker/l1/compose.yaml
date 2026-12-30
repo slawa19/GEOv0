@@ -1,0 +1,108 @@
+x-gateway: &gateway
+  image: nginx:alpine
+  volumes:
+    - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    - ${L1_DIR:?}/tls.crt:/run/l1/tls.crt:ro
+    - ${L1_DIR:?}/tls.key:/run/l1/tls.key:ro
+  depends_on:
+    app:
+      condition: service_healthy
+
+services:
+  db:
+    build:
+      context: .
+      dockerfile: postgres.Dockerfile
+    environment:
+      POSTGRES_USER: geo
+      POSTGRES_DB: geov0
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    command: [postgres, -c, archive_mode=on, -c, "archive_command=l1-archive %p %f"]
+    volumes:
+      - ${DB_VOLUME:-pgdata}:/var/lib/postgresql/data
+      - ${L1_DIR:?}/archive:/archive
+      - ${L1_DIR:?}/recipients:/recipients:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "geo", "-d", "geov0"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  app:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    ports: ["127.0.0.1:18463:8000"]
+    networks:
+      default:
+        ipv4_address: 172.29.59.10
+    extra_hosts:
+      gw1.localhost: 172.29.59.11
+      gw2.localhost: 172.29.59.12
+    volumes:
+      - ${L1_DIR:?}/descriptor.json:/run/l1/descriptor.json:ro
+      - ${L1_DIR:?}/tls.crt:/run/l1/tls.crt:ro
+      - ./verify_ledger.py:/run/l1/verify_ledger.py:ro
+    environment:
+      PYTHONPATH: /app
+      ENV: prod
+      ADMIN_DEV_MODE: "false"
+      AUTH_ALLOW_LEGACY_RAW_CHALLENGE: "false"
+      PRIVACY_REDACT_CLIENT_IP: "true"
+      TRUSTED_PROXY_IPS: "172.29.59.11,172.29.59.12"
+      CORS_PUBLIC_API_ORIGINS: ${CORS_PUBLIC_API_ORIGINS:?}
+      HUB_ID: ${HUB_ID:?}
+      HUB_ROOT_PUBKEY_B64: ${HUB_ROOT_PUBKEY_B64:?}
+      HUB_LEDGER_EPOCH: ${HUB_LEDGER_EPOCH:?}
+      HUB_DESCRIPTOR_PATH: /run/l1/descriptor.json
+      DATABASE_URL: postgresql+asyncpg://geo:${POSTGRES_PASSWORD:?}@db:5432/geov0
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:?}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?}
+      SIMULATOR_SESSION_SECRET: ${SIMULATOR_SESSION_SECRET:?}
+      SIMULATOR_CSRF_ORIGIN_ALLOWLIST: https://admin.test
+      SIMULATOR_DB_ENABLED: "true"
+      CLEARING_PERIODIC_ENABLED: "${CLEARING_PERIODIC_ENABLED:?}"
+      CLEARING_PERIODIC_INTERVAL_SECONDS: "2"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Inherit the canonical image's Uvicorn flags and HTTP /health probe.
+    healthcheck:
+      interval: 2s
+      timeout: 5s
+      retries: 45
+
+  gw1:
+    <<: *gateway
+    networks:
+      default:
+        ipv4_address: 172.29.59.11
+    ports: ["127.0.0.1:18461:18461"]
+  gw2:
+    <<: *gateway
+    networks:
+      default:
+        ipv4_address: 172.29.59.12
+    ports: ["127.0.0.1:18462:18462"]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.59.0/24
+
+volumes:
+  pgdata:
+  restored:
