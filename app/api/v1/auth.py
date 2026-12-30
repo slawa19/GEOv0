@@ -15,6 +15,7 @@ from app.schemas.auth import (
 )
 from app.schemas.common import ErrorEnvelope
 from app.utils.exceptions import GeoException
+from app.utils.request_id import request_id_var
 
 router = APIRouter()
 
@@ -56,59 +57,36 @@ async def login(
     db: AsyncSession = Depends(deps.get_db),
 ):
     service = AuthService(db)
-    client_host = (
-        http_request.client.host if http_request.client else None
-    ) or "unknown"
     try:
         tokens = await service.login(
             pid=request.pid,
             challenge=request.challenge,
             signature=request.signature,
             auth_version=request.auth_version,
-            device_info=(
-                request.device_info.model_dump(exclude_none=True)
-                if request.device_info
-                else None
-            ),
         )
     except GeoException:
         logger.warning(
-            "auth.login failed pid=%s ip=%s device=%s",
+            "auth.login failed pid=%s request_id=%s",
             request.pid,
-            client_host,
-            (
-                request.device_info.model_dump(exclude_none=True)
-                if request.device_info
-                else None
-            ),
+            request_id_var.get(),
         )
         raise
     except Exception:
         logger.exception(
-            "auth.login crashed pid=%s ip=%s device=%s",
+            "auth.login crashed pid=%s request_id=%s",
             request.pid,
-            client_host,
-            (
-                request.device_info.model_dump(exclude_none=True)
-                if request.device_info
-                else None
-            ),
+            request_id_var.get(),
         )
         raise
 
     logger.info(
-        "auth.login success pid=%s ip=%s device=%s",
+        "auth.login success pid=%s request_id=%s",
         request.pid,
-        client_host,
-        (
-            request.device_info.model_dump(exclude_none=True)
-            if request.device_info
-            else None
-        ),
+        request_id_var.get(),
     )
 
-    # Best-effort audit entry to give device_info minimal semantics; the row is built by the one audit writer
-    # (`app/api/audit.py`, 032 A-8). Best-effort is the login's choice: the tokens are already issued.
+    # Best-effort login event; the one audit writer applies request metadata privacy.
+    # Best-effort is the login's choice: the tokens are already issued.
     try:
         add_audit_entry(
             db,
@@ -117,17 +95,15 @@ async def login(
             actor_role=None,
             object_type="participant",
             object_id=request.pid,
-            after_state={
-                "device_info": (
-                    request.device_info.model_dump(exclude_none=True)
-                    if request.device_info
-                    else None
-                )
-            },
         )
         await db.commit()
     except Exception:
-        logger.warning("auth.login audit_failed pid=%s", request.pid, exc_info=True)
+        logger.warning(
+            "auth.login audit_failed pid=%s request_id=%s",
+            request.pid,
+            request_id_var.get(),
+            exc_info=True,
+        )
         await db.rollback()
 
     return tokens
@@ -140,17 +116,14 @@ async def refresh(
     db: AsyncSession = Depends(deps.get_db),
 ):
     service = AuthService(db)
-    client_host = (
-        http_request.client.host if http_request.client else None
-    ) or "unknown"
     try:
         tokens = await service.refresh_tokens(request.refresh_token)
     except GeoException:
-        logger.warning("auth.refresh failed ip=%s", client_host)
+        logger.warning("auth.refresh failed request_id=%s", request_id_var.get())
         raise
     except Exception:
-        logger.exception("auth.refresh crashed ip=%s", client_host)
+        logger.exception("auth.refresh crashed request_id=%s", request_id_var.get())
         raise
 
-    logger.info("auth.refresh success ip=%s", client_host)
+    logger.info("auth.refresh success request_id=%s", request_id_var.get())
     return tokens

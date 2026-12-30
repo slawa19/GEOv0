@@ -45,6 +45,8 @@ services:
       HUB_DESCRIPTOR_PATH: "${HUB_DESCRIPTOR_PATH:+/run/geo-hub/descriptor.json}"
       AUTH_ALLOW_LEGACY_RAW_CHALLENGE:
       CORS_PUBLIC_API_ORIGINS:
+      TRUSTED_PROXY_IPS: "${TRUSTED_PROXY_IPS:-}"
+      PRIVACY_REDACT_CLIENT_IP:
       DATABASE_URL: postgresql+asyncpg://geo:geo@db:5432/geov0
       REDIS_URL: redis://redis:6379/0
       REDIS_ENABLED: "true"

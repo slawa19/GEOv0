@@ -1,5 +1,6 @@
 import re
 from decimal import Decimal, InvalidOperation
+from ipaddress import IPv4Network, IPv6Network, ip_network
 from pathlib import Path
 from typing import Any, ClassVar, FrozenSet
 from urllib.parse import urlsplit
@@ -205,6 +206,10 @@ class Settings(BaseSettings):
     HUB_DESCRIPTOR_PATH: str | None = Field(default=None, repr=False)
     AUTH_ALLOW_LEGACY_RAW_CHALLENGE: bool | None = None
     CORS_PUBLIC_API_ORIGINS: list[str] | str = "*"
+
+    # 058: the application resolves forwarding only from explicitly trusted peers.
+    TRUSTED_PROXY_IPS: list[IPv4Network | IPv6Network] | str = ""
+    PRIVACY_REDACT_CLIENT_IP: bool | None = None
 
     # Challenge
     AUTH_CHALLENGE_EXPIRE_SECONDS: int = 300
@@ -468,6 +473,31 @@ class Settings(BaseSettings):
             raise ValueError("Expected * or a list of exact HTTP(S) origins")
         return list(dict.fromkeys(origins))
 
+    @field_validator("TRUSTED_PROXY_IPS", mode="before")
+    @classmethod
+    def _trusted_proxy_ips(
+        cls, value: list[IPv4Network | IPv6Network | str] | str
+    ) -> list[IPv4Network | IPv6Network]:
+        entries = value.split(",") if isinstance(value, str) else value
+        networks: list[IPv4Network | IPv6Network] = []
+        for entry in entries:
+            text = str(entry).strip()
+            if not text:
+                continue
+            network = ip_network(text, strict=False)
+            if (
+                isinstance(network, IPv6Network)
+                and network.prefixlen >= 96
+                and network.network_address.ipv4_mapped is not None
+            ):
+                network = IPv4Network(
+                    (network.network_address.ipv4_mapped, network.prefixlen - 96)
+                )
+            if network.prefixlen == 0:
+                raise ValueError("TRUSTED_PROXY_IPS must not trust every address")
+            networks.append(network)
+        return list(dict.fromkeys(networks))
+
     @field_validator("ENV", mode="before")
     @classmethod
     def _normalize_environment(cls, value: object) -> str | None:
@@ -547,6 +577,8 @@ class Settings(BaseSettings):
         self._guardrail_csrf_allowlist()
         self._guardrail_debug_mode()
         local = self.ENV in {"dev", "test"}
+        if self.PRIVACY_REDACT_CLIENT_IP is None:
+            self.PRIVACY_REDACT_CLIENT_IP = not local
         if self.HUB_ID is None:
             if not local:
                 raise RuntimeError("HUB_ID must be configured outside dev/test")

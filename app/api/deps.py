@@ -1,8 +1,12 @@
 import asyncio
+import hashlib
+import hmac
 import re
 import secrets
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from ipaddress import IPv6Address, ip_address
 from typing import AsyncGenerator, Literal, Optional
 
 from fastapi import Depends, Header, Request
@@ -49,6 +53,50 @@ _RATE_LIMIT_EXEMPT_PATHS: frozenset[str] = frozenset(
 )
 
 
+def resolve_client_ip(request: Request) -> str:
+    """Resolve the first untrusted address, walking from the actual socket peer."""
+    peer = (request.client.host if request.client else None) or "unknown"
+
+    def normalized(address: str):
+        parsed = ip_address(address.strip())
+        if isinstance(parsed, IPv6Address) and parsed.ipv4_mapped is not None:
+            return parsed.ipv4_mapped
+        return parsed
+
+    try:
+        current = normalized(peer)
+    except ValueError:
+        # Non-IP transports (including test clients) are untrusted peers.
+        return peer
+
+    trusted = settings.TRUSTED_PROXY_IPS
+    forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
+    for hop in reversed(forwarded.split(",")):
+        if not any(current in network for network in trusted):
+            break
+        try:
+            current = normalized(hop)
+        except ValueError:
+            break
+    return str(current)
+
+
+def _rate_limit_identity(client_ip: str) -> str:
+    if not settings.PRIVACY_REDACT_CLIENT_IP:
+        return client_ip
+    date = datetime.fromtimestamp(time.time(), timezone.utc).strftime("%Y-%m-%d")
+    daily_salt = hmac.new(
+        settings.JWT_SECRET.encode("utf-8"),
+        ("geo-rl-salt-v1:" + date).encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+    return (
+        hmac.new(daily_salt, client_ip.encode("utf-8"), hashlib.sha256)
+        .digest()[:16]
+        .hex()
+    )
+
+
 async def rate_limit(request: Request) -> None:
     global _rate_limit_last_cleanup_bucket
 
@@ -60,10 +108,10 @@ async def rate_limit(request: Request) -> None:
     if request_path in _RATE_LIMIT_EXEMPT_PATHS:
         return
 
+    client_host = _rate_limit_identity(resolve_client_ip(request))
     redis_client = getattr(getattr(request, "app", None), "state", None)
     redis_client = getattr(redis_client, "redis", None)
     if settings.REDIS_ENABLED and redis_client is not None:
-        client_host = (request.client.host if request.client else None) or "unknown"
         window_seconds = max(1, int(settings.RATE_LIMIT_WINDOW_SECONDS))
         limit = max(1, int(settings.RATE_LIMIT_REQUESTS_PER_WINDOW))
         bucket = int(time.time() // window_seconds)
@@ -83,7 +131,6 @@ async def rate_limit(request: Request) -> None:
             )
         return
 
-    client_host = (request.client.host if request.client else None) or "unknown"
     window_seconds = max(1, int(settings.RATE_LIMIT_WINDOW_SECONDS))
     limit = max(1, int(settings.RATE_LIMIT_REQUESTS_PER_WINDOW))
     bucket = int(time.monotonic() // window_seconds)
