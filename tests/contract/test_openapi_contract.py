@@ -95,10 +95,11 @@ PARAMETER_SCHEMA_DRIFT_COUNT = 23
 # `POST /simulator/runs/{run_id}/actions/tx-once` and `/clearing-once`, removed by the owner's decision of 2026-10-16 (spec 042).
 # Measured with a per-entry dump of every ledger on `1beb8670` and on this tree (`.local-run/p042-s1/dump_ledgers.py`,
 # not committed): the base ledger minus the two keys equals the new one entry by entry.
+# 2026-12-30 / 056: Production require_admin now declares its required header in generated OpenAPI.
 TRANSPORT_HEADER_DRIFT_SHA256 = (
-    "432ff9081c5c2e95cf1252deffcac99168fcd7c9ab174eb6af26b0d6b6cb21a3"
+    "7f37638c63f056e6e25c13ba21ad810d076177b5553c59536d7c7ac402406533"
 )
-TRANSPORT_HEADER_DRIFT_COUNT = 56
+TRANSPORT_HEADER_DRIFT_COUNT = 33
 # 2026-08-23 / p011_t1102, slice 5: count unchanged at 13, digest moves. Describing
 # TrustLine.policy touches the create and update REQUEST bodies too - the same node is
 # declared on all three schemas, and leaving one of the three vague would have been a
@@ -155,8 +156,9 @@ TRANSPORT_HEADER_DRIFT_COUNT = 56
 # gains `updates.minProperties: 1` on BOTH sides (canon and `Field(min_length=1)`); an empty `updates` was a 200 with
 # an audit row about nothing, now a declared 422. The entry keeps only its `additionalProperties` difference; no other
 # request schema is touched (the only other canon edit, 054-E-14, is an SSE event schema no request body references).
+# 2026-12-30 / 056: Login adds auth_version and registration changes type and optional display_name.
 REQUEST_SCHEMA_DRIFT_SHA256 = (
-    "52a9d58560faa9df97a1ae974af64beed6957c5d42b3c819320d6b3c5e4c5af2"
+    "5d457f14af8420e41c04bdf178a2e8f7de1d67df8f429c9ebdfacce9b2cf3196"
 )
 REQUEST_SCHEMA_DRIFT_COUNT = 13
 # 2026-08-20 / p007_unblock_f0071: MetricPoint.v became nullable on both sides
@@ -690,10 +692,12 @@ SUCCESS_SCHEMA_DRIFT_COUNT = 61
 # /trustlines` and the two clearing routes were not and stay out. `actions/trustlines-list` (054-E-12) declares its
 # `400` on both halves and stays out. Measured with the same per-entry dump: against the E-10 ledger exactly those
 # seven entries differ, each by the added equal pair.
+# 2026-12-30 / 056: Login, refresh and registration now document the same error envelopes.
+# 2026-12-30 / 057: 41 -> 40. GET /payments/max-flow declares 400 and 403.
 ERROR_RESPONSE_DRIFT_SHA256 = (
-    "8483815a1f7588f3c0cb1d5a01de18bc563d0d11941228ae71889dd2f1bf3fcb"
+    "a6ddb779d185580e1cc58a9f6c32ee9a7ad3e4644d4f64f215b0113c67eed4fd"
 )
-ERROR_RESPONSE_DRIFT_COUNT = 44
+ERROR_RESPONSE_DRIFT_COUNT = 40
 # 2026-08-23 / p011_t1101: 59 -> 67, see the note above TRANSPORT_HEADER_DRIFT_SHA256.
 # Missed by the first pass of this task: the error-response assert aborts before this one, so a
 # run that stops there says nothing about security drift. Measured directly instead.
@@ -722,10 +726,11 @@ ERROR_RESPONSE_DRIFT_COUNT = 44
 # `POST /simulator/runs/{run_id}/actions/tx-once` and `/clearing-once`, removed by the owner's decision of 2026-10-16 (spec 042).
 # Measured with a per-entry dump of every ledger on `1beb8670` and on this tree (`.local-run/p042-s1/dump_ledgers.py`,
 # not committed): the base ledger minus the two keys equals the new one entry by entry.
+# 2026-12-30 / 056: Same required header convergence. Mixed simulator and summary access stays unchanged.
 SECURITY_DRIFT_SHA256 = (
-    "e9558602391b56058a3508b3dba60c241e633beacda984cbd50a76f5256025a9"
+    "947693762434dad62d1f13912bbdc124948265f0110aa10b4450afdec1d11225"
 )
-SECURITY_DRIFT_COUNT = 56
+SECURITY_DRIFT_COUNT = 33
 
 
 def _repo_root() -> Path:

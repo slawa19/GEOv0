@@ -221,7 +221,7 @@ async def test_register_and_auth(client: AsyncClient):
     
     # 5. Access Protected
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
-    me_response = await client.get(f"/api/v1/participants/{pid}", headers=headers)
+    me_response = await client.get("/api/v1/participants/me", headers=headers)
     assert me_response.status_code == 200
     assert me_response.json()["pid"] == pid
 
@@ -598,7 +598,7 @@ async def test_multipath_payment(client: AsyncClient, db_session):
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_clearing(client: AsyncClient, db_session):
+async def test_clearing(client: AsyncClient, db_session, admin_headers):
     """
     Test Clearing Cycle:
     A -> B -> C -> A
@@ -741,11 +741,11 @@ async def test_clearing(client: AsyncClient, db_session):
     # Now we have a cycle A->B->C->A of 10 USD.
     
     # Trigger clearing via API
-    resp = await client.get("/api/v1/clearing/cycles?equivalent=USD", headers=alice["headers"])
+    resp = await client.get("/api/v1/clearing/cycles?equivalent=USD", headers=admin_headers)
     assert resp.status_code == 200
     assert len(resp.json()["cycles"]) > 0
 
-    resp = await client.post("/api/v1/clearing/auto?equivalent=USD", headers=alice["headers"])
+    resp = await client.post("/api/v1/clearing/auto?equivalent=USD", headers=admin_headers)
     assert resp.status_code == 200
     assert resp.json()["cleared_cycles"] >= 1
     

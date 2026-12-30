@@ -57,10 +57,11 @@ class ParticipantService:
 
         # 3. Verify signature (proof-of-possession + binding of key to identity fields)
         payload: dict = {
-            "display_name": participant_in.display_name,
             "type": participant_in.type,
             "public_key": participant_in.public_key,
         }
+        if participant_in.display_name is not None:
+            payload["display_name"] = participant_in.display_name
         if participant_in.profile is not None:
             payload["profile"] = participant_in.profile.model_dump(exclude_unset=True)
 
@@ -84,7 +85,7 @@ class ParticipantService:
             # would become an unhandled 500 on the path whose job is to report conflicts.
             participant = await self.insert_participant(
                 pid=pid,
-                display_name=participant_in.display_name,
+                display_name=participant_in.display_name or f"user-{pid[:6]}",
                 public_key=participant_in.public_key,
                 type=participant_in.type,
                 profile=(

@@ -116,11 +116,11 @@ async def test_retention_excluded_cycles_do_not_consume_the_limit(db_session, ki
 @MODE_B
 @pytest.mark.asyncio
 @pytest.mark.parametrize("long_len", [5, 4])
-async def test_retention_ladder_occurrences_and_remainder_are_exact(db_session, client, auth_headers, long_len) -> None:
+async def test_retention_ladder_occurrences_and_remainder_are_exact(db_session, client, admin_headers, long_len) -> None:
     edges, tri, long_cycle = _ladder_edges(long_len)
     await seed_graph(db_session, "PZL", edges)
 
-    response = await auto_clear_http(client, auth_headers, "PZL")
+    response = await auto_clear_http(client, admin_headers, "PZL")
     assert response.status_code == 200, response.text
     cleared = response.json()["cleared_cycles"]
 

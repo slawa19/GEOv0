@@ -7,7 +7,8 @@ import time
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
+from app.api.cors import HubAPI
+from app.core.hub import load_hub_descriptor
 from fastapi.responses import JSONResponse, Response
 
 from app.api.router import api_router
@@ -52,6 +53,7 @@ async def _require_redis_noeviction(client) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.hub_descriptor = load_hub_descriptor(settings)
     app.state.redis = None
     app.state._bg_stop_event = asyncio.Event()
     app.state._bg_tasks = []
@@ -140,18 +142,7 @@ async def lifespan(app: FastAPI):
             pass
 
 
-app = FastAPI(title="GEO Hub Backend", debug=settings.DEBUG, lifespan=lifespan)
-
-# CORS middleware configuration for dev environment
-app.add_middleware(
-    CORSMiddleware,
-    # Allow local dev servers (Vite) on any port, but only on localhost.
-    # This avoids fragile port-specific CORS issues on Windows.
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = HubAPI(title="GEO Hub Backend", debug=settings.DEBUG, lifespan=lifespan)
 
 
 def _error_with_request_id(content: dict) -> dict:

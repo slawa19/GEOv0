@@ -21,6 +21,26 @@ security:
   - BearerAuth: []
 
 paths:
+  /hub-info:
+    get:
+      tags: [Health]
+      summary: Discover hub identity, signed endpoints and active equivalents
+      security: []
+      responses:
+        '200':
+          description: Current hub identity. Verify the signature with a separately pinned root key.
+          headers:
+            Cache-Control:
+              schema: {type: string, enum: [no-store]}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HubInfo'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /health:
     get:
       tags: [Health]
@@ -2093,6 +2113,11 @@ paths:
     post:
       tags: [Auth]
       summary: Complete challenge-response and issue JWT tokens
+      description: |
+        v2 signs canonical JSON of {domain: geo-auth-v1, hub_id: configured hub ID,
+        challenge: original string}. v1 signs the raw UTF-8 challenge only if enabled.
+        Malformed challenge or disabled legacy: 400 E009. Failed proof, expired or reused
+        challenge: 401 E005. Inactive participant: 403 E006.
       security: []
       requestBody:
         required: true
@@ -2107,6 +2132,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenPair'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '400':
@@ -2136,6 +2163,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenPair'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '400':
@@ -2151,7 +2180,13 @@ paths:
     get:
       tags: [Participants]
       summary: Search participants
+      security: []
       parameters:
+        - in: header
+          name: X-Admin-Token
+          required: true
+          schema:
+            type: string
         - in: query
           name: q
           schema:
@@ -2191,8 +2226,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ParticipantsList'
-        '401':
-          $ref: '#/components/responses/UnauthorizedBearer'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '403':
@@ -2235,7 +2268,13 @@ paths:
     get:
       tags: [Participants]
       summary: Search participants (alias)
+      security: []
       parameters:
+        - in: header
+          name: X-Admin-Token
+          required: true
+          schema:
+            type: string
         - in: query
           name: q
           schema:
@@ -2275,8 +2314,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ParticipantsList'
-        '401':
-          $ref: '#/components/responses/UnauthorizedBearer'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '403':
@@ -2339,7 +2376,13 @@ paths:
     get:
       tags: [Participants]
       summary: Get participant
+      security: []
       parameters:
+        - in: header
+          name: X-Admin-Token
+          required: true
+          schema:
+            type: string
         - $ref: '#/components/parameters/PidPath'
       responses:
         '200':
@@ -2350,8 +2393,6 @@ paths:
                 $ref: '#/components/schemas/Participant'
         '404':
           $ref: '#/components/responses/NotFound'
-        '401':
-          $ref: '#/components/responses/UnauthorizedBearer'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '403':
@@ -2635,7 +2676,13 @@ paths:
         a `request_id`; none of them is an empty list. The plan is hub-wide (participant ids and debt amounts of
         the whole equivalent), so where simulator use is detected on the server the operation is refused, as the
         periodic clearing pass is (programme 044 T4406, programme 023 decision 9): 409 (E008).
+      security: []
       parameters:
+        - in: header
+          name: X-Admin-Token
+          required: true
+          schema:
+            type: string
         - in: query
           name: equivalent
           required: true
@@ -2648,8 +2695,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClearingCyclesResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedBearer'
         '400':
           # 054-E-5: `equivalent` is not a well-formed equivalent code (E009).
           $ref: '#/components/responses/BadRequest'
@@ -2704,7 +2749,13 @@ paths:
         GET /clearing/cycles refuses it the same way (programme 035). The pass is hub-wide (no run perimeter), so
         where simulator use is detected on the server it is refused, as the periodic pass is (programme 044 T4406,
         programme 023 decision 9): 409 (E008), see below.
+      security: []
       parameters:
+        - in: header
+          name: X-Admin-Token
+          required: true
+          schema:
+            type: string
         - in: query
           name: equivalent
           required: true
@@ -2720,8 +2771,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClearingAutoResponse'
-        '401':
-          $ref: '#/components/responses/UnauthorizedBearer'
         '400':
           # 054-E-5: `equivalent` is not a well-formed equivalent code (E009).
           $ref: '#/components/responses/BadRequest'
@@ -2813,13 +2862,24 @@ paths:
     get:
       tags: [Payments]
       summary: Estimate maximum transferable amount and diagnostics
+      description: |
+        Provide at least one endpoint. An omitted endpoint is the authenticated
+        participant. The caller must belong to the pair (403 E006).
+        Missing direction or a transfer to self returns 400 E009.
+        This estimate does not reserve capacity.
       parameters:
         - in: query
           name: to
-          required: true
+          required: false
           schema:
             type: string
           description: Recipient PID
+        - in: query
+          name: from
+          required: false
+          schema:
+            type: string
+          description: Sender PID
         - in: query
           name: equivalent
           required: true
@@ -4960,10 +5020,60 @@ components:
           type: string
           format: date-time
 
+    HubDescriptor:
+      type: object
+      additionalProperties: false
+      required: [domain, hub_id, revision, ledger_epoch, api_endpoints, issued_at, expires_at]
+      properties:
+        domain: {type: string, enum: [geo-hub-descriptor-v1]}
+        hub_id: {type: string}
+        revision: {type: integer, minimum: 1}
+        ledger_epoch: {type: integer, minimum: 1}
+        api_endpoints:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: {type: string}
+        issued_at: {type: integer}
+        expires_at: {type: integer}
+
+    SignedHubDescriptor:
+      type: object
+      additionalProperties: false
+      required: [descriptor, root_sig_b64]
+      properties:
+        descriptor:
+          $ref: '#/components/schemas/HubDescriptor'
+        root_sig_b64: {type: string}
+
+    HubInfo:
+      type: object
+      required: [hub_id, display_name, api_version, active_equivalents, auth_v2_required, ledger_epoch, hub_descriptor]
+      properties:
+        hub_id: {type: string}
+        display_name: {type: string}
+        api_version: {type: string, enum: ['1']}
+        active_equivalents:
+          type: array
+          items: {type: string}
+        auth_v2_required: {type: boolean}
+        ledger_epoch: {type: integer}
+        hub_descriptor:
+          oneOf:
+            - $ref: '#/components/schemas/SignedHubDescriptor'
+            - {type: string, nullable: true, enum: [null]}
+
     LoginRequest:
       type: object
       required: [pid, challenge, signature]
       properties:
+        auth_version:
+          type: integer
+          enum: [1, 2]
+          default: 1
+          minimum: 1
+          maximum: 2
+          description: Omission requests legacy login.
         pid:
           type: string
         challenge:
@@ -5122,13 +5232,16 @@ components:
 
     ParticipantCreateRequest:
       type: object
-      required: [display_name, public_key, signature]
+      required: [public_key, signature]
       properties:
         display_name:
           type: string
+          minLength: 1
+          maxLength: 255
+          description: When omitted the server assigns user-{first six PID characters} after verification.
         type:
           type: string
-          enum: [person, business, hub]
+          enum: [person, business]
           default: person
         public_key:
           type: string
@@ -5138,7 +5251,7 @@ components:
           type: string
           description: |
             base64 Ed25519 signature of canonical JSON of this request body **excluding** `signature`.
-            Signed payload keys: `display_name`, `type`, `public_key`, and optional `profile` if provided.
+            Always sign effective type (default person) and public_key. Include display_name only when supplied and profile only if non-null.
 
     ParticipantsList:
       type: object

@@ -99,3 +99,10 @@ def canonical_json(payload: dict) -> bytes:
         separators=(",", ":"),
         ensure_ascii=False,
     ).encode("utf-8")
+
+
+def login_message_v2(*, hub_id: str, challenge: str) -> bytes:
+    """Canonical bytes shared by login verification and local diagnostic clients."""
+    return canonical_json(
+        {"domain": "geo-auth-v1", "hub_id": hub_id, "challenge": challenge}
+    )

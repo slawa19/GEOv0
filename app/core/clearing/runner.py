@@ -731,9 +731,9 @@ async def check_periodic_isolation(session) -> None:
 async def check_hub_wide_clearing_isolation(session) -> None:
     """044 `T4406` (closing review of 044, class 1): decision 9's detection, applied to the two hub-wide HTTP routes.
 
-    `POST /clearing/auto` (through `run_awaited_clearing`) and `GET /clearing/cycles` authenticate any participant
-    and are limited to no run: where simulator runs share the database, any participant would read the runs'
-    participants and debts and clear their cycles across runs. They refuse exactly where the periodic pass refuses
+    Since 056, `POST /clearing/auto` and `GET /clearing/cycles` require admin access. Both operate across
+    the entire equivalent, including participants and debts of other runs where the simulator shares the
+    database. Even for admins, they refuse exactly where the periodic pass refuses
     (`check_periodic_isolation`, unchanged), as 409 E008 with the same `details.reason`. The simulator's own passes
     (the tick and the Interact `clearing-real`, in the run's perimeter) do not call this. Detection, not proof - what
     it does not see is listed under decision 9 ("Чего проверка не видит").

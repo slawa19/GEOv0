@@ -198,6 +198,7 @@ def test_csrf_check_uses_browser_canonical_origin_serialization(monkeypatch) -> 
     configured = Settings(
         _env_file=None,
         ENV="prod",
+        HUB_ID="csrf-test",
         JWT_SECRET="jwt-7f12a6c90de34b58a1c772dc3405f011",
         ADMIN_TOKEN="admin-92cbe2405db74a09baf03a9086e110d8",
         SIMULATOR_SESSION_SECRET="session-287be5604a1f45fd889014d0016a5c71",

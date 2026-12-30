@@ -1,4 +1,4 @@
-"""The hub's maintenance loops - integrity checkpoints with debt reconciliation, and periodic clearing - and the
+"""The hub's maintenance loops - auth cleanup, integrity checkpoints with debt reconciliation, and periodic clearing - and the
 decision which of them this process starts. Moved from `app/main.py` unchanged (024 `T2414.2`); the supervisor
 they run under is `app/utils/background_jobs.py`."""
 
@@ -379,7 +379,42 @@ def debt_reconciliation_run_problem(app: FastAPI, equivalent_id) -> str | None:
     return "the last scheduled run ended in an error"
 
 
+async def _auth_cleanup_loop(app: FastAPI) -> None:
+    """Keep expired challenges off the login path. Expiry is enforced even if this job fails."""
+    from sqlalchemy import delete, func
+
+    from app.db.models.auth_challenge import AuthChallenge
+    from app.db.session import AsyncSessionLocal
+
+    stop = app.state._bg_stop_event
+    while not stop.is_set():
+        try:
+            async with AsyncSessionLocal() as session, session.begin():
+                await session.execute(
+                    delete(AuthChallenge).where(
+                        AuthChallenge.expires_at <= func.statement_timestamp()
+                    )
+                )
+        except Exception as error:
+            # The transaction is rolled back before publishing the failure. The next pass retries.
+            logger.exception("auth.challenge_cleanup_failed")
+            _record_background_job_event(
+                app, name="auth_cleanup", status="failed", event="error", error=error
+            )
+        else:
+            _record_background_job_event(
+                app, name="auth_cleanup", status="running", event="success"
+            )
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=3600)
+        except TimeoutError:
+            continue
+
+
 def _start_configured_background_tasks(app: FastAPI) -> None:
+    _start_supervised_background_task(
+        app, name="auth_cleanup", coroutine_factory=lambda: _auth_cleanup_loop(app)
+    )
     # No payment recovery loop since programme 019, stage 4: the hub executes a payment as one
     # transaction and persists no intermediate state for it to finish (migration 030). The inert
     # `RECOVERY_*` settings were removed with the incidents screen (032 S5).

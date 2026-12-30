@@ -114,6 +114,21 @@ In-memory fallback rate limiter хранит не более `10_000` bucket/hos
 контракта выполняется согласованно в `app/config.py`, Compose/env-примере, тестах и
 этом справочнике.
 
+## Идентификация хаба, вход и CORS
+
+| Настройка | Значение и область применения |
+|---|---|
+| `HUB_ID` | Стабильный идентификатор по `^[a-z0-9][a-z0-9-]{2,62}$`. Обязателен в staging/prod, по умолчанию `hub-dev-local` в dev/test. Входит в сообщение для входа v2 |
+| `HUB_DISPLAY_NAME` | Непустое отображаемое имя, по умолчанию `HUB_ID` |
+| `HUB_LEDGER_EPOCH` | Целое от 1, по умолчанию 1. При возможной потере записей повысить вместе с ревизией паспорта |
+| `HUB_ROOT_PUBKEY_B64`, `HUB_DESCRIPTOR_PATH` | Открытый ключ Ed25519 (32 байта в стандартном Base64) и путь к подписанному JSON-файлу. Задаются вместе. В staging/prod обязательны, в dev/test без обоих параметров `hub_descriptor=null` |
+| `AUTH_ALLOW_LEGACY_RAW_CHALLENGE` | Разрешает вход v1 вместе с v2. По умолчанию `true` в dev/test и `false` в staging/prod. `auth_v2_required` в `/hub-info` имеет обратное значение |
+| `CORS_PUBLIC_API_ORIGINS` | По умолчанию `*`. Для ограничения задайте точные HTTP(S) origins через запятую, например `https://client.example,https://app.example`. Не смешивайте список с `*`. Настройка действует на внешние браузерные запросы к публичным маршрутам без cookie. `GET /api/v1/hub-info` всегда доступен с любого origin. Локальные UI и `SIMULATOR_CSRF_ORIGIN_ALLOWLIST` настраиваются отдельно |
+
+[Загрузчик](../../app/core/hub.py) читает файл при старте. Ожидаются `descriptor` и `root_sig_b64` (подпись из 64 байт в стандартном Base64). В подписанной части нужны `domain="geo-hub-descriptor-v1"`, совпадающие с настройками `hub_id` и `ledger_epoch`, целая `revision` от 1, `api_endpoints`, `issued_at` и `expires_at` в секундах Unix. На момент запуска `issued_at <= now + 300` и `expires_at > max(issued_at, now)`. Разрешены 1–8 различных HTTPS origins, в staging/prod минимум два разных имени хоста, без локальных и частных IP-литералов. Независимость провайдеров подтверждает оператор.
+
+При ошибке проверки запуск прерывается. До истечения срока замените файл подписанной более высокой ревизией и перезапустите хаб. Закрытый ключ храните вне сервера. См. [проверку клиента](04-api-reference.md) и [регламент оператора](backend/hub-operations.md).
+
 ## Runtime-настройки Admin
 
 **Current behavior.** `PATCH /admin/config` (единственный писатель с 2026-10-07: отдельный

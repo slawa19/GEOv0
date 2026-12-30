@@ -121,7 +121,7 @@ def _r1_edges():
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_r023_1_depth_six_loses_volume_the_flow_finds(db_session, client, auth_headers) -> None:
+async def test_r023_1_depth_six_loses_volume_the_flow_finds(db_session, client, admin_headers) -> None:
     edges, ring7, tri = _r1_edges()
     await seed_graph(db_session, "PQA", edges)
     oracle = _oracle_units(edges)
@@ -131,7 +131,7 @@ async def test_r023_1_depth_six_loses_volume_the_flow_finds(db_session, client, 
     assert oracle == 14, oracle
     await assert_named_cycles_are_in_the_snapshot(db_session, "PQA", [ring7, tri])
 
-    cleared, v_edge = await _run_auto_clear(client, auth_headers, db_session, "PQA")
+    cleared, v_edge = await _run_auto_clear(client, admin_headers, db_session, "PQA")
     assert cleared >= 1, "control: the run executed something"
 
     require_target(
@@ -153,14 +153,14 @@ def _r2_edges():
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_r023_2_shared_edge_six_versus_eight(db_session, client, auth_headers) -> None:
+async def test_r023_2_shared_edge_six_versus_eight(db_session, client, admin_headers) -> None:
     edges, tri, five = _r2_edges()
     await seed_graph(db_session, "PQB", edges)
     # Controls: the optimum is 8 and both cycles are real clearable alternatives on the snapshot (035 A2a, D2).
     assert _oracle_units(edges) == 8
     await assert_named_cycles_are_in_the_snapshot(db_session, "PQB", [tri, five])
 
-    cleared, v_edge = await _run_auto_clear(client, auth_headers, db_session, "PQB")
+    cleared, v_edge = await _run_auto_clear(client, admin_headers, db_session, "PQB")
     assert cleared >= 1, "control: the run executed something"
     remaining = await fresh_read(db_session, remaining_debts, "PQB")
 
@@ -182,25 +182,25 @@ def _ring_edges(tag: str, group: int, length: int):
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_r023_3_seven_ring_is_missed_at_depth_six(db_session, client, auth_headers) -> None:
+async def test_r023_3_seven_ring_is_missed_at_depth_six(db_session, client, admin_headers) -> None:
     target_ring = _ring_edges("r3s", 0x2331, 7)
     await seed_graph(db_session, "PQD", target_ring)
     # Control: the ring is a real clearable cycle on the snapshot (035 A2a, D2; the retired detector showed it at 7).
     await assert_named_cycles_are_in_the_snapshot(db_session, "PQD", [target_ring])
 
-    cleared, v_edge = await _run_auto_clear(client, auth_headers, db_session, "PQD")
+    cleared, v_edge = await _run_auto_clear(client, admin_headers, db_session, "PQD")
     require_target(v_edge == Decimal(7), f"/auto: V_edge {v_edge} ({cleared} occurrences), target 7")
 
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_r023_3_eleven_ring_is_missed_at_every_supported_depth(db_session, client, auth_headers) -> None:
+async def test_r023_3_eleven_ring_is_missed_at_every_supported_depth(db_session, client, admin_headers) -> None:
     edges = _ring_edges("r3e", 0x2332, 11)
     await seed_graph(db_session, "PQE", edges)
     # Control: the ring is a real clearable cycle on the snapshot (035 A2a, D2; the retired detector showed it at 11).
     await assert_named_cycles_are_in_the_snapshot(db_session, "PQE", [edges])
 
-    cleared, v_edge = await _run_auto_clear(client, auth_headers, db_session, "PQE")
+    cleared, v_edge = await _run_auto_clear(client, admin_headers, db_session, "PQE")
     require_target(v_edge == Decimal(11), f"/auto: V_edge {v_edge} ({cleared} occurrences), target 11")
 
 
@@ -209,14 +209,14 @@ async def test_r023_3_eleven_ring_is_missed_at_every_supported_depth(db_session,
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_r023_4a_declared_partial_amount_is_not_honoured(db_session, client, auth_headers) -> None:
+async def test_r023_4a_declared_partial_amount_is_not_honoured(db_session, client, admin_headers) -> None:
     edges, tri, five = _r2_edges()
     await seed_graph(db_session, "PQF", edges)
     # Controls: the optimum needs the triangle at 1 while its locked minimum is 2 (the shared edge is split).
     assert _oracle_units(edges) == 8
     assert min(Decimal(e.amount) for e in tri) == Decimal("2")
 
-    response = await auto_clear_http(client, auth_headers, "PQF")
+    response = await auto_clear_http(client, admin_headers, "PQF")
     assert response.status_code == 200, response.text
     committed = require_auto_progress(response.json())
     tri_ids = {str(e.debt_id) for e in tri}
@@ -231,7 +231,7 @@ async def test_r023_4a_declared_partial_amount_is_not_honoured(db_session, clien
 
 @MODE_B
 @pytest.mark.asyncio
-async def test_r023_4a_distinct_occurrences_get_distinct_identities(db_session, client, auth_headers) -> None:
+async def test_r023_4a_distinct_occurrences_get_distinct_identities(db_session, client, admin_headers) -> None:
     import uuid
 
     from app.core.clearing.service import ClearingOccurrence
@@ -239,7 +239,7 @@ async def test_r023_4a_distinct_occurrences_get_distinct_identities(db_session, 
 
     edges = ring(["p023r4a", "p023r4b", "p023r4c"], ["5"] * 3, [debt_uuid(0x2304, k) for k in range(3)])
     await seed_graph(db_session, "PQG", edges)
-    response = await auto_clear_http(client, auth_headers, "PQG")
+    response = await auto_clear_http(client, admin_headers, "PQG")
     assert response.status_code == 200, response.text
     committed = require_auto_progress(response.json())
     require_target(len(committed) == 1, f"one occurrence expected, got {committed!r}")

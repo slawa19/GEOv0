@@ -103,7 +103,7 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 from app.api.deps import get_db, get_payment_session_factory  # noqa: E402
 from app.config import settings  # noqa: E402
-from app.core.auth.canonical import canonical_json  # noqa: E402
+from app.core.auth.canonical import canonical_json, login_message_v2  # noqa: E402
 from app.core.auth.crypto import generate_keypair  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import engine as _APP_ENGINE  # noqa: E402 - captured before any test can monkeypatch the module attribute
@@ -915,12 +915,13 @@ async def auth_headers(client: AsyncClient, test_user_keys):
     challenge_data = response.json()
     challenge_str = challenge_data["challenge"]
 
-    # 3. Sign the challenge string
-    signature_bytes = signing_key.sign(challenge_str.encode('utf-8')).signature
+    # 3. Sign the hub-bound challenge
+    signature_bytes = signing_key.sign(login_message_v2(hub_id=settings.HUB_ID, challenge=challenge_str)).signature
     signature_b64 = base64.b64encode(signature_bytes).decode('utf-8')
 
     # 4. Login
     login_data = {
+        "auth_version": 2,
         "pid": user_pid,
         "challenge": challenge_str,
         "signature": signature_b64
@@ -970,12 +971,12 @@ async def auth_user(client: AsyncClient):
     assert response.status_code == 200
     challenge_str = response.json()["challenge"]
 
-    login_signature_b64 = base64.b64encode(signing_key.sign(challenge_str.encode("utf-8")).signature).decode(
+    login_signature_b64 = base64.b64encode(signing_key.sign(login_message_v2(hub_id=settings.HUB_ID, challenge=challenge_str)).signature).decode(
         "utf-8"
     )
     response = await client.post(
         "/api/v1/auth/login",
-        json={"pid": user_pid, "challenge": challenge_str, "signature": login_signature_b64},
+        json={"auth_version": 2, "pid": user_pid, "challenge": challenge_str, "signature": login_signature_b64},
     )
     assert response.status_code == 200
     tokens = response.json()
@@ -1006,3 +1007,8 @@ def _routing_graph_cache_is_per_test():
     _reset()
     yield
     _reset()
+
+
+@pytest.fixture
+def admin_headers() -> dict[str, str]:
+    return {"X-Admin-Token": settings.ADMIN_TOKEN}

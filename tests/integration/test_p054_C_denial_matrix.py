@@ -42,6 +42,7 @@ PUBLIC: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/auth/login"): "login step 2: exchanges a signed challenge for tokens",
     ("POST", "/api/v1/auth/refresh"): "authenticated by the refresh token in its body, not by a header",
     ("POST", "/api/v1/participants"): "registration: the caller has no account yet",
+    ("GET", "/api/v1/hub-info"): "discovery before login",
     ("GET", "/api/v1/health"): "readiness probe",
     ("GET", "/api/v1/healthz"): "liveness probe",
     ("GET", "/api/v1/health/db"): "public database probe",
@@ -67,6 +68,11 @@ NO_TOKEN_STATUS_OVERRIDES: dict[tuple[str, str], tuple[int, str]] = {
 #: renamed guard, a broken dependency walk) fails instead of passing on fewer cases. Not a count.
 MUST_CONTAIN: dict[str, set[tuple[str, str]]] = {
     "admin": {
+        ("GET", "/api/v1/clearing/cycles"),
+        ("POST", "/api/v1/clearing/auto"),
+        ("GET", "/api/v1/participants"),
+        ("GET", "/api/v1/participants/search"),
+        ("GET", "/api/v1/participants/{pid:path}"),
         ("PATCH", "/api/v1/admin/config"),
         ("POST", "/api/v1/admin/participants/{pid}/freeze"),
         ("POST", "/api/v1/admin/participants/{pid}/unfreeze"),
@@ -87,8 +93,6 @@ MUST_CONTAIN: dict[str, set[tuple[str, str]]] = {
         ("POST", "/api/v1/payments"),
         ("GET", "/api/v1/payments"),
         ("GET", "/api/v1/payments/{tx_id}"),
-        ("GET", "/api/v1/clearing/cycles"),
-        ("POST", "/api/v1/clearing/auto"),
         ("GET", "/api/v1/equivalents"),
         ("GET", "/api/v1/participants/me"),
         ("PATCH", "/api/v1/participants/me"),

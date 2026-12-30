@@ -1,6 +1,6 @@
 """044 `T4406` (closing §19.5 review of 044, class 1): the hub-wide clearing routes refuse where simulator use is detected.
 
-`GET /api/v1/clearing/cycles` and `POST /api/v1/clearing/auto` authenticate ANY participant, and a participant token
+`GET /api/v1/clearing/cycles` and `POST /api/v1/clearing/auto` used to authenticate ANY participant before 056, and a participant token
 is free (self-registration `POST /participants` + challenge/sign). Neither is limited to a run: the diagnostics
 answer with the plan of the WHOLE equivalent (participant ids and debt amounts), the pass clears it hub-wide
 (`allowed_participant_pids=None`). On a server with per-visitor simulator runs, visitor B therefore read visitor A's
@@ -13,7 +13,7 @@ The fix applies decision 9's detection (a `simulator_runs` row, or `SIMULATOR_DB
 is not asked and keeps working.
 
 * Reproducer: A's run holds a clearable cycle, B self-registers and calls both routes - RED before the fix (B sees
-  A's ids and amounts; A's cycle is cleared), refused after, A's debts unchanged.
+  A's ids and amounts; A's cycle is cleared). Since 056, B gets 403. Even the admin gets 409 on this stand.
 * Anti-vacuum: A's own `clearing-real` then clears that very cycle - the debts B could not touch WERE clearable.
 * Counter-checks: a standalone hub (no simulator use detected) - both routes answer and the pass clears its cycle;
   `SIMULATOR_DB_ENABLED = false` - refused with `simulator_persistence_disabled`.
@@ -136,7 +136,7 @@ def _reason(response) -> str | None:
 
 @pytest.mark.asyncio
 async def test_another_participant_cannot_read_or_clear_a_visitor_runs_cycle_through_the_global_routes(
-    client: AsyncClient, db_session, started, auth_user
+    client: AsyncClient, db_session, started, auth_user, admin_headers
 ) -> None:
     cookie_a, run_a, ids_a, cycle = await _a_run_with_a_clearable_cycle(client, db_session, started)
     cookie_b = await _anon(client)
@@ -147,16 +147,20 @@ async def test_another_participant_cannot_read_or_clear_a_visitor_runs_cycle_thr
     cycles = await client.get("/api/v1/clearing/cycles", params={"equivalent": "UAH"}, headers=b_token)
     auto = await client.post("/api/v1/clearing/auto", params={"equivalent": "UAH"}, headers=b_token)
 
+    assert cycles.status_code == auto.status_code == 403
+    assert all(pid not in cycles.text for pid in ids_a.values())
+    cycles = await client.get("/api/v1/clearing/cycles", params={"equivalent": "UAH"}, headers=admin_headers)
+    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": "UAH"}, headers=admin_headers)
     assert {
         "cycles": (cycles.status_code, _reason(cycles)),
-        "a_participants_shown_to_b": sorted(pid for pid in ids_a.values() if pid in cycles.text),
+        "a_participants_shown_to_admin": sorted(pid for pid in ids_a.values() if pid in cycles.text),
         "auto": (auto.status_code, _reason(auto)),
-        "a_debts_after_b": await _debts(db_session, ids_a.values()),
+        "a_debts_after_refusals": await _debts(db_session, ids_a.values()),
     } == {
         "cycles": (409, "simulator_real_runs_in_database"),
-        "a_participants_shown_to_b": [],
+        "a_participants_shown_to_admin": [],
         "auto": (409, "simulator_real_runs_in_database"),
-        "a_debts_after_b": cycle,
+        "a_debts_after_refusals": cycle,
     }
     assert cycles.json()["error"]["code"] == auto.json()["error"]["code"] == "E008"
 
@@ -181,30 +185,30 @@ async def _hub_debts(db_session) -> dict[str, Decimal]:
 
 @pytest.mark.asyncio
 async def test_on_a_standalone_hub_both_routes_answer_and_the_pass_clears_its_cycle(
-    client: AsyncClient, db_session, auth_user
+    client: AsyncClient, db_session, admin_headers
 ) -> None:
     await seed_graph(db_session, HUB_CODE, HUB)
     assert len(await _hub_debts(db_session)) == 3  # premise: a cycle to show and clear
 
-    cycles = await client.get("/api/v1/clearing/cycles", params={"equivalent": HUB_CODE}, headers=auth_user["headers"])
+    cycles = await client.get("/api/v1/clearing/cycles", params={"equivalent": HUB_CODE}, headers=admin_headers)
     assert cycles.status_code == 200, cycles.text
     assert sorted(edge["debt_id"] for cycle in cycles.json()["cycles"] for edge in cycle) == sorted(
         str(e.debt_id) for e in HUB
     )
-    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": HUB_CODE}, headers=auth_user["headers"])
+    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": HUB_CODE}, headers=admin_headers)
     assert auto.status_code == 200 and auto.json()["cleared_cycles"] == 1, auto.text
     assert await _hub_debts(db_session) == {}
 
 
 @pytest.mark.asyncio
 async def test_without_simulator_persistence_both_routes_are_refused(
-    client: AsyncClient, db_session, auth_user, monkeypatch
+    client: AsyncClient, db_session, admin_headers, monkeypatch
 ) -> None:
     await seed_graph(db_session, HUB_CODE, HUB)
     monkeypatch.setattr(settings, "SIMULATOR_DB_ENABLED", False)
 
-    cycles = await client.get("/api/v1/clearing/cycles", params={"equivalent": HUB_CODE}, headers=auth_user["headers"])
-    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": HUB_CODE}, headers=auth_user["headers"])
+    cycles = await client.get("/api/v1/clearing/cycles", params={"equivalent": HUB_CODE}, headers=admin_headers)
+    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": HUB_CODE}, headers=admin_headers)
 
     assert (cycles.status_code, _reason(cycles), auto.status_code, _reason(auto)) == (
         409,
@@ -217,7 +221,7 @@ async def test_without_simulator_persistence_both_routes_are_refused(
 
 @pytest.mark.asyncio
 async def test_a_run_recorded_during_the_pass_ends_it_at_the_next_snapshot_with_its_progress(
-    client: AsyncClient, db_session, auth_user, monkeypatch
+    client: AsyncClient, db_session, admin_headers, monkeypatch
 ) -> None:
     """The guard reads every snapshot of the pass, not only the first: a run recorded after a cycle committed ends
     the pass at the confirming re-plan - 200 `interrupted`, `reason: error`, the refusal in `error` (E008 with the
@@ -238,7 +242,7 @@ async def test_a_run_recorded_during_the_pass_ends_it_at_the_next_snapshot_with_
         return amount
 
     monkeypatch.setattr(ClearingService, "execute_occurrence", execute_then_a_run_is_recorded)
-    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": HUB_CODE}, headers=auth_user["headers"])
+    auto = await client.post("/api/v1/clearing/auto", params={"equivalent": HUB_CODE}, headers=admin_headers)
 
     assert auto.status_code == 200, auto.text
     body = auto.json()

@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 
 _SECURE_NON_DEV_SETTINGS = {
+    "HUB_ID": "guardrails-test",
     "JWT_SECRET": "jwt-7f12a6c90de34b58a1c772dc3405f011",
     "ADMIN_TOKEN": "admin-92cbe2405db74a09baf03a9086e110d8",
     "SIMULATOR_SESSION_SECRET": "session-287be5604a1f45fd889014d0016a5c71",
@@ -377,6 +378,46 @@ def test_non_dev_accepts_configured_security_values() -> None:
     configured = Settings(_env_file=None, ENV="prod", **_SECURE_NON_DEV_SETTINGS)
 
     assert configured.ENV == "prod"
+    assert configured.HUB_DISPLAY_NAME == configured.HUB_ID == "guardrails-test"
+    assert configured.AUTH_ALLOW_LEGACY_RAW_CHALLENGE is False
+
+
+def test_hub_identity_and_login_defaults(monkeypatch) -> None:
+    from app.config import Settings
+
+    for field in ("HUB_ID", "HUB_DISPLAY_NAME", "AUTH_ALLOW_LEGACY_RAW_CHALLENGE"):
+        monkeypatch.delenv(field, raising=False)
+    local = Settings(_env_file=None, ENV="dev")
+    assert local.HUB_DISPLAY_NAME == local.HUB_ID == "hub-dev-local"
+    assert local.AUTH_ALLOW_LEGACY_RAW_CHALLENGE is True
+    secure = _SECURE_NON_DEV_SETTINGS.copy()
+    del secure["HUB_ID"]
+    with pytest.raises(RuntimeError, match="HUB_ID"):
+        Settings(_env_file=None, ENV="staging", **secure)
+    with pytest.raises(ValidationError, match="HUB_ID"):
+        Settings(_env_file=None, ENV="test", HUB_ID="Invalid Name")
+
+
+@pytest.mark.parametrize("epoch", [True, 1.5, "1.0", "0"])
+def test_hub_epoch_requires_positive_integer(epoch) -> None:
+    from app.config import Settings
+
+    with pytest.raises(ValidationError, match="HUB_LEDGER_EPOCH"):
+        Settings(_env_file=None, ENV="test", HUB_LEDGER_EPOCH=epoch)
+
+
+def test_public_origins_are_normalized_from_environment(monkeypatch) -> None:
+    from app.config import Settings
+
+    monkeypatch.setenv("CORS_PUBLIC_API_ORIGINS", "*")
+    assert Settings(_env_file=None, ENV="test").CORS_PUBLIC_API_ORIGINS == ["*"]
+    monkeypatch.setenv("CORS_PUBLIC_API_ORIGINS", "https://Board.Example:443, http://host:8000")
+    assert Settings(_env_file=None, ENV="test").CORS_PUBLIC_API_ORIGINS == [
+        "https://board.example", "http://host:8000"
+    ]
+    monkeypatch.setenv("CORS_PUBLIC_API_ORIGINS", "https://board.example/not-an-origin")
+    with pytest.raises(ValidationError, match="CORS_PUBLIC_API_ORIGINS"):
+        Settings(_env_file=None, ENV="test")
 
 
 @pytest.mark.parametrize(

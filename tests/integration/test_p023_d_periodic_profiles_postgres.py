@@ -59,6 +59,7 @@ async def _profile(monkeypatch, db_session, env: dict[str, str]):
         profile.update(
             {
                 "JWT_SECRET": "p023d-" + "j" * 40,
+                "HUB_ID": "periodic-test",
                 "ADMIN_TOKEN": "p023d-" + "a" * 40,
                 "SIMULATOR_SESSION_SECRET": "p023d-" + "s" * 40,
                 "SIMULATOR_CSRF_ORIGIN_ALLOWLIST": "https://hub.example",
@@ -101,7 +102,7 @@ async def test_hub_profile_starts_the_loop_and_clears_an_eligible_debt(db_sessio
     app = _app()
     try:
         main._start_configured_background_tasks(app)
-        assert [t.get_name() for t in app.state._bg_tasks] == ["geo:clearing"]
+        assert [t.get_name() for t in app.state._bg_tasks] == ["geo:auth_cleanup", "geo:clearing"]
         cleared = await _until(lambda: _is_zero(factory))
     finally:
         await _stop(app)
@@ -122,7 +123,8 @@ async def test_simulator_profile_does_not_start_the_loop(db_session, monkeypatch
     app = _app()
     try:
         main._start_configured_background_tasks(app)
-        assert app.state._bg_tasks == [] and "clearing" not in app.state.background_jobs
+        assert [t.get_name() for t in app.state._bg_tasks] == ["geo:auth_cleanup"]
+        assert "clearing" not in app.state.background_jobs
         await asyncio.sleep(0.5)
     finally:
         await _stop(app)

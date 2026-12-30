@@ -140,7 +140,7 @@ async def _committed_clearings(db_session) -> int:
         pytest.param(4, id="additional_4cycle_not_a_ladder_discriminator"),
     ],
 )
-async def test_amount_first_executes_the_long_cycle_over_a_shared_edge(db_session, client, auth_headers, long_len) -> None:
+async def test_amount_first_executes_the_long_cycle_over_a_shared_edge(db_session, client, admin_headers, long_len) -> None:
     """REWRITTEN 2026-09-28, programme 023 slice (d) (spec 023, Verification plan §3, R-020-1): the target is no
     longer "amount first" but the flow objective - `V_edge` on the debts equals the exhaustive oracle's optimum -
     through the production entry `POST /clearing/auto`. On this stand the optimum IS the long cycle at 100 (500 for
@@ -159,7 +159,7 @@ async def test_amount_first_executes_the_long_cycle_over_a_shared_edge(db_sessio
     assert oracle == 100 * long_len, oracle
 
     before = await fresh_read(db_session, positive_debt_total, _LADDER_EQ)
-    response = await auto_clear_http(client, auth_headers, _LADDER_EQ)
+    response = await auto_clear_http(client, admin_headers, _LADDER_EQ)
     assert response.status_code == 200, response.text
     cleared = response.json()["cleared_cycles"]
     occurrences = await fresh_read(db_session, _committed_clearings)

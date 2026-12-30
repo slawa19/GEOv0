@@ -25,7 +25,7 @@ async def list_participants(
     page: Optional[int] = Query(None, ge=1),
     per_page: Optional[int] = Query(None, ge=1, le=200),
     db: AsyncSession = Depends(deps.get_db),
-    current_participant: Participant = Depends(deps.get_current_participant),
+    _admin: None = Depends(deps.require_admin),
 ):
     service = ParticipantService(db)
     effective_limit = per_page or limit
@@ -48,7 +48,7 @@ async def search_participants(
     page: Optional[int] = Query(None, ge=1),
     per_page: Optional[int] = Query(None, ge=1, le=200),
     db: AsyncSession = Depends(deps.get_db),
-    current_participant: Participant = Depends(deps.get_current_participant),
+    _admin: None = Depends(deps.require_admin),
 ):
     service = ParticipantService(db)
     effective_limit = per_page or limit
@@ -69,10 +69,11 @@ async def search_participants(
     status_code=status.HTTP_201_CREATED,
     # 054-E-2: declared here as in api/openapi.yaml.
     responses={
+        400: {"model": ErrorEnvelope, "description": "Invalid registration"},
         409: {
             "model": ErrorEnvelope,
             "description": "A participant with this pid or public key already exists (E008)",
-        }
+        },
     },
 )
 async def register_participant(
@@ -108,7 +109,7 @@ async def update_current_participant(
 async def get_participant(
     pid: str,
     db: AsyncSession = Depends(deps.get_db),
-    current_participant: Participant = Depends(deps.get_current_participant),
+    _admin: None = Depends(deps.require_admin),
 ):
     service = ParticipantService(db)
     return await service.get_participant(pid)

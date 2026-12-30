@@ -24,7 +24,7 @@ from app.schemas.payment import (
     PaymentsList,
 )
 from app.db.models.participant import Participant
-from app.utils.exceptions import BadRequestException, GeoException
+from app.utils.exceptions import BadRequestException, ForbiddenException, GeoException
 from app.utils.validation import parse_money_amount, require_money_step
 
 router = APIRouter()
@@ -67,20 +67,33 @@ async def check_capacity(
     return payment_router.check_capacity(current_participant.pid, to, amount_decimal)
 
 
-@router.get("/max-flow", response_model=MaxFlowResponse)
+@router.get(
+    "/max-flow",
+    response_model=MaxFlowResponse,
+    responses={400: {"model": ErrorEnvelope}, 403: {"model": ErrorEnvelope}},
+)
 async def get_max_flow(
-    to: str,
     equivalent: str,
+    to: Optional[str] = None,
+    from_: Optional[str] = Query(default=None, alias="from"),
     session: AsyncSession = Depends(deps.get_db),
     current_participant: Participant = Depends(deps.get_current_participant),
 ):
-    """
-    Estimate maximum transferable amount and diagnostics.
-    """
+    """Estimate a transfer to or from the authenticated participant."""
+    if from_ is None and to is None:
+        raise BadRequestException("Specify from or to")
+
+    caller = current_participant.pid
+    payer = caller if from_ is None else from_
+    payee = caller if to is None else to
+    if caller not in (payer, payee):
+        raise ForbiddenException("You must be a party to the transfer")
+    if payer == payee:
+        raise BadRequestException("Cannot pay to yourself")
+
     payment_router = PaymentRouter(session)
     await payment_router.build_graph(equivalent)
-
-    return payment_router.calculate_max_flow(current_participant.pid, to)
+    return payment_router.calculate_max_flow(payer, payee)
 
 
 @router.post("", response_model=PaymentResult)

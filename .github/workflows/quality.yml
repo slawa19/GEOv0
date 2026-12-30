@@ -308,6 +308,35 @@ jobs:
         shell: bash
         run: docker build --file docker/Dockerfile --tag "$PHASE1_IMAGE" .
 
+      - name: Sign a temporary public hub descriptor for production startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .local-run/phase1-hub
+          docker run --rm --interactive --entrypoint python \
+            --volume "$PWD/.local-run/phase1-hub:/out" "$PHASE1_IMAGE" - <<'PY'
+          import base64, json, time
+          from pathlib import Path
+          from nacl.signing import SigningKey
+          from app.core.auth.canonical import canonical_json
+
+          key = SigningKey.generate()
+          now = int(time.time())
+          descriptor = {
+              "domain": "geo-hub-descriptor-v1", "hub_id": "phase1-smoke",
+              "revision": 1, "ledger_epoch": 1, "issued_at": now, "expires_at": now + 3600,
+              "api_endpoints": ["https://one.phase1.invalid", "https://two.phase1.invalid"],
+          }
+          signature = key.sign(canonical_json(descriptor)).signature
+          Path("/out/descriptor.json").write_text(json.dumps({
+              "descriptor": descriptor, "root_sig_b64": base64.b64encode(signature).decode()
+          }))
+          Path("/out/hub.env").write_text(
+              "HUB_ID=phase1-smoke\nHUB_DESCRIPTOR_PATH=/run/geo-hub/descriptor.json\n"
+              "HUB_ROOT_PUBKEY_B64=" + base64.b64encode(bytes(key.verify_key)).decode() + "\n"
+          )
+          PY
+
       - name: Resolve the repository single Alembic head
         shell: bash
         run: |
@@ -404,6 +433,8 @@ jobs:
             --network "$PHASE1_NETWORK" \
             --publish 127.0.0.1:18080:8000 \
             --env ENV=prod \
+            --env-file .local-run/phase1-hub/hub.env \
+            --volume "$PWD/.local-run/phase1-hub:/run/geo-hub:ro" \
             --env "DATABASE_URL=${database_url}" \
             --env REDIS_ENABLED=false \
             --env "JWT_SECRET=${PHASE1_JWT_SECRET}" \
@@ -513,6 +544,8 @@ jobs:
             --network "$PHASE1_NETWORK" \
             --publish 127.0.0.1:18080:8000 \
             --env ENV=prod \
+            --env-file .local-run/phase1-hub/hub.env \
+            --volume "$PWD/.local-run/phase1-hub:/run/geo-hub:ro" \
             --env "DATABASE_URL=${database_url}" \
             --env REDIS_ENABLED=false \
             --env "JWT_SECRET=${PHASE1_JWT_SECRET}" \
@@ -554,6 +587,8 @@ jobs:
             --network "$PHASE1_NETWORK" \
             --publish 127.0.0.1:18080:8000 \
             --env ENV=prod \
+            --env-file .local-run/phase1-hub/hub.env \
+            --volume "$PWD/.local-run/phase1-hub:/run/geo-hub:ro" \
             --env "DATABASE_URL=${database_url}" \
             --env REDIS_ENABLED=false \
             --env "JWT_SECRET=${PHASE1_JWT_SECRET}" \

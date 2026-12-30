@@ -352,7 +352,7 @@ async def test_clearing_in_a_deactivated_equivalent_is_refused_and_keeps_the_deb
     assert await _debt_totals(db_session, code) == (3, Decimal("30.00")), "premise: no cycle to clear"
 
     await _set_active(client, code, False)
-    resp = await client.post(f"/api/v1/clearing/auto?equivalent={code}", headers=a["headers"])
+    resp = await client.post(f"/api/v1/clearing/auto?equivalent={code}", headers=ADMIN)
 
     _assert_stop_refusal(resp, code)
     db_session.expire_all()
@@ -360,7 +360,7 @@ async def test_clearing_in_a_deactivated_equivalent_is_refused_and_keeps_the_deb
 
     # Control: the same cycle clears once the stop is lifted.
     await _set_active(client, code, True)
-    resp = await client.post(f"/api/v1/clearing/auto?equivalent={code}", headers=a["headers"])
+    resp = await client.post(f"/api/v1/clearing/auto?equivalent={code}", headers=ADMIN)
     assert resp.status_code == 200, resp.text
     assert resp.json()["cleared_cycles"] == 1
     db_session.expire_all()
