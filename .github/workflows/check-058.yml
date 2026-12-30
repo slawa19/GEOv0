@@ -1,0 +1,130 @@
+name: Verify GEO 058 production settings and Redis
+on:
+  push:
+    branches: ['ci/058-compose-redis']
+permissions:
+  contents: read
+jobs:
+  container-smoke:
+    name: Compose mount and actual Redis limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: 86c4ef29603b071edd93013d05f696e6b0a1c280
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Create task-local names and ephemeral secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          suffix="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          db_password="$(openssl rand -hex 32)"
+          jwt_secret="$(openssl rand -hex 32)"
+          admin_token="$(openssl rand -hex 32)"
+          simulator_secret="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' \
+            "$db_password" "$jwt_secret" "$admin_token" "$simulator_secret"
+
+          {
+            echo "PHASE1_NETWORK=geov0-phase1-${suffix}"
+            echo "PHASE1_POSTGRES=geov0-phase1-postgres-${suffix}"
+            echo "PHASE1_APP=geov0-phase1-app-${suffix}"
+            echo "PHASE1_IMAGE=geov0-phase1-container-smoke:${GITHUB_SHA}"
+            echo "PHASE1_DB_PASSWORD=${db_password}"
+            echo "PHASE1_JWT_SECRET=${jwt_secret}"
+            echo "PHASE1_ADMIN_TOKEN=${admin_token}"
+            echo "PHASE1_SIMULATOR_SECRET=${simulator_secret}"
+          } >> "$GITHUB_ENV"
+
+      - name: Build canonical production-like image
+        shell: bash
+        run: docker compose -p hub058 -f docker-compose.yml build app && docker tag hub058-app "$PHASE1_IMAGE"
+
+      - name: Sign a temporary public hub descriptor for production startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .local-run/phase1-hub
+          docker run --rm --interactive --entrypoint python \
+            --volume "$PWD/.local-run/phase1-hub:/out" "$PHASE1_IMAGE" - <<'PY'
+          import base64, json, time
+          from pathlib import Path
+          from nacl.signing import SigningKey
+          from app.core.auth.canonical import canonical_json
+
+          key = SigningKey.generate()
+          now = int(time.time())
+          descriptor = {
+              "domain": "geo-hub-descriptor-v1", "hub_id": "phase1-smoke",
+              "revision": 1, "ledger_epoch": 1, "issued_at": now, "expires_at": now + 3600,
+              "api_endpoints": ["https://one.phase1.invalid", "https://two.phase1.invalid"],
+          }
+          signature = key.sign(canonical_json(descriptor)).signature
+          Path("/out/descriptor.json").write_text(json.dumps({
+              "descriptor": descriptor, "root_sig_b64": base64.b64encode(signature).decode()
+          }))
+          Path("/out/hub.env").write_text(
+              "HUB_ID=phase1-smoke\nHUB_DESCRIPTOR_PATH=/run/geo-hub/descriptor.json\n"
+              "HUB_ROOT_PUBKEY_B64=" + base64.b64encode(bytes(key.verify_key)).decode() + "\n"
+          )
+          PY
+
+      - name: Verify the actual Compose bind mount and signed descriptor in prod
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source .local-run/phase1-hub/hub.env
+          set +a
+          export HUB_DESCRIPTOR_PATH="$PWD/.local-run/phase1-hub/descriptor.json"
+          export ENV=prod JWT_SECRET="$PHASE1_JWT_SECRET" ADMIN_TOKEN="$PHASE1_ADMIN_TOKEN" SIMULATOR_SESSION_SECRET="$PHASE1_SIMULATOR_SECRET"
+          export SIMULATOR_CSRF_ORIGIN_ALLOWLIST=https://one.phase1.invalid
+          export TRUSTED_PROXY_IPS=127.0.0.1,192.0.2.16/28
+          docker compose -p hub058 -f docker-compose.yml run --rm -T --no-deps --entrypoint python app - <<'PY'
+          from app.config import settings
+          from app.core.hub import load_hub_descriptor
+          assert settings.ENV == 'prod'
+          assert settings.HUB_DESCRIPTOR_PATH == '/run/geo-hub/descriptor.json'
+          assert load_hub_descriptor(settings).descriptor.hub_id == 'phase1-smoke'
+          assert any(x.split()[4] == settings.HUB_DESCRIPTOR_PATH and 'ro' in x.split()[5].split(',') for x in open('/proc/self/mountinfo'))
+          print("Signed descriptor accepted from read-only Compose mount")
+          PY
+
+          docker compose -p hub058 -f docker-compose.yml up --wait --wait-timeout 180
+          docker compose -p hub058 -f docker-compose.yml exec -T app python - <<'PY'
+          import urllib.request as u, urllib.error, json, time, re
+          import redis
+          from app.config import settings
+          from app.api.deps import _rate_limit_identity
+          assert settings.PRIVACY_REDACT_CLIENT_IP is True
+          assert len(settings.TRUSTED_PROXY_IPS)==2
+          assert b'--no-access-log' in open('/proc/1/cmdline','rb').read()
+          assert b'--no-proxy-headers' in open('/proc/1/cmdline','rb').read()
+          db=redis.from_url(settings.REDIS_URL,decode_responses=True)
+          def request(ip):
+              try:
+                  with u.urlopen(u.Request('http://127.0.0.1:8000/api/v1/healthz',headers={'X-Forwarded-For':ip}),timeout=5) as r: return r.status
+              except urllib.error.HTTPError as e: return e.code
+          a,b='198.51.100.11','198.51.100.12'
+          if time.time()%60>55: time.sleep(61-time.time()%60)
+          assert all(request(a)==200 for _ in range(settings.RATE_LIMIT_REQUESTS_PER_WINDOW))
+          assert request(a)==429 and request(b)==200
+          keys=list(db.scan_iter('rl:*'))
+          for ip in (a,b):
+              matching=[k for k in keys if k.startswith('rl:'+_rate_limit_identity(ip)+':')]
+              assert matching and db.ttl(matching[0])>0
+          assert all(re.fullmatch(r'rl:[0-9a-f]{32}:[0-9]+',k) for k in keys)
+          print("Redis confirmed HTTP 429 for A and 200 for B, both pseudonyms and TTL verified")
+          PY
+      - name: Stop the ephemeral stack
+        if: always()
+        run: docker compose -p hub058 -f docker-compose.yml down -v
