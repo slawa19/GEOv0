@@ -110,6 +110,11 @@ def test_privacy_defaults_and_explicit_overrides(
     assert configured.TRUSTED_PROXY_IPS == []
 
 
+def test_compose_empty_proxy_list_ignores_forwarding(settings_kwargs, monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXY_IPS", "")
+    assert Settings(ENV="prod", **settings_kwargs).TRUSTED_PROXY_IPS == []
+
+
 def test_trusted_proxy_csv_from_environment_and_privacy_override(
     settings_kwargs, monkeypatch
 ):
