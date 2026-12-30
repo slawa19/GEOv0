@@ -51,8 +51,13 @@ def call(client, path, auth=None, body=None, expected=200):
 
 @contextmanager
 def hub(label, port, directory):
-    raw_url = os.environ[f"H1_DB_{label}"]
-    _require_postgresql_database_url(raw_url)
+    env_name = f"H1_DB_{label}"
+    raw_url = os.environ[env_name]
+    try:
+        _require_postgresql_database_url(raw_url)
+    except RuntimeError:
+        raise RuntimeError(f"Invalid {env_name}") from None
+    check(raw_url == raw_url.strip(), f"Invalid {env_name}")
     url = make_url(raw_url)
     check(
         (url.host, url.port, url.database, bool(url.query))
