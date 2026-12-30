@@ -267,7 +267,7 @@ async def main(mode):
             await seed(admin)
         if mode == "seed":
             return
-    gw = 2 if mode == "read2" else 1
+    gw = 2 if mode in ("read2", "after") else 1
     external = dict(
         base_url=f"https://gw{gw}.localhost:1846{gw}/api/v1/",
         verify="/run/l1/tls.crt",
@@ -289,6 +289,10 @@ async def main(mode):
             if mode == "after":
                 state["after"] = await payment(client, key, auth, b, 1)
                 await read(client, auth, state["after"], a, b, 1)
+            elif mode == "cross":
+                await read(client, auth, state["after"], a, b, 1)
+                print("gw2 write confirmed via gw1")
+                return
             elif mode in ("read1", "read2"):
                 await read(client, auth, state["payments"][0], a, b, 10)
                 print(mode, "committed payment confirmed")

@@ -11,10 +11,14 @@ recovery() { bash docker/l1/recovery.sh "$@"; }
 ledger() { dc exec -T app python /run/l1/verify_ledger.py "$@"; }
 
 logs() {
-    local svc
-    for svc in gw1 gw2 app; do
-        dc logs --no-color "$svc" >> "$L1_DIR/$svc.log"
-        test -s "$L1_DIR/$svc.log"
+    local svc id snapshot
+    mkdir -p "$L1_DIR/snapshots"
+    for svc in "$@"; do
+        id=$(dc ps -aq "$svc")
+        snapshot="$L1_DIR/snapshots/$svc-$id"
+        docker logs --timestamps "$id" > "$snapshot" 2>&1
+        test -s "$snapshot"
+        LC_ALL=C sort "$L1_DIR/snapshots/$svc-"* > "$L1_DIR/$svc.log"
         if grep -Eq '198\.51\.100\.|L1-Ledger-UA|device_info|L1-secret|380001234567|4111111111111111' "$L1_DIR/$svc.log"; then
             echo "Privacy marker in $svc" >&2
             return 1
@@ -33,14 +37,14 @@ up() {
     echo "Connection: $L1_DIR/connection.json"
 }
 rotate() {
-    logs
+    logs gw1 gw2 app
     dc stop gw1
     passport rotate
     dc up -d --no-deps --force-recreate --wait app
     passport check 2
 }
 restore() {
-    logs
+    logs gw1 gw2 app
     recovery restore
     sed -i 's/^CLEARING_PERIODIC_ENABLED=true$/CLEARING_PERIODIC_ENABLED=false/' "$L1_DIR/.env"
     dc up -d --no-deps --wait app
@@ -48,6 +52,7 @@ restore() {
 resume() {
     ledger integrity
     echo "verify/status/summary healthy, no hold, periodic clearing paused"
+    logs app
     passport epoch
     sed -i 's/^CLEARING_PERIODIC_ENABLED=false$/CLEARING_PERIODIC_ENABLED=true/' "$L1_DIR/.env"
     dc up -d --wait app
@@ -103,14 +108,16 @@ test_all() {
     recovery base
     recovery target
     ledger after < "$L1_DIR/ring.json" > "$L1_DIR/after.json"
+    ledger cross < "$L1_DIR/after.json"
     restore
     ledger verify < "$L1_DIR/after.json"
     resume
-    logs
+    logs gw1 gw2 app
     echo 'L1 isolated hub drill passed'
 }
 case ${1:-} in
-    up|rotate|restore|resume|logs) "$1" ;;
+    up|rotate|restore|resume) "$1" ;;
+    logs) logs gw1 gw2 app ;;
     base|target) recovery "$1" ;;
     return-gw1) dc up -d --no-deps --wait gw1; passport check 1 2 ;;
     down)
