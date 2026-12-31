@@ -117,12 +117,15 @@ Start-Process http://localhost:8000/docs
 GEOv0/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py              # Точка входа FastAPI
-│   ├── config.py            # Конфигурация
+│   ├── hub_app.py           # Точка входа GEO Core (поставка)
+│   ├── main.py              # Точка входа разработки, Core и симулятор
+│   ├── application.py       # Общая сборка приложения
+│   ├── settings.py          # Настройки Core
+│   ├── config.py            # Настройки разработки, Core и симулятор
 │   │
-│   ├── api/                 # HTTP/WebSocket endpoints
+│   ├── api/                 # HTTP endpoints
+│   │   ├── router.py        # Главный роутер Core
 │   │   ├── v1/              # Версия API
-│   │   │   ├── router.py    # Главный роутер
 │   │   │   ├── auth.py
 │   │   │   ├── participants.py
 │   │   │   ├── trustlines.py
@@ -136,7 +139,8 @@ GEOv0/
 │   │   ├── trustlines/
 │   │   ├── payments/
 │   │   ├── clearing/
-│   │   └── events/          # Event bus
+│   │   ├── ledger/          # Книга и сверка
+│   │   └── simulator/       # Симулятор, только разработка
 │   │
 │   ├── schemas/             # Pydantic схемы (API DTO)
 │   │   ├── participant.py
@@ -154,10 +158,14 @@ GEOv0/
 ├── migrations/              # Alembic миграции
 ├── tests/                   # Тесты
 ├── admin-ui/                # Admin UI (Vue 3 + TypeScript + Vite)
+├── simulator-ui/v2/         # Интерфейс симулятора
+├── delivery/                # Сборка поставки
 ├── docs/                    # Документация
 ├── docker/                  # Docker файлы
 │
-├── requirements.txt         # Backend runtime deps (pinned)
+├── requirements-core.txt    # Зависимости GEO Core
+├── requirements-tools.txt   # Зависимости миграций и утилит
+├── requirements.txt         # Полный набор разработки
 ├── requirements-dev.txt     # Backend dev deps (pinned)
 └── README.md
 ```
@@ -172,8 +180,8 @@ GEOv0/
 │           Core Layer                │  ← Бизнес-логика
 │  (app/core/)                        │     Services, Engines
 ├─────────────────────────────────────┤
-│          Models Layer               │  ← Pydantic модели
-│  (app/models/)                      │     DTO, схемы
+│          Schemas Layer              │  ← Pydantic модели
+│  (app/schemas/)                     │     DTO, схемы
 ├─────────────────────────────────────┤
 │            DB Layer                 │  ← SQLAlchemy
 │  (app/db/)                          │     ORM модели, сессии

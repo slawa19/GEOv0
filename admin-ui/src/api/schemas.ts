@@ -15,7 +15,7 @@ import type { VizColorKey } from '../types/domain'
  */
 export const DecimalString = z.string()
 
-// The closed set the server emits (`app/core/admin/viz_rules.py`): a type, a status, the debtor gradient bins.
+// The closed set the server emits (`app/core/viz_rules.py`): a type, a status, the debtor gradient bins.
 const VIZ_COLOR_KEY = /^(?:person|business|debt|debt-[0-8]|suspended|left|deleted)$/
 const VizColorKeySchema = z.custom<VizColorKey>((v) => typeof v === 'string' && VIZ_COLOR_KEY.test(v))
 

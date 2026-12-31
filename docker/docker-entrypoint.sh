@@ -12,7 +12,7 @@ if [ -z "${DATABASE_URL:-}" ]; then
 fi
 
 case "$DATABASE_URL" in
-  # The application's own settings accept postgresql+asyncpg only (017 T1704, app/config.py); a
+  # The application's own settings accept postgresql+asyncpg only (017 T1704, app/settings.py); a
   # plain postgresql:// would pass here and be refused one step later by the migration entry.
   postgresql+asyncpg://*) ;;
   *)

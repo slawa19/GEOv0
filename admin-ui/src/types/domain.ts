@@ -6,7 +6,7 @@ export type ParticipantsStats = {
   total_participants: number
 }
 
-/** The node colour key the server computes for a participant (`app/core/admin/viz_rules.py`); a closed set. */
+/** The node colour key the server computes for a participant (`app/core/viz_rules.py`); a closed set. */
 export type VizColorKey =
   | 'person'
   | 'business'

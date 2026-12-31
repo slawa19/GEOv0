@@ -1,4 +1,4 @@
-"""Post-processing of the generated OpenAPI document (moved out of `app/main.py` by 032 `S3`, unchanged).
+"""Post-processing of the generated OpenAPI document (032 `S3`, shared by Core and development since 060).
 
 `get_openapi` learns a response only from `responses=` on a route decorator. Three things the
 application answers are not there, so they are added here to the generated document, each derived
@@ -363,7 +363,7 @@ def declare_internal_error_status(app: FastAPI, document: dict) -> None:
     """Declare 500 on every operation, because every operation can answer it (054-E-10, variant A, 2026-10-30).
 
     The sibling of `declare_rate_limit_status` and `declare_auth_statuses`. The 500 is the catch-all
-    `unhandled_exception_handler` (`app/main.py`): an exception no other handler answers, on any route, is answered
+    `unhandled_exception_handler` (`app/application.py`): an exception no other handler answers, on any route, is answered
     with `ErrorEnvelope` and E010 (and a `GeoException` with the internal code is answered the same way by
     `geo_exception_handler`). `get_openapi` cannot know about a handler, so the status was declared on 3 operations
     of 85 while every one of them could return it.

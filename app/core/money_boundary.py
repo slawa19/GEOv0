@@ -271,7 +271,7 @@ class MoneyBoundary:
         The line locks hold only if every statement after a lock wait reads what the holder committed. A
         REPEATABLE READ or SERIALIZABLE transaction took its snapshot before the wait: it reads the debt as it was
         before the holder's commit (both directions of a fresh pair end up written, `T2703` stand 1), and SSI
-        does not see a READ COMMITTED partner. The application engine is fenced to READ COMMITTED (`app/config.py`),
+        does not see a READ COMMITTED partner. The application engine is fenced to READ COMMITTED (`app/settings.py`),
         so this guards a session HANDED IN by a caller at another level.
 
         It reads the ACTUAL level (`SHOW transaction_isolation`, which opens the transaction at the level it will

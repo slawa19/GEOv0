@@ -1538,7 +1538,7 @@ async def bound_the_waits(session: Any) -> None:
     users, so the money writers' own timeouts are untouched. Called on every transaction the scheduled run
     opens: the listing, the verification snapshot (after `open_verification_snapshot`, whose isolation must be
     chosen before the first statement), the publication, and the reaction. The values and their measurements:
-    `INTEGRITY_DB_LOCK_TIMEOUT_MS` and `INTEGRITY_DB_STATEMENT_TIMEOUT_MS` in `app/config.py`.
+    `INTEGRITY_DB_LOCK_TIMEOUT_MS` and `INTEGRITY_DB_STATEMENT_TIMEOUT_MS` in `app/settings.py`.
     """
 
     from app.config import settings

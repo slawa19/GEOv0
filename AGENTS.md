@@ -98,7 +98,7 @@ Front-door и обязательный контракт для ИИ-агенто
 - Backend: Python 3.11, FastAPI, Pydantic v2, SQLAlchemy async, Alembic; PostgreSQL — единственный движок и для разработки, и для тестов (программа `017`, `DATABASE_URL` только `postgresql+asyncpg`).
 - Admin UI: Vue 3, TypeScript, Vite, Pinia, Element Plus; Vitest и Playwright.
 - Simulator UI v2: Vue 3, TypeScript, Vite, Vitest/happy-dom и Playwright (Node 22.13 в CI).
-- Точки входа: `app/main.py`, `api/openapi.yaml`, `scripts/run_local.ps1`, `scripts/run_full_stack.ps1`, `scripts/run_simulator_ui.ps1`, `pytest.ini`, `admin-ui/package.json`, `simulator-ui/v2/package.json`.
+- Точки входа: `app/hub_app.py` (поставляемый Core), `app/main.py` (разработка с симулятором), `api/openapi.yaml`, `scripts/run_local.ps1`, `scripts/run_full_stack.ps1`, `scripts/run_simulator_ui.ps1`, `pytest.ini`, `admin-ui/package.json`, `simulator-ui/v2/package.json`.
 
 ### Deterministic readiness check
 
