@@ -131,15 +131,9 @@ Canonical path — задокументированный repo entrypoint или
 
 ### Что реально проверяет CI (`.github/workflows/quality.yml`)
 
-| Job | Триггеры | Блокирует |
-|---|---|---|
-| `required-backend` (`verify_local.ps1 -BackendOnly` на `postgres:16`, ubuntu) | PR, push в main, dispatch, schedule | да |
-| `required-ui` (`verify_local.ps1 -UiOnly` + `-ToolingOnly -ToolingPartition powershell`, windows) | те же | да |
-| `ui-smoke` (Chromium smoke обоих UI; админка на `postgres:16` + сид `riverside-town-50`) | те же | да |
-| `static-diagnostics` (Ruff `app migrations`, `-ToolingPartition portable`, Black `app`) | те же | да (Black с 2026-10-30, `054 T5411`) |
-| `simulator-super-smoke`, `admin-e2e`, `simulator-visual-e2e`, `container-smoke` | только schedule / `workflow_dispatch` | — |
+[Карта заданий и триггеров](docs/ru/10-testing-framework.md#что-запускает-ci) описывает проверки PR и main, включая `dev-image-content`, и отдельные прогоны по расписанию или `workflow_dispatch`, включая `simulator-qa-stand`. Сверяйте состав с [workflow](.github/workflows/quality.yml).
 
-На обычном PR **не** проверяются полные Admin E2E, Simulator visual E2E и container-паритет (но блокирующий Playwright smoke идёт в `ui-smoke`). Ruff (`app migrations`) и Black (`app`) оба очищены и являются блокирующими CI-гейтами. Не заявляйте «CI green» или «все gates green» — называйте конкретный job, SHA и exit code.
+Ruff (`app migrations`) и Black (`app`) оба очищены и являются блокирующими CI-гейтами. Не заявляйте «CI green» или «все gates green» — называйте конкретный job, SHA и exit code.
 
 ### Команды проверок
 
