@@ -21,8 +21,8 @@ import httpx
 from nacl.signing import SigningKey
 from sqlalchemy.engine import make_url
 
-from app.config import _require_postgresql_database_url
 from app.core.auth.canonical import canonical_json, login_message_v2
+from app.settings import _require_postgresql_database_url
 
 
 def check(ok, message):
@@ -108,7 +108,7 @@ def hub(label, port, directory):
         sys.executable,
         "-m",
         "uvicorn",
-        "app.main:app",
+        "app.hub_app:app",
         "--host",
         "127.0.0.1",
         "--port",
