@@ -97,21 +97,6 @@
    Top / bottom HUD layout helpers (layout only)
    ────────────────────────────────────────────────────────────── */
 
-.ds-ov-row {
-  display: flex;
-  gap: var(--ds-space-3, 12px);
-  align-items: center;
-  pointer-events: auto;
-}
-
-.ds-ov-top-grid {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--ds-space-3, 12px);
-  align-items: start;
-  pointer-events: auto;
-}
-
 /* New unified HUD bars */
 .ds-ov-top-stack {
   display: flex;
@@ -134,38 +119,6 @@
   /* Wrapper divs (system-balance-bar, action-bar) must be flex
      so their inner HudBar stretches to fill the min-height. */
   display: flex;
-}
-
-.ds-ov-full {
-  grid-column: 1 / -1;
-}
-
-.ds-ov-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-3, 12px);
-  align-items: center;
-  min-width: 0;
-}
-
-.ds-ov-status {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-}
-
-.ds-ov-divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 2px 4px;
-  background: var(--ds-border);
-  opacity: 0.7;
-}
-
-.ds-ov-btn-group {
-  display: inline-flex;
-  gap: var(--ds-space-1, 4px);
-  align-items: center;
 }
 
 details.ds-ov-details > summary {
@@ -336,26 +289,6 @@ details[open].ds-ov-details > summary::after {
   overflow: auto;
 }
 
-/* Bottom-up dropdown (for BottomBar; TopBar is top-down by default). */
-.ds-ov-dropdown--up {
-  top: auto;
-  bottom: calc(100% + var(--ds-space-2, 8px));
-}
-
-.ds-ov-dropdown--right {
-  left: auto;
-  right: 0;
-}
-
-.ds-ov-dropdown--narrow {
-  min-width: var(--ds-ov-dropdown-narrow-minw);
-}
-
-.ds-ov-dropdown--fit-content {
-  width: max-content;
-  min-width: 0;
-}
-
 /* ──────────────────────────────────────────────────────────────
    Tooltip composition
    ────────────────────────────────────────────────────────────── */
@@ -390,28 +323,6 @@ details[open].ds-ov-details > summary::after {
   color: var(--ds-text-2);
   white-space: nowrap;
   font-family: var(--ds-font-mono);
-}
-
-.ds-ov-tooltip__divider {
-  height: 1px;
-  background: var(--ds-border-subtle);
-  margin: var(--ds-ov-tooltip-divider-margin-y) 0;
-}
-
-.ds-ov-tooltip__row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--ds-ov-tooltip-row-gap);
-  font-size: var(--ds-ov-tooltip-row-font-size);
-  opacity: var(--ds-ov-tooltip-row-opacity);
-}
-
-.ds-ov-tooltip__label {
-  opacity: var(--ds-ov-tooltip-label-opacity);
-}
-
-.ds-ov-tooltip__val {
-  font-family: var(--ds-font-mono, monospace);
 }
 
 .ds-ov-dev-perf__row {
