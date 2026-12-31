@@ -1,4 +1,3 @@
-import { computed, type ComputedRef } from 'vue'
 import type { GraphSnapshot } from '../types'
 import { equivalentPrecision } from '../config/equivalentPrecision'
 import { addMoney, formatMoney } from '../utils/money'
@@ -6,15 +5,6 @@ import { addMoney, formatMoney } from '../utils/money'
 type SelectedNodeEdgeStats = {
   inLimitText: string
   outLimitText: string
-}
-
-type UseSelectedNodeEdgeStatsDeps = {
-  getSnapshot: () => GraphSnapshot | null
-  getSelectedNodeId: () => string | null
-}
-
-type UseSelectedNodeEdgeStatsReturn = {
-  selectedNodeEdgeStats: ComputedRef<SelectedNodeEdgeStats | null>
 }
 
 /**
@@ -47,16 +37,4 @@ export function computeNodeEdgeStats(snapshot: GraphSnapshot, id: string): Selec
     inLimitText: formatMoney(inLimit, precision),
     outLimitText: formatMoney(outLimit, precision),
   }
-}
-
-export function useSelectedNodeEdgeStats(deps: UseSelectedNodeEdgeStatsDeps): UseSelectedNodeEdgeStatsReturn {
-  const selectedNodeEdgeStats = computed(() => {
-    const snapshot = deps.getSnapshot()
-    const id = deps.getSelectedNodeId()
-    if (!snapshot || !id) return null
-
-    return computeNodeEdgeStats(snapshot, id)
-  })
-
-  return { selectedNodeEdgeStats }
 }
