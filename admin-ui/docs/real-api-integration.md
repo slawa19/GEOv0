@@ -22,7 +22,9 @@ Why this is the recommended path here:
 
 ### Option A: use a dev proxy (only if you add Vite proxy config)
 If you prefer proxy-based dev (to avoid CORS), you must add `server.proxy` in `admin-ui/vite.config.ts`.
-The target is `http://127.0.0.1:18000` for the runner or `http://127.0.0.1:8000` for Docker. Then run `npm run dev`.
+The target is `http://127.0.0.1:18000` for the runner or `http://127.0.0.1:8000` for Docker.
+Set an empty `VITE_API_BASE_URL=` in `admin-ui/.env.local`: when the variable is absent, the UI calls
+`http://127.0.0.1:18000` directly and bypasses the proxy. Then run `npm run dev`.
 
 ## 3) Auth / headers
 OpenAPI indicates admin endpoints use an `X-Admin-Token` header (and often disable BearerAuth for admin routes).
