@@ -205,7 +205,7 @@ import { debugArgProblems, destinations, exclusionProblems, playwrightArgs, verd
  *   `debt-before-after.qa.ts`, two tests in the gate (`[ru]`, `[en]`): a payment and a clearing written in one call
  *   state "was 55.00 -> now 25.00", a status frame keeps the pair, a clearing that changes nothing drops it, the next
  *   payment states its own pair. Red on the base `57505f12` in both (no pair at all). It replaces the debug-only
- *   reproducer R7 (`p039-repro/`, not counted). Without the fake clock: 3.4-3.8 s each locally; no CI number for it
+ *   reproducer R7 (not counted). Without the fake clock: 3.4-3.8 s each locally; no CI number for it
  *   yet - forecast of the step from CI figures only: about 545 s (the line above) or 501-505 s (later CI runs named in
  *   the brief of T3940), plus about 2 x 5 s - about 511-555 s, under 600 s.
  * - 2026-10-19 (039 slice D, internal adversarial pass, P3 measured): gate 136 -> 137, full 228 -> 229. One test of

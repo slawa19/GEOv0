@@ -1,6 +1,6 @@
 /**
  * 039 T3901 - R6 (pace of the beam), SCHEDULE tier. Visible movement, handoff between legs and speed on legs of
- * unequal length: `e2e/qa/p039-repro/r06-beam-visible.p039-repro.ts`.
+ * unequal length: `e2e/qa/motion-c.qa.ts`.
  *
  * Contract (P-3): the duration of a route is computed once; a leg has a lower bound; the bound of the spec (450 ms) is
  * a DESIGN BUDGET. What is asserted here:

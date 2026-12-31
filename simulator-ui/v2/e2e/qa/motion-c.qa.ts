@@ -44,7 +44,7 @@ const RING_NODE_R = 12
 /**
  * READABLE: a painted frame of a judged leg carries at least this many lit pixels (median over the leg). Twice the most
  * the head dot alone ever painted in the corridor without a GPU before slice C (26 px, measured 2026-10-18 on the
- * workbench, `p039-repro/c-motion.p039-repro.ts`): a dot cannot pass, a beam with a body does.
+ * workbench): a dot cannot pass, a beam with a body does.
  */
 const LOW_MIN_MEDIAN_PX = 52
 /** ... and is painted in at least this share of the frames of its leg (before slice C: 0.40 median, a beam that faded inside its leg). */

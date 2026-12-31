@@ -2,8 +2,8 @@
  * 039 slice D (T3940) - the last clearing's total debt "was -> now" in the bottom row, through the product's own SSE
  * reader, event pipeline, state and bar (spec 039 :160, target 6, amendment P-5; advisor's decision 2026-10-19, option
  * (a): only a clearing states the pair - "the clearing took this much off" - and payments neither create, replace nor
- * drop it). Grown from the reproducer R7 of T3901 (`p039-repro/r07-debt-before-after.p039-repro.ts`, removed with
- * this file). Until 2026-10-19 (§15 Codex) the first form of this file did NOT make every assertion of R7: R7 also
+ * drop it). Grown from the reproducer R7 of T3901 (removed when this file came). Until 2026-10-19 (§15 Codex) the
+ * first form of this file did NOT make every assertion of R7: R7 also
  * required "now" to be visible, and `pair()` checked only "was"; restored (`afterShown`).
  *
  * The scene separates the candidates for "was":
@@ -28,9 +28,20 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { DETAILS_TOGGLE, EQ, RUN_ID, SCENARIO_ID, boot, fixtureSnapshot100, pushEvent, renderedProblems, ringSnapshot, sseFrame, type QaSnapshot } from './stand.js'
-import { DEBT } from './p039-repro/contract.js'
 import { FAILURE_SERIES_LINE } from '../../src/composables/interact/useInteractHistory'
 import { t, tn } from '../../src/i18n/t'
+
+/**
+ * The total debt "was -> now" (spec 039, P-5): the bar it is shown in, and the two values, in this order. 039 slice D
+ * (2026-10-19): they EXIST now under exactly these names (`src/components/SystemBalanceBar.vue`) - the two figures of
+ * the last clearing's sentence above the bar ("after" is the clearing's own after-total, not the bar's current figure:
+ * advisor's decision 2026-10-19, option (a)).
+ */
+const DEBT = {
+  bar: '[data-testid="system-balance"]',
+  before: '[data-testid="total-debt-before"]',
+  after: '[data-testid="total-debt-after"]',
+} as const
 
 const USED: Record<string, string> = { 'a>b': '10.00', 'b>c': '10.00', 'c>a': '10.00', 'd>e': '18.00' }
 
