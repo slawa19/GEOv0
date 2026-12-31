@@ -195,12 +195,15 @@ Refresh-токен одноразовый, и каждый токен назыв
 ### Health и perimeter transport
 
 - `/healthz` и `/api/v1/healthz` — liveness: HTTP 200, пока процесс отвечает.
-- `/health` и `/api/v1/health` — readiness: `status: degraded` сопровождается
-  HTTP 503. Оба Docker-образа используют этот путь в `HEALTHCHECK`; Docker
-  помечает контейнер `unhealthy`, но сам по себе не обещает restart.
-- `/health/db` и `/api/v1/health/db` публично сообщают только reachable/latency и
-  не возвращают exception text или dialect. Полная диагностика доступна как
-  `GET /api/v1/admin/health/db` только с `X-Admin-Token`.
+- `/health` и `/api/v1/health` читают зарегистрированные состояния фоновых задач.
+  Если хотя бы одна задача имеет статус `failed`, ответ — HTTP 503 с `status: degraded`.
+  Docker использует `/health` в `HEALTHCHECK`. Статус `unhealthy` сам по себе не приводит к перезапуску.
+- `/health/db` и `/api/v1/health/db` выполняют `SELECT 1`. При ошибке проба возвращает
+  HTTP 503 с `db.reachable: false` без текста исключения и параметров подключения.
+  Подробности доступны через `GET /api/v1/admin/health/db` с `X-Admin-Token`.
+- Для проверки готовности к работе с данными запросите **обе пробы** на одном хабе.
+  Ожидайте HTTP 200 от `/health` и `/health/db` и `db.reachable: true` от второй.
+  При недоступной БД контейнер может оставаться `healthy`.
 - WebSocket-канала нет: `/api/v1/ws` удалён 2026-10-04 (программа 028, F-028-46).
 
 ## Миграции и данные
