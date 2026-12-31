@@ -11,11 +11,6 @@ class _Eq:
         self.code = code
 
 
-class _Policy:
-    def __init__(self, can_be_intermediate: bool = True):
-        self.can_be_intermediate = can_be_intermediate
-
-
 class _TL:
     def __init__(
         self,

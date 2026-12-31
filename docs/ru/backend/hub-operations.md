@@ -59,7 +59,11 @@ $check = Invoke-RestMethod -Uri "$api/integrity/verify" -Method Post -Headers $h
 $check.equivalents | ConvertTo-Json -Depth 8
 ```
 
-Сверить состав эквивалентов с независимым перечнем. Для каждого в `invariants` нужны `trust_limits.passed=true` и `debt_symmetry.passed=true`. `zero_sum` со статусом `not_verified` не даёт вердикта. Отдельно сверить долги с журналом операций. На сервере без исходников вместо первой команды выполнить `docker compose -p geocore run --rm tools python scripts/reconcile_debts.py --all` и проверить код выхода.
+Сверить состав эквивалентов с независимым перечнем. Для каждого в `invariants` нужны `trust_limits.passed=true` и `debt_symmetry.passed=true`. `zero_sum` со статусом `not_verified` не даёт вердикта. После обязательного `POST /integrity/verify` отдельно сверить долги с журналом операций.
+
+На сервере без исходников заменить **только** локальный вызов `.\.venv\Scripts\python.exe scripts\reconcile_debts.py --all` в блоке ниже на `docker compose -p geocore run --rm tools python scripts/reconcile_debts.py --all`. Использовать фактическое имя проекта восстановленной базы. В обоих вариантах проверить код выхода и выполнить запросы `status` и `summary`.
+
+На [изолированном стенде L1](../../../docker/l1/README.md#подключение-внешнего-тестового-клиента) проекта `geo059` после сверки контрольных операций команда `l1 resume` выполняет все четыре проверки перед сменой эпохи и открытием шлюзов.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\reconcile_debts.py --all

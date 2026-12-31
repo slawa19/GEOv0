@@ -30,7 +30,7 @@ from sqlalchemy.orm import aliased
 
 from app.config import settings
 from app.core import viz_rules
-from app.core.net_balance_utils import net_decimal_to_atoms
+from app.core.net_balance_utils import atoms_to_net_sign, net_decimal_to_atoms
 from app.db.models.audit_log import AuditLog
 from app.db.models.debt import Debt
 from app.db.models.equivalent import Equivalent as EquivalentModel
@@ -438,7 +438,7 @@ async def _attach_net_viz(
     for p in participants:
         atoms = atoms_by_pid[p.pid]
         p.net_balance_atoms = str(atoms)
-        p.net_sign = viz_rules.net_sign_from_atoms(atoms)
+        p.net_sign = atoms_to_net_sign(atoms)
         p.viz_color_key = viz_rules.node_color_key(
             atoms=atoms,
             status_key=p.status,
