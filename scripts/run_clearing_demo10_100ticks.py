@@ -7,7 +7,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -72,14 +71,6 @@ def _download(
 
     with urllib.request.urlopen(req, timeout=max(1, int(timeout_sec))) as resp:
         return resp.read()
-
-
-@dataclass(frozen=True)
-class ClearingStats:
-    done_events: int
-    total_cleared_cycles: int
-    total_cleared_amount: float
-    done_ticks: list[int]
 
 
 def _analyze_events_ndjson(raw: bytes, *, started_at: datetime, equivalent: str) -> dict[str, Any]:

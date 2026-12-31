@@ -22,13 +22,9 @@ Why this is the recommended path here:
 
 ### Option A: use a dev proxy (only if you add Vite proxy config)
 If you prefer proxy-based dev (to avoid CORS), you must add `server.proxy` in `admin-ui/vite.config.ts`.
-
-After that, you can set:
-- `VITE_API_PROXY_TARGET=http://127.0.0.1:18000` (runner default)
-- or `VITE_API_PROXY_TARGET=http://127.0.0.1:8000` (Docker default)
-
-and run:
-- `npm run dev`
+The target is `http://127.0.0.1:18000` for the runner or `http://127.0.0.1:8000` for Docker.
+Set an empty `VITE_API_BASE_URL=` in `admin-ui/.env.local`: when the variable is absent, the UI calls
+`http://127.0.0.1:18000` directly and bypasses the proxy. Then run `npm run dev`.
 
 ## 3) Auth / headers
 OpenAPI indicates admin endpoints use an `X-Admin-Token` header (and often disable BearerAuth for admin routes).
@@ -92,11 +88,10 @@ uses `/admin/feature-flags` (the `FeatureFlagsPage` and its client methods were 
 `/feature-flags` in the UI redirects to `/config`).
 
 ## 5) Error/envelope expectations
-UI expects an `ApiEnvelope<T>` shape:
-- success: `{ success: true, data: ... }`
-- error: `{ success: false, error: { code, message, details? } }`
+- success: the response body itself, validated by the schemas of `src/api/`
+- error: `{ error: { code, message, details?, request_id? } }`
 
-If the backend returns a different shape, adapt inside `realApi` (do not fix every page).
+If a shape needs adapting, do it inside `realApi` (do not fix every page).
 
 Known shape differences already adapted in `realApi`:
 - `GET /api/v1/admin/config` returns `{items:[{key,value,...}]}` → UI is expecting a flat `{[key]:value}`.
@@ -143,12 +138,10 @@ From repo root:
 
 - Local development, with the repository's explicit dev defaults:
   `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`
-- Production-like startup uses only `docker-compose.yml`, but first requires
-  non-placeholder `JWT_SECRET`, `ADMIN_TOKEN`, `SIMULATOR_SESSION_SECRET`, and a
-  valid `SIMULATOR_CSRF_ORIGIN_ALLOWLIST`. Running the base file without those
-  values is expected to fail fast.
-
-Migrations run automatically on container start (see `docker/docker-entrypoint.sh`).
+  This image applies migrations on container start (`docker/docker-entrypoint.sh`).
+- The base `docker-compose.yml` alone runs GEO Core, without the simulator. Core does not migrate the database:
+  run the one-shot `tools` service first. Required settings and the command order are in
+  [`docs/ru/05-deployment.md`](../../docs/ru/05-deployment.md#docker-compose).
 
 Seeding: the Compose database `geov0` is not seeded. The recipe (`scripts/seed_db.py --source recipe`) seeds only
 an empty, disposable database named by contract (`geov0_dev_<slug>` / `geov0_test_<slug>` on a loopback host) and

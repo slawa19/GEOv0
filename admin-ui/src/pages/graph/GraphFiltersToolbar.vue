@@ -512,15 +512,6 @@ const focusDepthFieldWidth = computed(() =>
   width: 100%;
 }
 
-.ctl__hint {
-  max-width: var(--geo-ctl-width, 180px);
-  margin-top: 4px;
-  font-size: var(--geo-font-size-sub);
-  line-height: 1.2;
-  color: var(--el-text-color-secondary);
-}
-
-
 .sliderField {
   width: clamp(220px, 22vw, 360px);
 }

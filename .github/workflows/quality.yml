@@ -202,6 +202,7 @@ jobs:
     timeout-minutes: 20
     env:
       DEV_CONTEXT_IMAGE: geov0-dev-context:${{ github.run_id }}-${{ github.run_attempt }}
+      CORE_IMAGE: geov0-core-check:${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Check out repository
@@ -253,10 +254,47 @@ jobs:
             fi
           '
 
-      - name: Remove development image
+      # 062 F2: Core is assembled without the simulator and with its own requirements, so only its image shows an
+      # import it cannot satisfy. Lazy imports are executed too: they would otherwise fail on the first request.
+      - name: Build GEO Core and resolve every import inside it
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --file docker/Dockerfile --target core --tag "$CORE_IMAGE" .
+          docker run --rm --interactive --env ENV=test \
+            --env DATABASE_URL=postgresql+asyncpg://unused:unused@127.0.0.1/unused \
+            "$CORE_IMAGE" python - <<'PY'
+          import ast, importlib.util, pathlib, sys
+          import app.hub_app  # the served entry point
+
+          files = sorted(pathlib.Path("app").rglob("*.py"))
+          assert pathlib.Path("app/core/payments/service.py") in files
+          failed = []
+          for file in files:
+              package = ".".join(file.parent.parts)
+              for node in ast.walk(ast.parse(file.read_text(encoding="utf-8-sig"))):
+                  if isinstance(node, ast.Import):
+                      wanted = [(alias.name, None) for alias in node.names]
+                  elif isinstance(node, ast.ImportFrom):
+                      base = importlib.util.resolve_name("." * node.level + (node.module or ""), package)
+                      wanted = [(base, alias.name) for alias in node.names]
+                  else:
+                      continue
+                  for module, name in wanted:
+                      try:
+                          loaded = importlib.import_module(module)
+                          if name and name != "*" and not hasattr(loaded, name):
+                              importlib.import_module(f"{module}.{name}")
+                      except ImportError as exc:
+                          failed.append(f"{file}:{node.lineno}: {exc}")
+          print(len(files), "files checked")
+          sys.exit("\n".join(failed) or 0)
+          PY
+
+      - name: Remove built images
         if: always()
         shell: bash
-        run: docker image rm --force "$DEV_CONTEXT_IMAGE" || true
+        run: docker image rm --force "$DEV_CONTEXT_IMAGE" "$CORE_IMAGE" || true
 
   # The `postgres` job stood here until 2026-09-21. It ran on the weekly schedule and on manual
   # dispatch only, and it owned both PostgreSQL pytest sessions. They moved into `required-backend`
@@ -900,7 +938,7 @@ jobs:
   # `saas`, `library`) - the windows and CSS-placed surfaces at 1920x1080 and 1024x640, the measurement
   # of what the HUD covers, and the reproducer of a recorded Interact defect. Its HTML report is the
   # artifact a human tester starts from, so it is uploaded on every run, green or red.
-  # NOT here: the perf project (`qa-perf`: wall clock, production build) - job `simulator-qa-perf` below.
+  # NOT here: the perf project (`qa-perf`: wall clock, production build) runs only by hand.
   simulator-qa-stand:
     name: Simulator UI QA stand, all themes (scheduled/manual)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -962,69 +1000,6 @@ jobs:
             ${{ runner.temp }}/simulator-qa-video
           if-no-files-found: warn
           retention-days: 14
-
-  # 038 S3 (job added 2026-10-11 with the merge of S2 and S3): the perf project of the QA stand - the
-  # frame-time diagnostics (wall clock, no thresholds) and the FPS guard, on the dev server and on a
-  # production build. NEVER part of the required gate: `quality-guard.qaperf.ts` runs in real time
-  # with a threshold of 24 fps, and a wall-clock number of a shared runner must not block a pull
-  # request. The discrete budgets of `e2e/qa/budgets.ts` left this project for the required subset on
-  # 2026-10-12 (039 slice A, R14); the production-build step below still collects them
-  # (`e2e/playwright.qa.config.ts`, `BUDGET_FILES`) - the only run that holds them on a production
-  # build, with three skipped for want of the dev hook. Form pinned by
-  # `tooling-tests/portable/test_p038_qa_stand_gate.py`.
-  simulator-qa-perf:
-    name: Simulator UI QA stand, performance without GPU (scheduled/manual)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 22.13
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22.13.1"
-          cache: npm
-          cache-dependency-path: simulator-ui/v2/package-lock.json
-
-      - name: Install Simulator UI v2 dependencies
-        run: npm --prefix simulator-ui/v2 ci
-
-      - name: Install Simulator UI v2 pinned Chromium and OS dependencies
-        run: npm --prefix simulator-ui/v2 exec -- playwright install --with-deps chromium
-
-      - name: Run the perf project on the dev server
-        env:
-          PW_E2E_PORT: "24735"
-          GEO_SIMULATOR_PLAYWRIGHT_OUTPUT_DIR: ${{ github.workspace }}/.local-run/playwright/simulator/qa-perf-dev
-          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/.local-run/playwright/simulator/qa-perf-dev-report
-          PLAYWRIGHT_HTML_OPEN: never
-        run: npm --prefix simulator-ui/v2 run test:e2e:qa:perf -- --reporter=list,html
-
-      - name: Run the perf project on a production build
-        if: always()
-        env:
-          PW_E2E_PORT: "24736"
-          QA_STAND_SERVER: preview
-          GEO_SIMULATOR_PLAYWRIGHT_OUTPUT_DIR: ${{ github.workspace }}/.local-run/playwright/simulator/qa-perf-preview
-          PLAYWRIGHT_HTML_OUTPUT_DIR: ${{ github.workspace }}/.local-run/playwright/simulator/qa-perf-preview-report
-          PLAYWRIGHT_HTML_OPEN: never
-        run: npm --prefix simulator-ui/v2 run test:e2e:qa:perf -- --reporter=list,html
-
-      - name: Upload the perf reports and summaries
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: simulator-qa-perf
-          path: |
-            .local-run/playwright/simulator/qa-perf-dev-report
-            .local-run/playwright/simulator/qa-perf-preview-report
-            .local-run/playwright/simulator/qa-perf-*/qa-perf-*.json
-          if-no-files-found: error
-          retention-days: 14
-          include-hidden-files: true
 
   # ON POSTGRESQL SINCE 2026-10-04 (programme 028, F-028-8). Until then this job ran on
   # `windows-latest`, which has no service containers, and pytest exited `4` on arrival (run

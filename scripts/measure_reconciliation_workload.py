@@ -1,6 +1,6 @@
 """Prepare a debt-reconciliation workload on a disposable dev database (programme 047, closes BACKLOG 047-3).
 
-The integrity deadlines (`INTEGRITY_ATTEMPT_TIMEOUT_SECONDS`, `INTEGRITY_DB_*_TIMEOUT_MS`, `app/config.py`) rest on how
+The integrity deadlines (`INTEGRITY_ATTEMPT_TIMEOUT_SECONDS`, `INTEGRITY_DB_*_TIMEOUT_MS`, `app/settings.py`) rest on how
 long the scheduled reconciliation takes for a given history. This seeds a community by its recipe, in ONE process,
 with `--payments` extra direct payments placed BEFORE the recipe's commands - 1.00 at a time, alternately payer ->
 payee and back, so they net to zero and the recipe then runs as written - and prints the counts the reconciliation

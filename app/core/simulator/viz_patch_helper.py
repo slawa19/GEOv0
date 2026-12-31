@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import bisect
 import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -12,6 +11,7 @@ from app.db.models.debt import Debt
 from app.db.models.equivalent import Equivalent
 from app.db.models.participant import Participant
 from app.db.models.trustline import TrustLine
+from app.core import viz_rules
 from app.core.net_balance_utils import atoms_to_net_sign, net_decimal_to_atoms
 from app.utils.money import to_money_str
 
@@ -20,7 +20,7 @@ from app.utils.money import to_money_str
 class VizPatchHelper:
     """Best-effort incremental viz_* calculator for real-mode SSE patches.
 
-    This mirrors the logic in SnapshotBuilder, but avoids full snapshot rebuilds.
+    The rules are `viz_rules`, as in SnapshotBuilder; this avoids full snapshot rebuilds.
     Quantiles are cached and refreshed periodically; node patches are computed
     on-demand for affected participants.
     """
@@ -131,122 +131,22 @@ class VizPatchHelper:
             [float((r[0] or Decimal("0"))) for r in limit_rows if r[0] is not None]
         )
 
-        def _quantile(values_sorted: list[float], p: float) -> float | None:
-            if not values_sorted:
-                return None
-            if p <= 0:
-                return values_sorted[0]
-            if p >= 1:
-                return values_sorted[-1]
-            n = len(values_sorted)
-            i = int(p * (n - 1))
-            return values_sorted[i]
-
-        self._limit_q33 = _quantile(limits, 0.33)
-        self._limit_q66 = _quantile(limits, 0.66)
+        self._limit_q33 = viz_rules.quantile(limits, 0.33) if limits else None
+        self._limit_q66 = viz_rules.quantile(limits, 0.66) if limits else None
 
         self._last_refresh_tick = int(tick_index)
-
-    def _percentile_rank_int(self, sorted_mags: list[int], mag: int) -> float:
-        n = len(sorted_mags)
-        if n <= 1:
-            return 0.0
-        i = bisect.bisect_right(sorted_mags, mag) - 1
-        i = max(0, min(i, n - 1))
-        return i / (n - 1)
-
-    def _scale_from_pct(
-        self, pct: float, *, max_scale: float = 1.90, gamma: float = 0.75
-    ) -> float:
-        if pct <= 0:
-            return 1.0
-        if pct >= 1:
-            return max_scale
-        return 1.0 + (max_scale - 1.0) * (pct**gamma)
-
-    def _debt_bin(self, mag: int) -> int:
-        DEBT_BINS = 9
-        dn = len(self._debt_mags_sorted)
-        if dn <= 1:
-            return 0
-        i = bisect.bisect_right(self._debt_mags_sorted, mag) - 1
-        i = max(0, min(i, dn - 1))
-        pct = i / (dn - 1)
-        b = int(round(pct * (DEBT_BINS - 1)))
-        return max(0, min(b, DEBT_BINS - 1))
-
-    def _node_color_key(
-        self, *, atoms: int, status: str | None, type_: str | None
-    ) -> str:
-        status_key = str(status or "").strip().lower()
-        type_key = str(type_ or "").strip().lower()
-
-        if status_key in {"suspended", "frozen"}:
-            return "suspended"
-        if status_key == "left":
-            return "left"
-        if status_key in {"deleted", "banned"}:
-            return "deleted"
-
-        if atoms < 0:
-            return f"debt-{self._debt_bin(abs(atoms))}"
-        return "business" if type_key == "business" else "person"
-
-    def _node_size(self, *, atoms: int, type_: str | None) -> dict[str, int]:
-        type_key = str(type_ or "").strip().lower()
-        pct = (
-            self._percentile_rank_int(self._mags_sorted, abs(atoms))
-            if self._mags_sorted
-            else 0.0
-        )
-        s = self._scale_from_pct(pct)
-        if type_key == "business":
-            w0, h0 = 26, 22
-        else:
-            w0, h0 = 16, 16
-        return {"w": int(round(w0 * s)), "h": int(round(h0 * s))}
 
     def edge_viz(
         self, *, status: str | None, used: Decimal, limit: Decimal
     ) -> dict[str, str]:
-        status_key = str(status or "").strip().lower() or None
-
-        # Mirror SnapshotBuilder._link_alpha_key
-        if status_key and status_key != "active":
-            alpha = "muted"
-        elif limit <= 0:
-            alpha = "bg"
-        else:
-            try:
-                r = float(abs(used) / limit)
-            except Exception:
-                r = 0.0
-            if r >= 0.75:
-                alpha = "hi"
-            elif r >= 0.40:
-                alpha = "active"
-            elif r >= 0.15:
-                alpha = "muted"
-            else:
-                alpha = "bg"
-
-        # Mirror SnapshotBuilder._link_width_key
-        limit_num: float | None
-        try:
-            limit_num = float(limit)
-        except Exception:
-            limit_num = None
-
-        if limit_num is None or self._limit_q33 is None or self._limit_q66 is None:
-            width = "hairline"
-        elif limit_num <= self._limit_q33:
-            width = "thin"
-        elif limit_num <= self._limit_q66:
-            width = "mid"
-        else:
-            width = "thick"
-
-        return {"viz_alpha_key": alpha, "viz_width_key": width}
+        return {
+            "viz_alpha_key": viz_rules.link_alpha_key(
+                str(status or "").strip().lower() or None, used=used, limit=limit
+            ),
+            "viz_width_key": viz_rules.link_width_key(
+                float(limit), q33=self._limit_q33, q66=self._limit_q66
+            ),
+        }
 
     async def compute_node_patches(
         self,
@@ -305,12 +205,6 @@ class VizPatchHelper:
             if p is None:
                 continue
 
-            p_type = getattr(p, "type", None)
-            if str(p_type).strip().lower() == "business":
-                viz_shape_key = "rounded-rect"
-            else:
-                viz_shape_key = "circle"
-
             net = credit_sum.get(p.id, Decimal("0")) - debit_sum.get(p.id, Decimal("0"))
             # 012 / T1210 finding 6: one net, two encodings in one payload - `net_balance`
             # (the amount) and `net_balance_atoms`/`net_sign` (the quantised integer that
@@ -319,6 +213,9 @@ class VizPatchHelper:
             # tests/integration/test_p012_t1210_net_balance_agrees_with_its_atoms.py.
             atoms = net_decimal_to_atoms(net, precision=precision)
             net_sign: int = atoms_to_net_sign(atoms)
+            width, height = viz_rules.node_size_wh(
+                atoms_abs=abs(atoms), mags_sorted=self._mags_sorted, type_key=p.type
+            )
 
             out.append(
                 {
@@ -326,15 +223,14 @@ class VizPatchHelper:
                     "net_balance_atoms": str(abs(atoms)),
                     "net_sign": net_sign,
                     "net_balance": _to_money_str(net),
-                    "viz_color_key": self._node_color_key(
+                    "viz_color_key": viz_rules.node_color_key(
                         atoms=atoms,
-                        status=getattr(p, "status", None),
-                        type_=getattr(p, "type", None),
+                        status_key=p.status,
+                        type_key=p.type,
+                        debt_mags_sorted=self._debt_mags_sorted,
                     ),
-                    "viz_shape_key": viz_shape_key,
-                    "viz_size": self._node_size(
-                        atoms=atoms, type_=getattr(p, "type", None)
-                    ),
+                    "viz_shape_key": viz_rules.node_shape_key(p.type),
+                    "viz_size": {"w": width, "h": height},
                 }
             )
 

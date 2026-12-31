@@ -83,13 +83,6 @@ export function getScenarioPreview(
   )
 }
 
-export function uploadScenario(cfg: HttpConfig, req: { scenario: unknown; scenario_id?: string }): Promise<ScenarioSummary> {
-  return httpJson(cfg, '/simulator/scenarios', {
-    method: 'POST',
-    body: JSON.stringify(req),
-  })
-}
-
 export function createRun(cfg: HttpConfig, req: RunCreateRequest): Promise<RunCreateResponse> {
   return httpJson(cfg, '/simulator/runs', {
     method: 'POST',
@@ -368,37 +361,4 @@ export type SessionEnsureResponse = {
  */
 export function ensureSession(cfg: HttpConfig): Promise<SessionEnsureResponse> {
   return httpJson(cfg, '/simulator/session/ensure', { method: 'POST' })
-}
-
-// ============================
-// Admin endpoints (require admin token)
-// ============================
-
-export type AdminRunSummary = {
-  run_id: string
-  owner_id: string
-  owner_kind: string
-  state: string
-  scenario_id?: string | null
-  created_at?: string | null
-}
-
-export type AdminRunsListResponse = {
-  items: AdminRunSummary[]
-}
-
-/**
- * Returns all active/recent runs across all owners (admin only).
- * Requires X-Admin-Token or equivalent admin auth header.
- */
-export function adminGetAllRuns(cfg: HttpConfig): Promise<AdminRunsListResponse> {
-  return httpJson(cfg, '/simulator/admin/runs')
-}
-
-/**
- * Stops all currently running simulator runs (admin only).
- * Returns count of stopped runs.
- */
-export function adminStopAllRuns(cfg: HttpConfig): Promise<{ stopped: number }> {
-  return httpJson(cfg, '/simulator/admin/runs/stop-all', { method: 'POST' })
 }

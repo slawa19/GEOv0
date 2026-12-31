@@ -68,4 +68,4 @@
 
 ## Примеры
 - Минимальный валидный сценарий: `fixtures/simulator/minimal/scenario.json`
-- Сценарий в стиле примера из `GEO-community-simulator-application.md` (7.2): `fixtures/simulator/golden-7_2-like/scenario.json`
+- Сценарий в стиле примера из `GEO-community-simulator-application.md` (7.2): `fixtures/simulator/_archive/golden-7_2-like/scenario.json`

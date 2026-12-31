@@ -9,7 +9,7 @@
 /** A Cytoscape style rule, kept loose on purpose: the keys are Cytoscape's, and this module must not import its types. */
 export type StyleRule = { selector: string; style: Record<string, string | number> }
 
-/** Node colour by the server's `viz_color_key` (`app/core/admin/viz_rules.py`); the order is the order of the rules. */
+/** Node colour by the server's `viz_color_key` (`app/core/viz_rules.py`); the order is the order of the rules. */
 export const NODE_COLOR_BY_VIZ_KEY: Readonly<Record<string, string>> = {
   person: '#3b82f6',
   business: '#10b981',

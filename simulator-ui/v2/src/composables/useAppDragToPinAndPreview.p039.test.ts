@@ -10,9 +10,8 @@
  *
  * What stands in for the app here, and is named so: `frame()` is what `useSimulatorApp` does at the start of every
  * frame (`beforeDraw` -> `syncDragWithScene`), and the scene loader's `resetOverlays` dependency ends the drag as
- * the app wires it (`cancelDrag`). That wiring itself runs in a browser in
- * `e2e/qa/p039-repro/drag-preview-stale.p039-repro.ts` (debug-only): a patch during a drag, a scenario change
- * during a drag.
+ * the app wires it (`cancelDrag`). That wiring itself is NOT run here: a debug-only browser reproducer of 039 (a patch
+ * during a drag, a scenario change during a drag) covered it and was removed with the closed 039.
  *
  * EVERY WAY A SCENE CHANGES UNDER A DRAG, and the decision - by structure, see `syncDragWithScene`:
  *   patch of the dragged node (payment / clearing / topology)       FOLLOW   the preview is painted again

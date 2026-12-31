@@ -114,19 +114,6 @@ class World:
             **kw,
         )
 
-    def debt_values(self, amount: str, *, equivalent: Equivalent | None = None, **kw: Any) -> dict:
-        """The same row as a plain dict, for Core DML and the bulk_* entry points."""
-        return {
-            "id": kw.pop("id", uuid.uuid4()),
-            "debtor_id": kw.pop("debtor_id", self.debtor.id),
-            "creditor_id": kw.pop("creditor_id", self.creditor.id),
-            "equivalent_id": kw.pop("equivalent_id", (equivalent or self.equivalent).id),
-            "amount": exact_money(amount),
-            "version": kw.pop("version", 0),
-            **kw,
-        }
-
-
 async def seed_world(factory, *, extra_participants: int = 0) -> World:
     """Commit the world in its own transaction, so no test session inherits its writes."""
     tag = uuid.uuid4().hex[:8].upper()
@@ -181,9 +168,6 @@ async def stored_debts(factory, world: World) -> dict[tuple[str, str, str], Deci
 OPERATIONS_TABLE = "debt_operations"
 ENTRIES_TABLE = "debt_journal_entries"
 OPERATION_EQUIVALENTS_TABLE = "debt_operation_equivalents"
-JOURNAL_TABLES = (OPERATIONS_TABLE, ENTRIES_TABLE, OPERATION_EQUIVALENTS_TABLE)
-
-
 async def stored_rows(factory, sql: str, params: dict[str, Any] | None = None) -> list[dict] | None:
     """Rows for a read-only query on a NEW session, or None when the query could not run.
 

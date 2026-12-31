@@ -19,9 +19,9 @@ WHO READS WHICH, measured in `simulator-ui/v2/src`:
     `demo/patches.ts:46-48`, `normalizeSimulatorEvent.ts:78-88`).
   * `viz_color_key` -> the node's fill (`NodeCardOverlay.vue:69-72`, and the renderer's
     mapping).  On the backend it is `debt-<bin>` when and only when the ATOMS are negative
-    (`viz_rules.node_color_key`, `viz_patch_helper._node_color_key`).
+    (`viz_rules.node_color_key`).
   * `viz_size` -> the node's drawn width/height, from the percentile rank of `abs(atoms)`
-    among all nodes (`viz_rules.node_size_wh`, `viz_patch_helper._node_size`).
+    among all nodes (`viz_rules.node_size_wh`).
 
 So `net_balance` answers *how much*, and the atoms answer *how much, at the coarsest
 resolution the equivalent declares*, because a drawing layer wants integers it can bucket and

@@ -44,9 +44,6 @@ from app.utils.exceptions import (
 )
 from app.utils.validation import money_storability_violation
 
-#: `skipped_reasons` key of an effect refused over a participant that is not active (028 `F-028-28`).
-PARTICIPANT_SUSPENDED = MoneyBoundary.PARTICIPANT_SUSPENDED_REASON
-
 #: `skipped_reasons` key prefix of an effect whose op this executor does not have, followed by `:<op>` (031).
 UNSUPPORTED_OP_REASON = "unsupported_op"
 

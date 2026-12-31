@@ -59,7 +59,7 @@ $check = Invoke-RestMethod -Uri "$api/integrity/verify" -Method Post -Headers $h
 $check.equivalents | ConvertTo-Json -Depth 8
 ```
 
-Сверить состав эквивалентов с независимым перечнем. Для каждого в `invariants` нужны `trust_limits.passed=true` и `debt_symmetry.passed=true`. `zero_sum` со статусом `not_verified` не даёт вердикта. Отдельно сверить долги с журналом операций.
+Сверить состав эквивалентов с независимым перечнем. Для каждого в `invariants` нужны `trust_limits.passed=true` и `debt_symmetry.passed=true`. `zero_sum` со статусом `not_verified` не даёт вердикта. Отдельно сверить долги с журналом операций. На сервере без исходников вместо первой команды выполнить `docker compose -p geocore run --rm tools python scripts/reconcile_debts.py --all` и проверить код выхода.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\reconcile_debts.py --all

@@ -485,7 +485,7 @@ class CoreSettings(BaseSettings):
     def _guardrail_debug_mode(self) -> None:
         """Fail-fast when DEBUG is on outside dev/test (054-C-8, 2026-10-30).
 
-        `app/main.py` passes DEBUG to `FastAPI(debug=...)`: Starlette then answers an unhandled
+        `app/application.py` passes DEBUG to `FastAPI(debug=...)`: Starlette then answers an unhandled
         exception with its traceback page, sending source lines and locals to the client.
         """
         env = (self.ENV or "").strip().lower()

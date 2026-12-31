@@ -225,24 +225,6 @@ class SnapshotBuilder:
             # `precision` is a minimum and not a maximum.
             return to_money_str(v, precision)
 
-        def _parse_amount(v: object) -> float | None:
-            if v is None:
-                return None
-            if isinstance(v, (int, float)):
-                x = float(v)
-                return x if x == x else None
-            if isinstance(v, Decimal):
-                return float(v)
-            if isinstance(v, str):
-                s = v.strip().replace(",", "")
-                if not s:
-                    return None
-                try:
-                    return float(s)
-                except ValueError:
-                    return None
-            return None
-
         # Compute per-node totals from debt table.
         credit_sum: dict[uuid.UUID, Decimal] = {}
         debit_sum: dict[uuid.UUID, Decimal] = {}
@@ -273,7 +255,7 @@ class SnapshotBuilder:
                 node.links_count = (
                     sum(node.id in (link.source, link.target) for link in live) or None
                 )
-        link_stats: list[tuple[SimulatorGraphLink, float | None, float | None]] = []
+        link_stats: list[tuple[SimulatorGraphLink, Decimal, Decimal]] = []
         for link in snap.links:
             src_pid = str(link.source or "").strip()
             dst_pid = str(link.target or "").strip()
@@ -308,21 +290,23 @@ class SnapshotBuilder:
             if status is not None:
                 link.status = str(status)
 
-            link_stats.append((link, _parse_amount(limit_amt), _parse_amount(used_amt)))
+            link_stats.append((link, limit_amt, used_amt))
 
-        limits = sorted([x for _, x, _ in link_stats if x is not None])
+        limits = sorted(float(limit) for _, limit, _ in link_stats)
         q33 = viz_rules.quantile(limits, 0.33) if limits else None
         q66 = viz_rules.quantile(limits, 0.66) if limits else None
 
-        for link, limit_num, used_num in link_stats:
+        for link, limit_amt, used_amt in link_stats:
             status_key: str | None
             if isinstance(link.status, str):
                 status_key = link.status.strip().lower() or None
             else:
                 status_key = None
-            link.viz_width_key = viz_rules.link_width_key(limit_num, q33=q33, q66=q66)
+            link.viz_width_key = viz_rules.link_width_key(
+                float(limit_amt), q33=q33, q66=q66
+            )
             link.viz_alpha_key = viz_rules.link_alpha_key(
-                status_key, used=used_num, limit=limit_num
+                status_key, used=used_amt, limit=limit_amt
             )
 
         # Nodes: net + viz

@@ -15,7 +15,7 @@ from app.schemas.common import AdminDbHealthResponse, ErrorEnvelope, HealthRespo
 from app.utils.background_jobs import background_health_status
 
 
-# Public probes, mounted twice: under /api/v1 (rate limited, `app/api/router.py`) and at the root (`app/main.py`).
+# Public probes, mounted twice: under /api/v1 (rate limited, `app/api/router.py`) and at the root (`app/application.py`).
 router = APIRouter()
 # The admin diagnostic, under /api/v1 only.
 admin_router = APIRouter()

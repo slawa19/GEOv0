@@ -11,8 +11,8 @@ unexecutable: the money core could not reach the only renderer, and copying it w
 fifth and sixth copy of the thing `T1207` exists to unify. The form needed a neutral home first,
 and this is it. `app/utils/` imports no application package.
 
-`net_balance_utils.to_money_str` and `edge_patch_builder.to_money_str` are kept as re-exports:
-those are the names T1201 and T1207 published.
+`edge_patch_builder.to_money_str` is kept as a re-export: that is the name T1201 published.
+Since 060 the integer conversion lives in `app/core/net_balance_utils.py`, outside the simulator.
 """
 
 from __future__ import annotations

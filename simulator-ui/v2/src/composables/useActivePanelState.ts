@@ -51,23 +51,3 @@ export function useActivePanelStateShared(
 ): ActivePanelState {
   return inject(ACTIVE_PANEL_STATE_KEY, null) ?? createActivePanelState(phase)
 }
-
-/**
- * Single source of truth for "which Interact panel is currently active".
- *
- * Historically:
- * - SimulatorAppRoot used `activePanelType`
- * - ActionBar used `activeKey`
- *
- * Both were derived from the Interact phase string. This composable consolidates
- * the mapping and keeps both names to avoid a larger refactor (H6).
- */
-export function useActivePanelState(
-  phase: Ref<PhaseLike> | ComputedRef<PhaseLike> | PhaseLike,
-): {
-  activePanelType: ComputedRef<ActivePanelKeyOrNull>
-  activeKey: ComputedRef<ActivePanelKeyOrNull>
-} {
-  return createActivePanelState(phase)
-}
-

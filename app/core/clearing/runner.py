@@ -709,7 +709,7 @@ async def check_periodic_isolation(session) -> None:
     off (see the spec's "Выбор формы"). Detection, not proof: a cleaned-up run leaves its debts behind.
 
     Run inside the snapshot's transaction. Corrected 2026-10-19 (044 `T4406`, internal adversarial pass): that is
-    one transaction, not one state - the application runs READ COMMITTED (`app/config.py`,
+    one transaction, not one state - the application runs READ COMMITTED (`app/settings.py`,
     `DB_POSTGRES_ISOLATION_LEVEL`), so the check and the snapshot are separate statement snapshots and a run row
     committed between them is not seen by this check (the next snapshot's check sees it).
     """

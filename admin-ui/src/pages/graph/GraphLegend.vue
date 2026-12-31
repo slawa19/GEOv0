@@ -83,10 +83,6 @@ const props = defineProps<{
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-.swatch--node-active {
-  display: none;
-}
-
 .swatch--node-person {
   width: 12px;
   height: 12px;

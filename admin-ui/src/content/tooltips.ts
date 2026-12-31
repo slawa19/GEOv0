@@ -451,8 +451,6 @@ export const TOOLTIPS_RU: Record<TooltipKey, TooltipContent> = {
   },
 }
 
-export const TOOLTIPS = TOOLTIPS_EN
-
 export function getTooltips(locale: TooltipLocale): Record<TooltipKey, TooltipContent> {
   return locale === 'ru' ? TOOLTIPS_RU : TOOLTIPS_EN
 }

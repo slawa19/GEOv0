@@ -245,7 +245,6 @@ describe('item 7: the long bound is a table over every simulatorApi function', (
     listScenarios: () => simulatorApi.listScenarios(CFG),
     getScenario: () => simulatorApi.getScenario(CFG, 's1'),
     getScenarioPreview: () => simulatorApi.getScenarioPreview(CFG, 's1', 'UAH'),
-    uploadScenario: () => simulatorApi.uploadScenario(CFG, { scenario: {} }),
     createRun: () => simulatorApi.createRun(CFG, X),
     getActiveRun: () => simulatorApi.getActiveRun(CFG),
     getRun: () => simulatorApi.getRun(CFG, R),
@@ -259,8 +258,6 @@ describe('item 7: the long bound is a table over every simulatorApi function', (
     listArtifacts: () => simulatorApi.listArtifacts(CFG, R),
     getParticipantsList: () => simulatorApi.getParticipantsList(CFG, R),
     ensureSession: () => simulatorApi.ensureSession(CFG),
-    adminGetAllRuns: () => simulatorApi.adminGetAllRuns(CFG),
-    adminStopAllRuns: () => simulatorApi.adminStopAllRuns(CFG),
   }
 
   it('anti-vacuum: every exported function of simulatorApi is classified in exactly one table', () => {

@@ -202,7 +202,6 @@ export const IntegritySummaryResponseSchema = z
 export type AdminConfigResponse = z.infer<typeof AdminConfigResponseSchema>
 export type AdminConfigPatchResponse = z.infer<typeof AdminConfigPatchResponseSchema>
 export type AdminParticipantActionResponse = z.infer<typeof AdminParticipantActionResponseSchema>
-export type AdminEquivalentMutationResponse = z.infer<typeof AdminEquivalentMutationResponseSchema>
 export type AdminEquivalentDeleteResponse = z.infer<typeof AdminEquivalentDeleteResponseSchema>
 export type AdminEquivalentUsageResponse = z.infer<typeof AdminEquivalentUsageResponseSchema>
 export type IntegrityStatusResponse = z.infer<typeof IntegrityStatusResponseSchema>

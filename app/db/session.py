@@ -5,7 +5,7 @@ from app.config import settings
 
 def _create_engine():
     # One engine, one dialect (programme 017, T1704): `settings.DATABASE_URL` is refused at settings
-    # construction unless it is `postgresql+asyncpg` (`app/config.py::_require_postgresql_database_url`),
+    # construction unless it is `postgresql+asyncpg` (`app/settings.py::_require_postgresql_database_url`),
     # so this construction has no dialect branch and no SQLite arm to reach.
     return create_async_engine(
         settings.DATABASE_URL,

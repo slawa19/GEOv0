@@ -20,7 +20,7 @@
  *
  * LIMITS. (1) Which hue each role gets is not judged here (the tokens are the stylesheet's; their contrast is
  * measured in `visual-language.md`). (2) That the tokens resolve in a browser and are the same in every theme is the
- * browser tier's (`e2e/qa/data-colours.qa.ts`, and `e2e/qa/p039-repro/r02-...`). (3) Label colour is CSS: not seen here.
+ * browser tier's (`e2e/qa/data-colours.qa.ts`). (3) Label colour is CSS: not seen here.
  */
 import { describe, expect, it } from 'vitest'
 

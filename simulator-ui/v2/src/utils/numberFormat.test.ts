@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as numberFormat from './numberFormat'
-import { parseAmountNumber, parseAmountNumberOrZero, parseAmountStringOrNull } from './numberFormat'
+import { parseAmountNumber, parseAmountStringOrNull } from './numberFormat'
 
 /**
  * 012 / `T1208`, `MISSED-B4-NUMFMT-FIXED2`. This suite used to open with
@@ -24,7 +24,6 @@ describe('utils/numberFormat', () => {
     // to reopen silently — a new export must be named here, and therefore tested.
     expect(Object.keys(numberFormat).sort()).toEqual([
       'parseAmountNumber',
-      'parseAmountNumberOrZero',
       'parseAmountStringOrNull',
     ])
   })
@@ -73,12 +72,5 @@ describe('utils/numberFormat', () => {
     expect(Number.isNaN(parseAmountNumber(Infinity))).toBe(true)
     expect(Number.isNaN(parseAmountNumber(null))).toBe(true)
     expect(Number.isNaN(parseAmountNumber(undefined))).toBe(true)
-  })
-
-  it('parseAmountNumberOrZero falls back to 0', () => {
-    expect(parseAmountNumberOrZero(12)).toBe(12)
-    expect(parseAmountNumberOrZero('3.5')).toBe(3.5)
-    expect(parseAmountNumberOrZero('nope')).toBe(0)
-    expect(parseAmountNumberOrZero(null)).toBe(0)
   })
 })

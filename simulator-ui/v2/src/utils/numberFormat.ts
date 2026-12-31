@@ -41,16 +41,6 @@ export function parseAmountNumber(v: unknown): number {
 }
 
 /**
- * Parses amount-like values into a finite number, falling back to 0 for invalid values.
- *
- * Use this helper for aggregations/summations where invalid/missing values should be treated as 0.
- */
-export function parseAmountNumberOrZero(v: unknown): number {
-  const n = parseAmountNumber(v)
-  return Number.isFinite(n) ? n : 0
-}
-
-/**
  * Parses amount-like values (API/snapshot/UI) into a normalized string compatible with backend parsing.
  *
  * Rules:
