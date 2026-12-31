@@ -132,7 +132,7 @@ output roots должны быть раздельными (см. [конфигу
 | `dev-image-content` | Да | Сборка dev image и проверка исключения `.local-run`, `.venv`, `node_modules` и `*.db`. Сборка GEO Core и выполнение каждого импорта внутри образа |
 | `ui-smoke` | Да | Smoke обоих UI, Simulator live autostart на seeded backend и deterministic QA gate с mock backend |
 | `container-smoke`, `admin-e2e`, `simulator-visual-e2e`, `simulator-super-smoke` | Нет | Schedule / workflow_dispatch |
-| `simulator-qa-stand`, `simulator-qa-perf` | Нет | Schedule / workflow_dispatch; функциональный QA и отдельные wall-clock измерения |
+| `simulator-qa-stand` | Нет | Schedule / workflow_dispatch; функциональный QA |
 
 CI также запускается по schedule/manual dispatch. Полные Admin E2E, Simulator visual,
 QA perf и container parity не проверяются обычным PR. Называйте конкретные job, SHA и

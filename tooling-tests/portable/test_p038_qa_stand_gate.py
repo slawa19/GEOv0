@@ -250,12 +250,6 @@ def violations(inputs: dict[str, Any]) -> list[str]:
             if re.search(r"qa:video|qavideo|playwright\.video\.config", run):
                 found.append(f"job {job_id}, which runs on pull requests, records the owner's videos: {' '.join(run.split())}")
     # 6. The perf project (wall clock, a real-time fps threshold) never blocks a pull request.
-    perf = jobs.get("simulator-qa-perf", {})
-    if perf.get("if") != _SCHEDULE_ONLY_IF:
-        found.append("job simulator-qa-perf is not the scheduled/manual job")
-    perf_runs = [s for s in perf.get("steps", []) if isinstance(s, dict) and "test:e2e:qa:perf" in str(s.get("run", ""))]
-    if len(perf_runs) != 2 or sum(1 for s in perf_runs if s.get("env", {}).get("QA_STAND_SERVER") == "preview") != 1:
-        found.append("job simulator-qa-perf does not run the perf project once on the dev server and once on a production build")
     for job_id, job in jobs.items():
         if not isinstance(job, dict) or job.get("if") == _SCHEDULE_ONLY_IF:
             continue
@@ -328,11 +322,8 @@ _MUTATIONS = {
         lambda i: i.update(runner=i["runner"].replace("...playwrightArgs(scope, extra,", "'test', ...extra, ...own(")), "does not take its arguments"),
     "the debug run writes where a counted run does": (
         lambda i: i.update(runner=i["runner"].replace("= destinations(scope, out)", "= destinations('gate', out)")), "its files from run-verdict.mjs"),
-    "the perf job runs on every pull request": (lambda i: i["workflow"]["jobs"]["simulator-qa-perf"].pop("if"), "runs the perf project"),
     "the required step also runs the perf project": (
         lambda i: _gate_step(i).update({"run": _GATE_COMMAND + " && npm --prefix simulator-ui/v2 run test:e2e:qa:perf"}), "runs the perf project"),
-    "the perf job loses its production build": (
-        lambda i: [s.get("env", {}).pop("QA_STAND_SERVER", None) for s in i["workflow"]["jobs"]["simulator-qa-perf"]["steps"]], "once on a production build"),
     "the gate report is uploaded only when the step failed": (
         lambda i: [s.update({"if": "failure()"}) for s in i["workflow"]["jobs"]["ui-smoke"]["steps"] if s.get("with", {}).get("name") == "simulator-qa-stand-report"],
         "does not upload the report of the gate step on every run"),
