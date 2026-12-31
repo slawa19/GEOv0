@@ -604,11 +604,6 @@ onMounted(() => {
 .helpList li {
   margin: 3px 0;
 }
-.helpNote {
-  margin-top: 8px;
-  font-size: var(--geo-font-size-sub);
-  color: var(--el-text-color-secondary);
-}
 .holdItem {
   display: flex;
   align-items: center;

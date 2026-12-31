@@ -18,11 +18,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "test:e2e:smoke": "playwright test participants --grep \"participants page loads and shows table\" --project=chromium --reporter=list",
-    "test:e2e:phase4": "playwright test phase4-operator.spec.ts graph.spec.ts --project=chromium --workers=1"
+    "test:e2e:smoke": "playwright test participants --grep \"participants page loads and shows table\" --project=chromium --reporter=list"
   },
   "dependencies": {
-    "@element-plus/icons-vue": "^2.3.2",
     "cytoscape": "^3.33.1",
     "cytoscape-fcose": "^2.2.0",
     "element-plus": "^2.13.1",
