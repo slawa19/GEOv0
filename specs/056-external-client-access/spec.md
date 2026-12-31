@@ -1,7 +1,7 @@
 # 056 — Доступ внешних клиентов к GEO Hub
 
 - **Date:** 2026-12-30
-- **Status:** Gate 1 завершён. Стенд GEO-D2 поставлен локально. Два ревью кода пройдены.
+- **Status:** Gate 2 пройден. [PR №390](https://github.com/slawa19/GEOv0/pull/390) проверен 30.12.2026. Стенд GEO-D2 поставлен локально.
 - **Status authority:** [Решение владельца от 30.12.2026](../README.md#статус-авторизации).
 - **Owner surface:** HTTP/auth/config: `app/api/deps.py`, `app/api/router.py`, `app/api/v1/{auth,participants,clearing}.py`, `app/core/auth/`, `app/core/participants/service.py`, `app/schemas/{auth,participant}.py`, `app/config.py`, `app/main.py`, `app/core/maintenance_jobs.py`; согласованные OpenAPI, behavioral tests и RU-документы. Денежное ядро read-only.
 - **Context:** универсальный API участника одного хаба. 057 отдельно расширяет направление запроса max-flow; 058 владеет эксплуатацией адресов доступа и восстановлением. Здесь — публичные schema/config/startup проверки идентичности, там — provisioning и recovery.
@@ -200,8 +200,8 @@ Milestone после последней правки: `scripts/verify_local.ps1 
 - [x] **T5603:** versioned login, active login/refresh, expiry claim, перенос cleanup; targeted gates.
 - [x] **T5604:** admin dependencies, registration compatibility и trusted seed/read schemas.
 - [x] **T5605:** route/method CORS, local Admin summary и Simulator regressions.
-- [ ] **T5606:** согласованные OpenAPI/generated schema/helpers/RU docs, regression/milestone.
-- [ ] **T5690:** внутренний разбор, Gate 2 и сводка решений, fresh gates и приёмка главной сессией. Доставка только авторизованной фазой.
+- [x] **T5606:** согласованные OpenAPI/generated schema/helpers/RU docs, regression/milestone.
+- [x] **T5690:** внутренний разбор, Gate 2 и сводка решений, fresh gates и приёмка главной сессией. Доставка только авторизованной фазой.
 
 ## Changelog
 
@@ -236,3 +236,5 @@ Milestone после последней правки: `scripts/verify_local.ps1 
 **Проверка изоляции.** Приёмка полного набора выявила два расхождения окружения. Вместо 200 положительная проверка циклов получила 409 E008 `simulator_real_runs_in_database`. В отдельном запуске та же группа прошла. Теперь положительный случай использует чистый клон MODE_B, а отказ при наличии симулятора остался в T4406. Проверка двух анонимных владельцев получила `Origin 'http://localhost' not in CSRF allowlist` и `assert (403, 403) == (200, 200)`. Для неё установлен только origin тестового клиента на время проверки. Параметры приложения и локальная .env не менялись. Повторная проверка обеих групп вместе с T4406 и правами 056 завершилась с кодом 0 (`iso056057.txt`).
 
 **Simulator UI.** При первом старте тест не дождался data-ready за 20 секунд. Повтор со штатными VITE_DEMO_FIXTURES и VITE_TEST_MODE на отдельно поднятом Vite прошёл. Живая проверка сначала получила `Expected: > 0`, `Received: 0` для tx.updated после 403 на создание запуска. В локальной .env разрешён другой порт. С явным SIMULATOR_CSRF_ORIGIN_ALLOWLIST для фактического адреса тестового сервера автозапуск и отрисовка платежа прошли. Команды `npm --prefix simulator-ui/v2 run test:e2e:smoke` и `npm --prefix simulator-ui/v2 run test:e2e:live` завершились с кодом 0. Логи sim.txt и live.txt в каталоге проверок.
+
+Итог приёмки 056 и 057, включая результат CI и ограничение локального полного прогона, приведён в [общем отчёте](../057-bidirectional-max-flow/spec.md#итог-приёмки).

@@ -1,7 +1,7 @@
 # 057 — Оценка платёжной ёмкости в обоих направлениях
 
 - **Date:** 2026-12-30
-- **Status:** Gate 1 завершён. Реализация начата после поставки D2 и двух ревью кода 056.
+- **Status:** Gate 2 пройден. [PR №390](https://github.com/slawa19/GEOv0/pull/390) проверен 30.12.2026.
 - **Status authority:** [Решение владельца от 30.12.2026](../README.md#статус-авторизации).
 - **Owner surface:** `app/api/v1/payments.py`, `api/openapi.yaml`, `tests/integration/`, `tests/contract/`, раздел 5.2 `docs/ru/04-api-reference.md`.
 - **Acceptance mapping:** T-GEO-05. Связи: [056](../056-external-client-access/spec.md), [реестр программ](../README.md), [REST-канон](../../api/openapi.yaml).
@@ -105,7 +105,7 @@
 - [x] T5701 — добавить падающие REST-репродьюсеры и сохранить измеренный результат до изменения.
 - [x] T5702 — расширить обработчик, OpenAPI и API reference без изменения ядра/ответа.
 - [x] T5703 — пройти положительные проверки, anti-vacuum, отказы и регрессии через canonical runner.
-- [ ] T5790 — выполнить внутренний разбор, Gate 2 и применимую приёмку; отразить фактическую поставку и ограничения.
+- [x] T5790 — выполнить внутренний разбор, Gate 2 и применимую приёмку; отразить фактическую поставку и ограничения.
 
 ## Changelog
 
@@ -138,3 +138,23 @@
 |---|---|---|
 | Claude Fable 5.2 High | PASS по 057 и рассмотренной интеграции. Уточнить статусы, проверить обработчик подписи и окружение | Измерения внесены. В verify_signature ошибки формата переходят в CryptoException. Ruff по app migrations и Black по app завершились с кодом 0. Ограничение container-smoke описано в 056 |
 | Gemini 4 Carbon Medium | PASS по 057. Интеграция при условии прохождения backend и tooling | Уточнить итоги в чеклисте после завершения прогонов. Проверка tooling по всем разделам завершилась с кодом 0 |
+
+### Итог приёмки
+
+30.12.2026. Условия обоих ревью по backend и tooling выполнены. На коммите `7675e62706b3b21f23af07ace6bbd81265c0596f` в [PR №390](https://github.com/slawa19/GEOv0/pull/390) [запуск 52772390171](https://github.com/slawa19/GEOv0/actions/runs/52772390171) получил success. По API GitHub успешны все запущенные задания.
+
+| Задание | Результат |
+|---|---|
+| Required backend gates (PostgreSQL) | success |
+| Required UI gates | success |
+| Active UI Chromium smoke | success |
+| Python static diagnostics (Ruff and Black blocking) | success |
+| Development image content policy | success |
+
+Дополнительные задания schedule/dispatch, включая container-smoke, пропущены по триггеру. В локальном полном запуске Windows `verify_local.ps1 -TaskSlug geoaccept -BackendOnly` код 1. При создании socketpair до начала проверки конкурентного входа возник `OSError: [WinError 10055]`. Такой же отказ наблюдался при параллельном запуске на других тестах. Перекрытие прогонов не объясняет его полностью. Повтор p029_s1 с p056_auth_v2 через `-TaskSlug geoacceptauth` завершился с кодом 0, как и повтор тестов конкурентного клиринга и платежа через `-TaskSlug geo056socket`. Логи в `.local-run/pg056/`. Полный PostgreSQL подтверждён на CI. Выкладка и учения 058 не выполнялись.
+
+### Итог после проверки контейнера
+
+[Отдельный запуск container-smoke](https://github.com/slawa19/GEOv0/actions/runs/52777920684) извлёк `7675e627`. Успешны сборка образа, подпись и загрузка паспорта, запуск на пустой базе, проверка схемы, перезапуск и обновление с ревизии 016. Дерево слияния совпало с проверенным деревом PR. [Отдельная проверка Docker Compose](https://github.com/slawa19/GEOv0/actions/runs/52778945814) подтвердила загрузку и проверку подписи паспорта из файла, смонтированного только для чтения в сервис app при ENV=prod. Полный стек Compose не разворачивался.
+
+В браузере на GEO-D2 модули hubDescriptor, crypto и geoVerify из XLO client приняли паспорт и проверили платёж. Транспорт из прототипа, вход v2 через тестовый адаптер. Входящая оценка изменилась с 500 до 0 UAH, пути скрыты, запрос чужой пары получил 403. После потери ответа и повтора в PostgreSQL подтверждён один эффект на 500 UAH. Полное приложение XLO проходит свою проверку на этапе 2.
