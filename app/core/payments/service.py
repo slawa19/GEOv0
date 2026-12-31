@@ -3333,3 +3333,9 @@ async def record_definitive_refusal(
         return resolved
     # Out of tries on transient conflicts, or the row yielded to vanished each time: nothing established.
     raise RefusalNotRecorded(refusal.tx_id) from last_error
+
+
+def _probe_062():
+    from app.schemas.simulator import SimulatorActionError
+
+    return SimulatorActionError
