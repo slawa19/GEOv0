@@ -183,11 +183,6 @@
   --ds-ab-hint-font-size: 12px;
   --ds-ab-hint-line-height: 1.2;
 
-  /* BottomBar (HUD) */
-  --ds-bb-details-opacity: 0.92;
-  --ds-bb-fade-85-opacity: 0.85;
-  --ds-bb-fade-90-opacity: 0.9;
-
   /* InteractHistoryLog (bottom overlay) */
   --ds-ihl-header-margin-bottom: 4px;
   --ds-ihl-list-gap: 3px;
@@ -202,25 +197,7 @@
 
   /* TopBar (HUD) */
   --ds-tb-control-h: 28px;
-  --ds-tb-icon-size: 28px;
   --ds-tb-intensity-input-w: 6ch;
-  --ds-tb-admin-last-error-maxw: 220px;
-  --ds-tb-admin-dropdown-minw: 480px;
-  --ds-tb-admin-dropdown-maxw: 620px;
-  --ds-tb-admin-dropdown-vw-inset: 24px;
-  --ds-tb-runs-maxh: 320px;
-  --ds-tb-run-id-col-w: 64px;
-  --ds-tb-run-state-col-w: 68px;
-  --ds-tb-run-item-pad-y: 5px;
-  --ds-tb-run-item-pad-x: 8px;
-  --ds-tb-run-id-font-size: 11px;
-  --ds-tb-run-state-font-size: 10px;
-  --ds-tb-run-meta-font-size: 11px;
-  --ds-tb-run-scenario-opacity: 0.75;
-  --ds-tb-run-owner-opacity: 0.65;
-  --ds-tb-run-btn-h: 22px;
-  --ds-tb-run-btn-pad-x: 6px;
-  --ds-tb-fade-75-opacity: 0.75;
   --ds-tb-fade-90-opacity: 0.9;
   --ds-tb-fade-92-opacity: 0.92;
 
@@ -238,7 +215,6 @@
   --ds-ov-dropdown-default-maxw: 520px;
   --ds-ov-dropdown-default-maxh: 520px;
   --ds-ov-dropdown-default-maxh-vh: 70vh;
-  --ds-ov-dropdown-narrow-minw: 260px;
 
   --ds-ov-node-card-w: auto;
   --ds-ov-node-card-maxw: 400px;
@@ -247,11 +223,6 @@
   --ds-ov-node-card-action-opacity-dur: 150ms;
   --ds-ov-title-font-size: 12px;
   --ds-ov-title-font-weight: 750;
-  --ds-ov-tooltip-divider-margin-y: 4px;
-  --ds-ov-tooltip-row-gap: 10px;
-  --ds-ov-tooltip-row-font-size: 0.78rem;
-  --ds-ov-tooltip-row-opacity: 0.9;
-  --ds-ov-tooltip-label-opacity: 0.65;
   --ds-ov-details-caret-halfw: 4px;
   --ds-ov-details-caret-h: 5px;
 
@@ -321,7 +292,6 @@
   /* Components */
   --ds-cp-spinner-size: 12px;
   --ds-cp-spinner-spin-dur: 0.9s;
-  --ds-cp-cycles-max-h: 140px;
 
   /* semantic defaults (will be overwritten by theme blocks below) */
   --ds-page-bg: #0f172a;

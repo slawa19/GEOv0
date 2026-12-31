@@ -6,8 +6,7 @@
  * batching is not done and "strokes <= style groups" is not a budget. The red assertion (348 <= 12) was removed. The
  * counts are a DATED MEASUREMENT of the base (2026-10-12, 90e17a4c): they are logged, not asserted, so that slice B
  * (markers, hatching) is not held to 348 strokes. No slice flips anything here: nothing is `it.fails`.
- * Browser counts and the pixel experiment:
- * `e2e/qa/p039-repro/r10-strokes.p039-repro.ts`.
+ * Browser counts and the pixel experiment: spec 039, P-8 (the debug-only browser file was removed with the closed 039).
  *
  * Corrected form (P-2): the EDGE PASS is counted, apart from node outlines; the budget is derived from the number of
  * real style groups of the scene, not invented. Scene: the versioned 100-node fixture (348 trust lines).

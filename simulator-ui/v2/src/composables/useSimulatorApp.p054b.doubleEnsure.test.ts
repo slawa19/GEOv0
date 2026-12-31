@@ -1,7 +1,7 @@
 /**
  * 054 B-1 (R1 B1a-2 / R2 B1-1): a first visit asks POST /session/ensure ONCE. Before the fix there were two independent
  * cookie bootstraps - the boot watcher's `ensureAnonSessionOnce` (`useSimulatorRealMode.ts`) and an `onMounted` ->
- * `useCookieSessionBootstrap.tryEnsure` (`useSimulatorApp.ts`). The server (`app/api/v1/simulator.py`, `/session/ensure`)
+ * second, separate bootstrap called by `useSimulatorApp.ts`. The server (`app/api/v1/simulator.py`, `/session/ensure`)
  * makes a NEW session for every request without a cookie, and the browser keeps the last processed Set-Cookie: a late
  * second answer moved the cookie away from the owner of the run the autostart had already created, so that run answered
  * 403 until a reload.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { GraphSnapshot } from '../types'
 import { resetEquivalentPrecisions, setEquivalentPrecisions } from '../config/equivalentPrecision'
-import { computeNodeEdgeStats, useSelectedNodeEdgeStats } from './useSelectedNodeEdgeStats'
+import { computeNodeEdgeStats } from './useSelectedNodeEdgeStats'
 
 /**
  * 012 / `T1208`, `C-B4-3-009`. This suite used to pin the money `trust_limit` in its old
@@ -32,15 +32,9 @@ function makeSnapshot(equivalent = 'UAH'): GraphSnapshot {
   }
 }
 
-describe('useSelectedNodeEdgeStats', () => {
+describe('computeNodeEdgeStats', () => {
   it('computes in/out limits for selected node', () => {
-    const snapshot = makeSnapshot()
-    const { selectedNodeEdgeStats } = useSelectedNodeEdgeStats({
-      getSnapshot: () => snapshot,
-      getSelectedNodeId: () => 'A',
-    })
-
-    expect(selectedNodeEdgeStats.value).toEqual({
+    expect(computeNodeEdgeStats(makeSnapshot(), 'A')).toEqual({
       inLimitText: '5.00',
       outLimitText: '13.00',
     })
@@ -101,13 +95,5 @@ describe('useSelectedNodeEdgeStats', () => {
       inLimitText: '0.00',
       outLimitText: '2.50',
     })
-  })
-
-  it('returns null when snapshot or selected id missing', () => {
-    const { selectedNodeEdgeStats } = useSelectedNodeEdgeStats({
-      getSnapshot: () => null,
-      getSelectedNodeId: () => 'A',
-    })
-    expect(selectedNodeEdgeStats.value).toBeNull()
   })
 })
