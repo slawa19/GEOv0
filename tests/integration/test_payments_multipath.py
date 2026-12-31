@@ -1,5 +1,6 @@
 import base64
 import uuid
+from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
@@ -137,5 +138,5 @@ async def test_payment_multipath_split_two_routes(client: AsyncClient, db_sessio
     assert len(routes) == 2
 
     # Ensure the split sums to the requested amount.
-    total = sum(float(r["amount"]) for r in routes)
-    assert round(total, 2) == 10.00
+    total = sum(Decimal(r["amount"]) for r in routes)
+    assert total == Decimal(pay_amount)

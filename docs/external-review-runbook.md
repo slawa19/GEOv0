@@ -12,11 +12,11 @@ Companion sources: `../AGENTS.md` §15 (когда обязательно, ус�
 
 | Главная сессия | Внешняя пара |
 |---|---|
-| Codex | Claude Code (Fable, §2) и Antigravity (Gemini Pro) |
+| Codex | Claude Code (Opus 5.6 High, §2) и Antigravity (Gemini Pro) |
 | Claude Code | Codex (Astra, §3) и Antigravity (Gemini Pro) |
-| Antigravity (если назначена владельцем) | Codex (Astra, §3) и Claude Code (Fable, §2) |
+| Antigravity (если назначена владельцем) | Codex (Astra, §3) и Claude Code (Opus 5.6 High, §2) |
 
-Для Claude Code основная модель — Fable. При подтверждённой недоступности Fable допустим Opus High. Для Antigravity допустим Gemini Carbon Medium при недоступности Pro в рабочем профиле. Сохраните причину замены. Если независимость пары обеспечить не удалось, отсутствующее заключение получает статус `UNVERIFIED`.
+Для обязательного внешнего ревью Claude Code на Gate 1 и Gate 2 используйте Opus 5.6 High (`claude-opus-5-6`, `--effort high`). Для Antigravity допустим Gemini Carbon Medium при недоступности Pro в рабочем профиле. Сохраните причину замены. Если независимость пары обеспечить не удалось, отсутствующее заключение получает статус `UNVERIFIED`.
 
 Для спеки передавайте текст задания, замороженные документы и необходимые исходники. Для кода добавьте один общий диапазон изменений и результаты проверок. В обоих случаях исключите ответы других ревьюеров. Для Antigravity используйте установленный CLI, проверьте версию и доступные модели, запустите отдельную сессию только для чтения. Зафиксируйте фактическую модель, идентификатор версии материалов (SHA или хеш пакета), полноту ответа и вердикт. Один лишь успешный выход CLI или выбор модели в настройках не доказывает проведение ревью.
 
@@ -26,7 +26,7 @@ Companion sources: `../AGENTS.md` §15 (когда обязательно, ус�
 
 В evidence ledger по обоим направлениям фиксируется: имя и версия CLI, exact `<BASE>..<HEAD>` или SHA, точная команда, exit code, полнота вывода и модель. Claude Code отдаёт **resolved** model ID в `modelUsage` — его проверяют каждый раз. У Codex модель задаётся флагом `-m`, и записывается именно заданное значение; если флаг не передавали, так и фиксируйте — дефолт CLI не является проверенным выбором модели.
 
-**Gate 1 без готового diff.** Обоим ревьюерам передайте один и тот же файл с заданием, версией спеки, проверяемыми фрагментами и критериями. Сверьте `Get-FileHash $packet -Algorithm SHA256`. Для Claude Code в чистой сессии используйте `Get-Content -Raw -Encoding UTF8 $packet | & $claudeExe -p --model claude-fable-5-2 --effort high --tools "" --no-session-persistence --output-format json`. Проверьте фактическую модель в `modelUsage`, завершённость и содержание `result`. Для Codex используйте режим чтения с заданием на stdin по §3. Ведите сводку по §15 в Changelog спеки.
+**Gate 1 без готового diff.** Обоим ревьюерам передайте один и тот же файл с заданием, версией спеки, проверяемыми фрагментами и критериями. Сверьте `Get-FileHash $packet -Algorithm SHA256`. Для Claude Code в чистой сессии используйте `Get-Content -Raw -Encoding UTF8 $packet | & $claudeExe -p --model claude-opus-5-6 --effort high --tools "" --no-session-persistence --output-format json`. Проверьте фактическую модель в `modelUsage`, завершённость и содержание `result`. Для Codex используйте режим чтения с заданием на stdin по §3. Ведите сводку по §15 в Changelog спеки.
 
 **Antigravity CLI.** В PowerShell используйте установленный `agy.exe` (обычно `$env:USERPROFILE\.gemini\bin\agy.exe`). Проверьте `--version`, `login --status` и `models` в одном профиле. В отдельном каталоге с очищенным пакетом передайте точный идентификатор из списка и задание на чтение.
 
@@ -129,7 +129,7 @@ $resultJson = Join-Path $reviewOutputRoot 'review.json'
 **Основной путь — model-controlled `/code-review`.**
 
 ```powershell
-& $claudeExe -p --model claude-fable-5-2 --effort high `
+& $claudeExe -p --model claude-opus-5-6 --effort high `
   "/code-review high <BASE>..<HEAD>" `
   --permission-mode plan `
   --disallowedTools "Edit,Write,NotebookEdit" `
@@ -137,7 +137,7 @@ $resultJson = Join-Path $reviewOutputRoot 'review.json'
   1> $resultJson 2> $progressLog
 ```
 
-Записывайте CLI version, exact SHAs, exit code, полноту JSON и фактический resolved model ID из `modelUsage`. Калибровка 2026-08-07 разрешила alias `opus` в `claude-opus-5`, но resolved model проверяется заново после каждого запуска. `/code-review` — forked subagent и наследует модель сессии, поэтому модель задаётся на верхнем `claude -p` через `--model`, а reasoning — через `--effort`. Если назначено внешнее ревью исправления, используйте этот путь. Если появится кастомный `.claude/agents/*.md`, его `model:` разрешается после `CLAUDE_CODE_SUBAGENT_MODEL` и модели конкретного вызова, но до модели основной сессии.
+Записывайте CLI version, exact SHAs, exit code, полноту JSON и фактический resolved model ID из `modelUsage`. После каждого запуска сверяйте модель в `modelUsage` с `claude-opus-5-6`. `/code-review` — forked subagent и наследует модель сессии, поэтому модель задаётся на верхнем `claude -p` через `--model`, а reasoning — через `--effort`. Если назначено внешнее ревью исправления, используйте этот путь. Если появится кастомный `.claude/agents/*.md`, его `model:` разрешается после `CLAUDE_CODE_SUBAGENT_MODEL` и модели конкретного вызова, но до модели основной сессии.
 
 **Опциональный `ultrareview`** не входит в обязательную пару, поскольку модель не подтверждается. Этот дополнительный прогон допустим только для завершённого product batch меньше `500` файлов и `8000` changed lines. Target обязан исключать governance/spec documents, generated files и deleted-artifact cleanup; смешанную пачку проверяйте локальным `/code-review`. Без target он сравнивает текущую ветку с default branch, включая uncommitted changes; в frozen clone используйте документированный PR number или именованную base branch, а не bare SHA:
 

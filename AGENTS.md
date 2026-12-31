@@ -100,6 +100,25 @@ Front-door и обязательный контракт для ИИ-агенто
 - Simulator UI v2: Vue 3, TypeScript, Vite, Vitest/happy-dom и Playwright (Node 22.13 в CI).
 - Точки входа: `app/hub_app.py` (поставляемый Core), `app/main.py` (разработка с симулятором), `api/openapi.yaml`, `scripts/run_local.ps1`, `scripts/run_full_stack.ps1`, `scripts/run_simulator_ui.ps1`, `pytest.ini`, `admin-ui/package.json`, `simulator-ui/v2/package.json`.
 
+### PowerShell на ПК slawa19
+
+Перед проверками сверяйте `Get-Location` и `git rev-parse --show-toplevel`. Работайте из `D:\Work\Projects\GEOv0` или выбранной копии GEO в `.local-run\worktrees`. Для GitHub и внешних ревью сначала проверьте локальные профили:
+
+```powershell
+& 'D:\workspace\GitHubCLI-slawa19\gh.ps1' api user --jq .login
+python -X utf8 'D:\workspace\SubscriptionReview-slawa19\cli\review.py' --check
+```
+
+Ожидаемый логин — `slawa19`. Ответ 401 от обычного `gh` или отказ keyring обычного `agy` сам по себе не доказывает потерю входа. Не выводите токены и содержимое профилей.
+
+Пример запуска на подготовленном пакете UTF-8 без секретов:
+
+```powershell
+python -X utf8 'D:\workspace\SubscriptionReview-slawa19\cli\review.py' '.local-run\review\packet.txt' --provider gemini --out '.local-run\review\reports'
+```
+
+Для Claude Code на том же пакете укажите `--provider claude` (Opus 5.6 High). Сверьте фактическую модель и результат каждого запуска с [матрицей ревью](docs/external-review-runbook.md). `--check` проверяет доступность профилей и не заменяет ревью.
+
 ### Deterministic readiness check
 
 Одна короткая локальная проба перед работой (`Test-Path .\.venv\Scripts\python.exe`, импорт `fastapi, sqlalchemy, pytest, alembic`, `node --version; npm --version`, `git status --short`). Если она прошла — **прекращайте исследовать окружение и запускайте requested-команду**.

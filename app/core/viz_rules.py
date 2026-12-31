@@ -43,14 +43,6 @@ def link_alpha_key(status: str | None, *, used: Decimal, limit: Decimal) -> str:
     return "bg"
 
 
-def net_sign_from_atoms(atoms: int) -> int:
-    if atoms < 0:
-        return -1
-    if atoms > 0:
-        return 1
-    return 0
-
-
 def node_shape_key(type_key: str | None) -> str:
     return (
         "rounded-rect" if (type_key or "").strip().lower() == "business" else "circle"

@@ -64,6 +64,7 @@ async def test_admin_graph_snapshot_hydrates_trustlines_and_debts(client, db_ses
     # Assert: participants
     pids = {p['pid'] for p in payload['participants']}
     assert pids == {'alice', 'bob'}
+    assert all(p['net_sign'] is None for p in payload['participants'])
 
     # Assert: equivalents
     assert [e['code'] for e in payload['equivalents']] == ['UAH']
@@ -92,7 +93,8 @@ async def test_admin_graph_snapshot_equivalent_enables_net_viz(client, db_sessio
     # Arrange
     alice = Participant(pid='alice', display_name='Alice', public_key='A' * 64, type='person', status='active')
     bob = Participant(pid='bob', display_name='Bob', public_key='B' * 64, type='person', status='active')
-    db_session.add_all([alice, bob])
+    carol = Participant(pid='carol', display_name='Carol', public_key='C' * 64, type='person', status='active')
+    db_session.add_all([alice, bob, carol])
 
     uah = Equivalent(code='UAH', symbol='₴', description='Hryvnia', precision=2, metadata_={}, is_active=True)
     db_session.add(uah)
@@ -128,7 +130,8 @@ async def test_admin_graph_snapshot_equivalent_enables_net_viz(client, db_sessio
 
     # Assert: viz fields present and deterministic for this tiny case.
     participants_by_pid = {p['pid']: p for p in payload['participants']}
-    assert set(participants_by_pid.keys()) == {'alice', 'bob'}
+    assert set(participants_by_pid.keys()) == {'alice', 'bob', 'carol'}
+    assert participants_by_pid['carol']['net_sign'] == 0
 
     # 7.25 with precision=2 => 725 atoms
     assert participants_by_pid['alice']['net_balance_atoms'] == '725'
