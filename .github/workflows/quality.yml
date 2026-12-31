@@ -202,6 +202,7 @@ jobs:
     timeout-minutes: 20
     env:
       DEV_CONTEXT_IMAGE: geov0-dev-context:${{ github.run_id }}-${{ github.run_attempt }}
+      CORE_IMAGE: geov0-core-check:${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Check out repository
@@ -253,10 +254,47 @@ jobs:
             fi
           '
 
-      - name: Remove development image
+      # 062 F2: Core is assembled without the simulator and with its own requirements, so only its image shows an
+      # import it cannot satisfy. Lazy imports are executed too: they would otherwise fail on the first request.
+      - name: Build GEO Core and resolve every import inside it
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --file docker/Dockerfile --target core --tag "$CORE_IMAGE" .
+          docker run --rm --interactive --env ENV=test \
+            --env DATABASE_URL=postgresql+asyncpg://unused:unused@127.0.0.1/unused \
+            "$CORE_IMAGE" python - <<'PY'
+          import ast, importlib.util, pathlib, sys
+          import app.hub_app  # the served entry point
+
+          files = sorted(pathlib.Path("app").rglob("*.py"))
+          assert pathlib.Path("app/core/payments/service.py") in files
+          failed = []
+          for file in files:
+              package = ".".join(file.parent.parts)
+              for node in ast.walk(ast.parse(file.read_text(encoding="utf-8-sig"))):
+                  if isinstance(node, ast.Import):
+                      wanted = [(alias.name, None) for alias in node.names]
+                  elif isinstance(node, ast.ImportFrom):
+                      base = importlib.util.resolve_name("." * node.level + (node.module or ""), package)
+                      wanted = [(base, alias.name) for alias in node.names]
+                  else:
+                      continue
+                  for module, name in wanted:
+                      try:
+                          loaded = importlib.import_module(module)
+                          if name and name != "*" and not hasattr(loaded, name):
+                              importlib.import_module(f"{module}.{name}")
+                      except ImportError as exc:
+                          failed.append(f"{file}:{node.lineno}: {exc}")
+          print(len(files), "files checked")
+          sys.exit("\n".join(failed) or 0)
+          PY
+
+      - name: Remove built images
         if: always()
         shell: bash
-        run: docker image rm --force "$DEV_CONTEXT_IMAGE" || true
+        run: docker image rm --force "$DEV_CONTEXT_IMAGE" "$CORE_IMAGE" || true
 
   # The `postgres` job stood here until 2026-09-21. It ran on the weekly schedule and on manual
   # dispatch only, and it owned both PostgreSQL pytest sessions. They moved into `required-backend`
