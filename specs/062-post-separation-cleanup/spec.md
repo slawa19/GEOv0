@@ -89,4 +89,26 @@
   - F1 (`d15cc748`). До правки — `ImportError`. После — H1 на двух одноразовых БД PostgreSQL 16 на 25461 с `app.hub_app:app`, exit 0: «own balances +11/+23 UAH, foreign JWT 401, foreign tx 404».
   - F2 (`6b813b4a`). Чистая ветка — «101 files checked», [успех](https://github.com/slawa19/GEOv0/actions/runs/52915705234/job/163823580605). Проба с импортом внутри функции — [отказ](https://github.com/slawa19/GEOv0/actions/runs/52915713198/job/163823607516) «app/core/payments/service.py:3339: No module named 'app.schemas.simulator'». PR пробы №396 закрыт, ветка удалена.
   - F3 (`ac7f1de1`). До правки тест на 0.6 из 1.5 дал `('muted', 'active', 'muted')` для патча эквивалента, патча платежа и снимка. После — `active` у всех трёх. Адресный набор — 158 passed.
-  - F5. `tooling-tests` portable — 498 passed, exit 0.
+  - F4 (`f8e961d5`). Утверждения сверены с кодом и compose-файлами.
+  - F5 (Python `a957dbee`, оба UI `6e14ab57`…`047cb665`, слияние `f76e50a3`). Вместе с перечисленными в F5 классами `.ds-ov-dropdown--narrow` и `.ds-ov-tooltip__*` удалены их токены `--ds-ov-dropdown-narrow-minw` и `--ds-ov-tooltip-*`. `git grep` по удалённым именам вне архива пуст.
+- 2026-12-31 · **CI на `c9c690cb`**, [прогон 52916172876](https://github.com/slawa19/GEOv0/actions/runs/52916172876). Пять обязательных jobs — success. Сравнение с main `1e59c160`, [прогон 52830773414](https://github.com/slawa19/GEOv0/actions/runs/52830773414).
+
+| Проверка | main | 062 |
+|---|---|---|
+| `required-backend` | 4505 passed | 4509 passed, +4 случая F3 |
+| `required-ui`, Simulator UI | 2472 | 2464, −8 тестов удалённого кода |
+| `required-ui`, Admin UI | 483 | 483 |
+| `required-ui`, tooling powershell | 189 | 189 |
+| `static-diagnostics`, tooling portable | 498 | 498 |
+| `ui-smoke`, стенд QA | 139 | 139 |
+
+- 2026-12-31 · **Gate 2.** Пакет `b23237f6edceed94850a8f17c9c5dbde4abf8c1494a84ea1a376989abb17c5f7`, `1e59c160..c9c690cb`. Codex `gpt-6-astra` high (запрошенная модель, чтение клона) — REVISE, ошибок в коде нет. Antigravity `gemini-4-carbon-medium` (Pro в профиле нет, пакет и 12 файлов контекста) — GO. Два предыдущих запуска Antigravity ответа не дали (запрет команд, тайм-аут 14 минут), засчитан третий на том же пакете.
+
+| Замечание | Доказательство | Решение | Повторная проверка |
+|---|---|---|---|
+| Codex P3: в инструкции по прокси Admin UI нет пустого `VITE_API_BASE_URL` | `admin-ui/src/api/realApi.ts:77-87` | Исправлено, `e40fa020` | Чтение кода |
+| Codex P2: в паре должен быть Claude Fable | `external-review-runbook.md` §1: для Claude Code пара — Codex и Antigravity | Отклонено, повтор Gate 1 | — |
+| Gemini P2: нет SHA и чисел для F4–F5 | Верно на момент пакета | Записано выше | Журналы jobs обоих прогонов |
+| Gemini P3: в перечне F5 нет токенов `--ds-ov-*` | Верно | Записано выше | `git grep` |
+
+- 2026-12-31 · **Живой запуск Core из кода main** (`1e59c160`, собранное дерево, Python 3.11, PostgreSQL 16). Старт, подписанные участники, линии, платежи и клиринг (долг 39 → 9), сверка `UAH: PASSED`. Операции Core равны операциям Development без симулятора. Образы и Compose локально не запускались, Docker недоступен. Локальный полный backend-тир завершился exit 1: 4503 passed, 1 failed, `[WinError 10055]` при подключении к PostgreSQL. Отдельно этот тест прошёл дважды, в CI сбоя нет.
