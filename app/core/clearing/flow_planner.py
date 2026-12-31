@@ -85,9 +85,6 @@ from typing import AbstractSet, Iterable, Sequence
 
 from sqlalchemy import select, text
 
-#: `debts.amount` is `Numeric(20, 8)`: one atom is 10^-8 of the unit.
-ATOM_SCALE = 10**8
-
 
 class PlanIntegrityError(Exception):
     """The input or a computed plan violates an invariant; no plan is returned."""

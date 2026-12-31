@@ -333,14 +333,3 @@ def load_community_file(path: Path) -> dict[str, Any]:
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
     validate_community(doc, source=str(path))
     return doc
-
-
-def write_community(path: Path, doc: dict[str, Any]) -> None:
-    """Validate, then write with the repository's fixed JSON shape."""
-
-    validate_community(doc, source=str(path))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # LF regardless of platform: `.gitattributes` keeps every `.json` at LF in
-    # the worktree, and a CRLF write would leave the tree dirty after each run.
-    with path.open("w", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(doc, ensure_ascii=False, indent=2) + "\n")

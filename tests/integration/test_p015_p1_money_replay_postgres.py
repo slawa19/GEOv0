@@ -93,10 +93,6 @@ _OPENING = Decimal("100.00")
 #: amount cannot fit in what is left - which is what makes the stale plan demonstrably wrong.
 _COMPETITOR = Decimal("800.00")
 _REMAINING = _LIMIT - _OPENING - _COMPETITOR
-#: What the write-skew competitor puts on a row the tick reads but never writes.
-_SKEW = Decimal("5.00")
-
-
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -459,22 +455,6 @@ async def _staged_in_the_attempt(session, world: _World, flows_completed: int) -
             Debt.creditor_id == world.receiver.id)
     )
     return _StagedPrefix(flows_completed, tx_ids, Decimal(str(amount)))
-
-
-def _record_staged_conflicts(monkeypatch) -> list[str]:
-    """Conflicts raised by STAGING, so a commit-time conflict can be told from a flush-time one."""
-    conflicts: list[str] = []
-    original = PaymentService.create_payment_internal_staged
-
-    async def _recording(self, *args, **kwargs):
-        try:
-            return await original(self, *args, **kwargs)
-        except RetryablePaymentConflictException as exc:
-            conflicts.append(type(exc).__name__)
-            raise
-
-    monkeypatch.setattr(PaymentService, "create_payment_internal_staged", _recording)
-    return conflicts
 
 
 def _record_written_here(monkeypatch) -> dict[str, bool]:

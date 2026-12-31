@@ -137,34 +137,6 @@ async def _deactivate(client, code: str):
     )
 
 
-async def _advisory_waiter_exists(timeout: float = 5.0) -> bool:
-    """A backend of THIS database is waiting on an advisory lock. Observed on its own connection.
-
-    No race of this module uses it since 019 stage 5 (`T1909`): the admin paths take no advisory lock,
-    so no waiter behind them is advisory. Kept for its importer outside this module
-    (`test_p015_step5b_criterion_b_postgres.py`), where a clearing may still queue on the equivalent lock.
-    """
-    from tests.conftest import TestingSessionLocal
-
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + timeout
-    async with TestingSessionLocal() as observer:
-        while True:
-            waiting = await observer.scalar(
-                text(
-                    "SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' "
-                    "AND NOT granted AND database = "
-                    "(SELECT oid FROM pg_database WHERE datname = current_database()))"
-                )
-            )
-            await observer.rollback()
-            if waiting:
-                return True
-            if loop.time() > deadline:
-                return False
-            await asyncio.sleep(0.02)
-
-
 _ROW_WAITS = frozenset({"transactionid", "tuple"})
 
 _ADVISORY_MODES_SQL = text(

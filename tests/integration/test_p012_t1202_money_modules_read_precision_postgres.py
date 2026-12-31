@@ -382,13 +382,6 @@ async def test_the_detector_does_not_privately_decide_that_sub_quantum_debt_is_n
 # these turn from xpass into a hard failure telling them to drop the marker.
 # --------------------------------------------------------------------------------------------
 
-_PART_B_BOUNDARY = (
-    "T1202 / slice B: needs the shared money-string renderer, which lives behind the "
-    "simulator package's eager `__init__`; giving it a neutral home is outside 'reading "
-    "Equivalent.precision and nothing else'. Reported, not widened."
-)
-
-
 @pytest_asyncio.fixture
 async def cancelling_pair(db_session: AsyncSession):
     """Alice and Bob owe each other the same ordinary amount, so every total is exact.

@@ -84,10 +84,6 @@ def _summarize_trust_limits_violations(
     }
 
 
-def _parse_dt(s: str) -> datetime:
-    return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
-
-
 def _http_json(
     *,
     base_url: str,

@@ -4,7 +4,6 @@ import argparse
 import asyncio
 import shutil
 import sys
-from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable, Sequence, TypeVar
@@ -58,12 +57,6 @@ def _chunks(items: Sequence[T], n: int) -> Iterable[Sequence[T]]:
         raise ValueError("chunk size must be > 0")
     for i in range(0, len(items), n):
         yield items[i : i + n]
-
-
-@dataclass(frozen=True)
-class CleanupPlan:
-    run_ids: list[str]
-    artifacts_dirs: list[Path]
 
 
 async def _plan_db_deletions(*, cutoff: datetime) -> list[str]:

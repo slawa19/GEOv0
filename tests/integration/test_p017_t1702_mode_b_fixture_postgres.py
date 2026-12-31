@@ -49,9 +49,6 @@ from tests.migrated_schema import (
     maintenance_connection,
 )
 
-_CLEARING_REFUSAL = "PostgreSQL clearing requires an engine-bound AsyncSession"
-
-
 def _url_with_database(name: str) -> str:
     return make_url(TEST_DATABASE_URL).set(database=name).render_as_string(hide_password=False)
 

@@ -701,19 +701,3 @@ async def scratch_databases(base_url: str, *suffixes: str) -> AsyncIterator[tupl
             )
         finally:
             await connection.close()
-
-
-@asynccontextmanager
-async def migrated_clone(
-    base_url: str, *, suffix: str, template_suffix: str = TEMPLATE_SUFFIX
-) -> AsyncIterator[str]:
-    """The whole pipeline: bootstrap and migrate a template, then hand out a clone of it.
-
-    Building the template costs one `alembic upgrade head`; every clone after that costs a file copy.
-    A caller that wants many clones builds the template once with `provision_migrated_template` and
-    then opens `cloned_database` per clone.
-    """
-
-    _, template_name = await provision_migrated_template(base_url, suffix=template_suffix)
-    async with cloned_database(base_url, template_name=template_name, suffix=suffix) as clone_url:
-        yield clone_url
