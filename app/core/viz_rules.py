@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import bisect
+from decimal import Decimal
 from typing import Iterable
 
 
@@ -26,17 +27,18 @@ def link_width_key(limit: float | None, *, q33: float | None, q66: float | None)
     return "thick"
 
 
-def link_alpha_key(status: str | None, used: float | None, limit: float | None) -> str:
+def link_alpha_key(status: str | None, *, used: Decimal, limit: Decimal) -> str:
+    # Decimal, as the amounts are stored: 0.6 of 1.5 is exactly 40 %, a binary quotient is below it (062 F3).
     if status and status != "active":
         return "muted"
-    if used is None or limit is None or limit <= 0:
+    if limit <= 0:
         return "bg"
     r = abs(used) / limit
-    if r >= 0.75:
+    if r >= Decimal("0.75"):
         return "hi"
-    if r >= 0.40:
+    if r >= Decimal("0.40"):
         return "active"
-    if r >= 0.15:
+    if r >= Decimal("0.15"):
         return "muted"
     return "bg"
 

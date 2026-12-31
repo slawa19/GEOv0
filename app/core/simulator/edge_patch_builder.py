@@ -185,15 +185,6 @@ class EdgePatchBuilder:
                 limit_amt - used_amt
             )  # 026 `T2602`: signed, never clamped (see snapshot_builder)
 
-            try:
-                limit_num = float(limit_amt)
-            except Exception:
-                limit_num = None
-            try:
-                used_num = float(used_amt)
-            except Exception:
-                used_num = None
-
             status_key: str | None
             if isinstance(r.status, str):
                 status_key = r.status.strip().lower() or None
@@ -207,12 +198,12 @@ class EdgePatchBuilder:
                 "used": _to_money_str(used_amt),
                 "available": _to_money_str(avail_amt),
                 "viz_alpha_key": viz_rules.link_alpha_key(
-                    status_key, used=used_num, limit=limit_num
+                    status_key, used=used_amt, limit=limit_amt
                 ),
             }
             if include_width_keys:
                 p["viz_width_key"] = viz_rules.link_width_key(
-                    limit_num, q33=q33, q66=q66
+                    float(limit_amt), q33=q33, q66=q66
                 )
             # 026 `T2603.2`: a requested close is a patch, not a removal. Always carried - null clears an earlier
             # incarnation's request when the pair was re-created (fix-delta P3).

@@ -388,6 +388,40 @@ async def test_the_per_transaction_patch_agrees_with_the_other_two(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("used", "limit", "alpha"),
+    [
+        # Exactly on a threshold, where a binary quotient falls just below it (0.6 / 1.5 = 0.39999999999999997).
+        ("0.6", "1.5", "active"),
+        ("0.59", "1.5", "muted"),
+        ("0.45", "0.6", "hi"),
+        ("0.14", "1", "bg"),
+    ],
+)
+async def test_a_line_has_one_brightness_in_the_snapshot_and_in_both_patches(
+    db_session: AsyncSession, used: str, limit: str, alpha: str
+) -> None:
+    """062 F3: the snapshot divided floats and the per-transaction patch divided decimals."""
+
+    eq, creditor, debtor = await _fixture(db_session, precision=2, limit=limit, used=used)
+    run = _run_for(eq, creditor, debtor)
+    builder = EdgePatchBuilder(logger=_LOG)
+    [by_equivalent] = await builder.build_edge_patch_for_equivalent(
+        session=db_session, run=run, equivalent_code=eq.code
+    )
+    helper = await VizPatchHelper.create(db_session, equivalent_code=eq.code)
+    [by_pairs] = await builder.build_edge_patch_for_pairs(
+        session=db_session,
+        helper=helper,
+        edges_pairs=[(creditor.pid, debtor.pid)],
+        pid_to_participant={creditor.pid: creditor, debtor.pid: debtor},
+    )
+    snap = await _snapshot_link(db_session, run, eq.code)
+
+    assert (by_equivalent["viz_alpha_key"], by_pairs["viz_alpha_key"], snap.links[0].viz_alpha_key) == (alpha,) * 3
+
+
+@pytest.mark.asyncio
 async def test_the_three_producers_agree_on_a_legacy_row_above_the_domain(
     db_session: AsyncSession,
 ) -> None:
