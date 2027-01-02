@@ -28,7 +28,7 @@ import re
 
 import pytest
 
-import app.api.v1.simulator as simulator_module
+import app.api.v1.simulator_actions as simulator_module
 from app.core.auth.service import AuthService
 from app.core.participants.service import ParticipantService
 from app.core.trustlines.service import TrustLineService

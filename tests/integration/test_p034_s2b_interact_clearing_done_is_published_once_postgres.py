@@ -1,7 +1,7 @@
 """034 S2b (F-034-3, divergence 3): an interactive clearing publishes its `clearing.done` once, cancelled or not.
 
 The action publishes `clearing.done` and THEN awaits the publication of the lines the clearing closed
-(`app/api/v1/simulator.py`, `_emit_interact_clearing_done_best_effort`: the emit, then
+(`app/api/v1/simulator_actions.py`, `_emit_interact_clearing_done_best_effort`: the emit, then
 `await _publish_closed_best_effort`). A cancellation arriving on that await - the client went away while the
 liveness re-read of the closed pair was running - left through the handler's `except asyncio.CancelledError`, which
 exists for a cancellation BEFORE the emit and publishes the durable progress without patches: a second
@@ -22,7 +22,7 @@ import asyncio
 
 import pytest
 
-import app.api.v1.simulator as simulator_module
+import app.api.v1.simulator_actions as simulator_module
 import app.core.simulator.sse_broadcast as sse_broadcast
 from app.config import settings
 from tests.conftest import MODE_B

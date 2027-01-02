@@ -284,7 +284,7 @@ def test_the_scan_is_not_vacuous() -> None:
     for consumer in (
         # 032 A-6: the equivalent protocol (stop, step, hold clear, delete) moved out of `app/api/v1/admin.py`.
         "app/core/equivalents.py",
-        "app/api/v1/simulator.py",
+        "app/api/v1/simulator_actions.py",
         "app/core/clearing/service.py",
         "app/core/payments/service.py",
         "app/core/simulator/real_runner_impl.py",

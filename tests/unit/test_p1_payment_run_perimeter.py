@@ -39,7 +39,7 @@ _EQ = "RPY"
 
 
 def _register_run(monkeypatch, *, run_id: str, pids: list[str]):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     run = RunRecord(run_id=run_id, scenario_id="scn", mode="real", state="running")

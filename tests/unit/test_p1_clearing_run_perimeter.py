@@ -51,7 +51,7 @@ _EQ = "RPX"
 def run_a_only(monkeypatch):
     """Register run A, whose scenario contains a1/a2/a3 and nobody else."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     run = RunRecord(run_id="run-a", scenario_id="scn-a", mode="real", state="running")
@@ -171,7 +171,7 @@ async def test_clearing_real_does_not_touch_another_runs_participants(
 def run_b_too(monkeypatch):
     """Same fixture, but the run owns b1/b2/b3 - the participants of the cycle."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     run = RunRecord(run_id="run-b", scenario_id="scn-b", mode="real", state="running")
@@ -342,7 +342,7 @@ async def test_an_unavailable_perimeter_is_not_reported_as_an_empty_result(
     measurement dressed as a completed, empty clearing.
     """
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     await _seed_two_runs(db_session)
 
@@ -401,7 +401,7 @@ async def test_no_mutating_route_reports_an_unmeasurable_perimeter_as_a_fact(
     All four mutating routes, because the first fix reached only one of them.
     """
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     await _seed_two_runs(db_session)
 

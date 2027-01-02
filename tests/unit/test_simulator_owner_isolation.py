@@ -481,7 +481,7 @@ def test_create_run_clears_missing_stale_owner_mapping() -> None:
 
 def test_check_run_access_empty_owner_denies_non_admin() -> None:
     """run с owner_id='', actor non-admin → 403 (deny-by-default §7)."""
-    from app.api.v1.simulator import _check_run_access
+    from app.api.v1.simulator_actions import _check_run_access
     from app.api.simulator_deps import SimulatorActor
     from app.utils.exceptions import ForbiddenException
 
@@ -496,7 +496,7 @@ def test_check_run_access_empty_owner_denies_non_admin() -> None:
 
 def test_check_run_access_empty_owner_allows_admin() -> None:
     """run с owner_id='', actor admin → OK (deny-by-default не применяется к admin)."""
-    from app.api.v1.simulator import _check_run_access
+    from app.api.v1.simulator_actions import _check_run_access
     from app.api.simulator_deps import SimulatorActor
 
     run = _make_run("run-no-owner", owner_id="")
@@ -575,7 +575,7 @@ def test_restart_conflict_with_another_active_run() -> None:
 # ─── _get_run_checked: покрыт HTTP-тестами (054-C-7, 2026-10-30) ─────────────
 #
 # Прежний TODO-блок с тремя закомментированными тестами удалён: поведение `_get_run_checked`
-# (app/api/v1/simulator.py) проверяется сквозь `_get_run_checked_or_error` на настоящих маршрутах:
+# (app/api/v1/simulator_actions.py) проверяется сквозь `_get_run_checked_or_error` на настоящих маршрутах:
 #   - 403 чужому владельцу: tests/integration/test_p044_s0_two_visitors_runs_are_isolated.py
 #     ::test_one_visitor_cannot_reach_the_other_visitors_run (payment-real, clearing-real,
 #     trustline-create/update/close) и tests/integration/test_p037_manual_payment_idempotency_postgres.py

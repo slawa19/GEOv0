@@ -1,7 +1,7 @@
 """Programme 021, `T2106` (stage 4): the Interact actions' wire, pinned before the handlers become thin wrappers.
 
 WHAT THIS IS. A CHARACTERISATION, green on the code before `T2106`, not a red-first reproducer: `T2106` is a
-behaviour-preserving consolidation of the `action_*` block of `app/api/v1/simulator.py` into "perimeter -> service
+behaviour-preserving consolidation of the `action_*` block of `app/api/v1/simulator_actions.py` into "perimeter -> service
 -> SSE" (spec, "Стадии", stage 4), and the spec (Non-goals) forbids changing the actions' error codes and bodies,
 SSE or responses. What the existing suites leave open is pinned here: the FULL error bodies (not only the
 code), the ORDER of the refusals (which one answers when a request breaks two rules), the `topology.changed`
@@ -55,7 +55,7 @@ class _Recorder:
 
 @pytest.fixture
 async def stand(db_session, monkeypatch):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     alice = Participant(pid="alice", display_name="Alice", public_key="A" * 64, type="person", status="active", profile={})
@@ -238,7 +238,7 @@ async def test_refusal_bodies_of_the_trust_line_actions(client, stand) -> None:
 
 @pytest.mark.asyncio
 async def test_a_failed_debt_read_refuses_neither_close_nor_update(client, stand, monkeypatch) -> None:
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     assert (await _post(client, "trustline-create", {**TRIPLE, "limit": "10"})).status_code == 200
 
@@ -303,7 +303,7 @@ async def test_the_order_of_refusals(client, stand) -> None:
     ],
 )
 async def test_an_unmeasurable_perimeter_is_refused_before_any_participant(client, stand, monkeypatch, action, extra) -> None:
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     async def _broken(**_k):
         raise RuntimeError("snapshot down")

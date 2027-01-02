@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 import pytest
 from nacl.signing import SigningKey
 
-import app.api.v1.simulator as simulator_module
+import app.api.v1.simulator_actions as simulator_module
 from app.config import settings
 from app.core.simulator.edge_patch_builder import EdgePatchBuilder
 from app.core.simulator.models import RunRecord

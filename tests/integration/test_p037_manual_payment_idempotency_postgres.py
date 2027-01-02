@@ -66,7 +66,7 @@ class _CountingEmitter:
 
 @pytest.fixture
 def stand(monkeypatch):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     run = RunRecord(run_id=_RUN, scenario_id="scn", mode="real", state="running")
@@ -142,7 +142,7 @@ async def test_R1_a_committed_payment_whose_answer_was_lost_is_paid_twice_by_the
     so ONE more payment, not two (3 payments, debt 60 in all). On main phase 2 stops at the request itself (400
     `extra_forbidden`), and the message carries phase 1's measured loss, so the red is not only the missing field.
     """
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     await _seed(db_session)
     lose = {"armed": True}
@@ -412,7 +412,7 @@ def _url(run_id: str) -> str:
 
 def _register_run(monkeypatch, run_id: str, pids=("a1", "b1", "a2")) -> RunRecord:
     """Another run of the same scenario: its perimeter is the same participants (shared by `pid` between runs)."""
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     run = RunRecord(run_id=run_id, scenario_id="scn", mode="real", state="running")
     run._real_seeded = True
@@ -646,7 +646,7 @@ async def test_a_stopped_run_answers_run_terminal_without_the_pre_read_even_for_
     """The run check comes first: on a stopped run the handler reads nothing of the payment (observed: no statement on
     `transactions`, the service not called), whether the key is stored or not. A positive control proves the recorder
     sees the pre-read of an ordinary keyed request."""
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
     from app.core.payments.service import PaymentService
 
     await _seed(db_session)
@@ -687,7 +687,7 @@ async def test_the_key_survives_a_restart_of_the_run_and_a_new_key_pays_again(cl
     The run object the handler reads is the one `runtime.get_run` returns, so that is the object whose epoch is bumped
     (the real `restart` is a lifecycle operation of its own; what it does to the run's identity is exactly this field).
     """
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     await _seed(db_session)
     the_run = simulator_module.runtime.get_run(_RUN)
@@ -1346,7 +1346,7 @@ async def test_a_second_request_arriving_while_the_first_stands_inside_the_opera
 @pytest.fixture
 def real_runs(monkeypatch):
     """No stub of `runtime.get_run`: the runs are real `RunRecord`s with owners, so the real `_check_run_access` decides."""
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     _CountingEmitter.published = []

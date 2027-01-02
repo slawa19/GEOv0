@@ -27,7 +27,7 @@ def test_e12_the_canon_requires_equivalent() -> None:
 
 @pytest.mark.asyncio
 async def test_e12_trustlines_list_without_equivalent_is_a_declared_400(client, db_session, monkeypatch) -> None:
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     monkeypatch.setattr(simulator_storage, "db_enabled", lambda: True)

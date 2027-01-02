@@ -46,7 +46,7 @@ HEADERS = {"X-Admin-Token": settings.ADMIN_TOKEN}
 def interact_run(monkeypatch):
     """Interact actions on, and a REAL run in the registry whose perimeter is the six participants."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     run = RunRecord(run_id="p023d-run", scenario_id="p023d", mode="real", state="running")

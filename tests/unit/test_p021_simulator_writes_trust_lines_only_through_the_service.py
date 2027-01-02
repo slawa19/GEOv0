@@ -129,6 +129,7 @@ def test_every_named_exception_is_still_where_it_is_named() -> None:
 def test_the_scan_reaches_the_scanned_files() -> None:
     modules = dict(_scanned_modules())
     assert "app/core/simulator/inject_executor.py" in modules and "app/api/v1/simulator.py" in modules
+    assert "app/api/v1/simulator_actions.py" in modules  # the Interact writes (064 `T6406`)
     assert "app/core/simulator/real_scenario_seeder.py" in modules
 
 

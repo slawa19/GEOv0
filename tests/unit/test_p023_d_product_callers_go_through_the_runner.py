@@ -7,7 +7,7 @@ bypassing the runner; it does not forbid the runner's internal call of the share
 What it checks, statically (AST - a comment or a docstring does not count):
 
 * the three product callers each name their runner entry - `POST /clearing/auto` (`app/api/v1/clearing.py::
-  auto_clear`) `run_awaited_clearing`; the Interact action (`app/api/v1/simulator.py::action_clearing_real`) and
+  auto_clear`) `run_awaited_clearing`; the Interact action (`app/api/v1/simulator_actions.py::action_clearing_real`) and
   the tick (`app/core/simulator/tick.py::RealTick._run_clearing`; until 021 `T2109` the driver
   `real_clearing_engine.py::RealClearingEngine.tick_real_mode_clearing`) `run_clearing_pass` - and none of them calls an executor or a detector itself (`execute_clearing_with_amount`,
   `execute_clearing`, `execute_occurrence`, `find_cycles`, `auto_clear`);
@@ -43,7 +43,7 @@ APP = REPO_ROOT / "app"
 _EXECUTORS = frozenset({"execute_clearing_with_amount", "execute_clearing", "execute_occurrence", "find_cycles", "auto_clear"})
 _CALLERS = {
     ("app/api/v1/clearing.py", "auto_clear"): "run_awaited_clearing",
-    ("app/api/v1/simulator.py", "action_clearing_real"): "run_clearing_pass",
+    ("app/api/v1/simulator_actions.py", "action_clearing_real"): "run_clearing_pass",
     ("app/core/simulator/tick.py", "_run_clearing"): "run_clearing_pass",
 }
 

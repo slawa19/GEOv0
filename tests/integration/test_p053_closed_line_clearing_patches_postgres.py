@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select, update
 
-import app.api.v1.simulator as simulator_module
+import app.api.v1.simulator_actions as simulator_module
 from app.config import settings
 from app.core.clearing.service import ClearingService
 from app.db.models.trustline import TrustLine

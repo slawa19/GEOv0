@@ -22,7 +22,7 @@ from decimal import Decimal
 
 import pytest
 
-import app.api.v1.simulator as simulator_module
+import app.api.v1.simulator_actions as simulator_module
 from app.config import settings
 from app.core.payments.router import PaymentRouter
 from app.db.models.trustline import TrustLine
