@@ -44,11 +44,12 @@ flowchart TD
 |---|---|---|
 | [API](../../app/api/v1/), [schemas](../../app/schemas/) | HTTP, входная валидация, зависимости авторизации, публичные ответы | Request и короткие DB sessions |
 | [PaymentService](../../app/core/payments/service.py), [PaymentRouter](../../app/core/payments/router.py) | Идентичность платежа, выбор маршрутов, попытка исполнения и её итог | Transaction в БД; route graph cache в памяти процесса |
+| [Payment posting](../../app/core/payments/posting.py) | Привязка маршрутов к заблокированным линиям и проводка декларации. Не знает о подписи клиента, попытках и HTTP | Транзакция вызывающего |
 | [MoneyBoundary](../../app/core/money_boundary.py) | Порядок row locks, isolation, stop/hold и проверка изменения позиций | Текущая DB-транзакция |
 | [TrustLineService](../../app/core/trustlines/service.py) | Создание/изменение линий, policy, закрытие и проверки долга | PostgreSQL |
 | [Book](../../app/core/ledger/book.py) | Единственный прикладной писатель `debts`, объявление операции и эффекты | Savepoint внутри транзакции владельца |
 | [Clearing runner](../../app/core/clearing/runner.py) | Snapshot → план → последовательность occurrences → replan | План в памяти; завершённые occurrences в PostgreSQL |
-| [Integrity](../../app/core/integrity.py), [reconciliation](../../app/core/ledger/reconciliation.py) | Checkpoints и независимая сверка долгов с журналом/intent | PostgreSQL; состояние фоновой задачи в процессе |
+| [Integrity](../../app/core/integrity.py), [reconciliation](../../app/core/ledger/reconciliation.py) | Единый вердикт `evaluate_invariants`, checkpoints и независимая сверка долгов с журналом/intent | PostgreSQL; состояние фоновой задачи в процессе |
 | [Simulator runtime](../../app/core/simulator/runtime_impl.py) | Registry сценариев/прогонов, lifecycle, tick, подписчики | Активные RunRecord и очереди в памяти; persistence отдельно |
 | [CoreSettings](../../app/settings.py) и [настройки Development](../../app/config.py) | Загрузка и startup guards | Объект настроек текущего процесса |
 
@@ -57,6 +58,40 @@ PostgreSQL — единственный движок. Приложение тр�
 состояние, зафиксированное предыдущим владельцем. Это проверяется и настройками,
 и [MoneyBoundary](../../app/core/money_boundary.py); `SERIALIZABLE` не является
 допустимым deployment override.
+
+### Направление зависимостей
+
+```text
+api/v1/payments                        api/v1/simulator*, core/simulator
+      │                                              │
+      ▼                                              │
+core/payments/service.py ◄───────────────────────────┤
+      │                                              ▼
+      ▼                                   core/clearing/runner.py
+core/payments/posting.py                             │
+bind_routes · apply_declaration                      ▼
+      │                                   core/clearing/service.py
+      └──────────────────────┬───────────────────────┘
+                 ┌───────────┴───────────┐
+                 ▼                       ▼
+      core/money_boundary.py     core/ledger/book.py
+```
+
+Схема показывает путь денег, а не все импорты. Правила:
+
+1. `posting.py` не импортирует сервис платежей, маршрутизатор, API и симулятор.
+   Проводку вызывают только модули из списка в
+   [тесте границ](../../tests/unit/test_p064_posting_boundaries.py); сейчас это один `PaymentService`.
+   Обязанности вызывающего — изоляция, блокировки, строка `Transaction`, откат —
+   перечислены в docstring `apply_declaration`; код их не проверяет.
+2. Платежи и клиринг не импортируют будущий межхабовый модуль. Чтение его резервов
+   разместится не выше `money_boundary.py`. Модуля и резервов пока нет, тестом это правило не закреплено.
+3. Долги меняет только `Book`, локальный платёж остаётся одной транзакцией, порядок блокировок:
+   участники → линии → эквивалент → долги.
+
+Общее направление слоёв закрепляет [тест импортов](../../tests/unit/test_p064_import_direction.py):
+ядро не импортирует API и точки входа, ядро вне симулятора не импортирует симулятор,
+`db`, `utils` и `schemas` не импортируют ядро, циклов импорта нет. Импорт по строке тест не видит.
 
 Нельзя вывести единый Unit of Work только из имени сервиса. `PaymentService.pay`
 владеет попыткой и commit; `execute` и `create_payment_internal_staged` работают
@@ -84,11 +119,12 @@ Runtime PATCH Admin-конфигурации меняет только Settings 
 2. **Маршрутизация.** `PaymentRouter` строит допустимые пути по линиям, долгам и policy.
    Graph cache ускоряет поиск, но не резервирует ёмкость. Устаревший граф может вызвать
    один повторный поиск по свежему графу; это отдельный бюджет от DB conflict retry.
-3. **Binding под блокировками.** `MoneyBoundary` блокирует участников и линии
+3. **Binding под блокировками.** `posting.bind_routes` через `MoneyBoundary` блокирует участников и линии
    затронутых пар в установленном порядке. Проверки актуального статуса, stop/hold,
    ёмкости и ограничений выполняются на DB-состоянии после locks. Результат поиска
    пути не считается обещанием доступной ёмкости.
-4. **Проводка.** Через `Book.operation` объявляются intent и эффекты `PaymentFlow`.
+4. **Проводка.** `PaymentService` проверяет stop/hold эквивалента и вызывает
+   `posting.apply_declaration`. Через `Book.operation` объявляются intent и эффекты `PaymentFlow`.
    Для каждого сегмента встречный долг уменьшается, остаток увеличивает долг
    отправителя сегмента; нулевая строка удаляется. Проверяются точность/ёмкость
    числового хранения, версии долгов и точное изменение net positions.
@@ -167,7 +203,8 @@ Replay сохранённого результата не выполняет д�
 
 Runner последовательно передаёт плановые циклы как `ClearingOccurrence` в
 [ClearingService](../../app/core/clearing/service.py). Каждая occurrence имеет
-идентичность и descriptor; исполнение заново проверяет consent, perimeter,
+идентичность и descriptor; исполнение заново проверяет consent (то же правило
+`allows_auto_clearing`, что у планировщика), perimeter,
 stop/hold и суммы под locks, уменьшает долги через Book и фиксируется отдельно.
 Совпавший occurrence ID воспроизводит успех только при совпавшем descriptor.
 
