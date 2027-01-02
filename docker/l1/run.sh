@@ -168,6 +168,8 @@ case ${1:-} in
     return-gw1) dc up -d --no-deps --wait gw1; passport check 1 2 ;;
     down)
         dc --profile maintenance down -v
+        # After restore .env names the restored volume, so Compose leaves the original one behind.
+        docker volume rm -f geo059_pgdata geo059_restored
         # Retain logs and private test evidence without reusing the previous database.
         mv "$L1_DIR" "$L1_DIR.finished-$(date +%s%N)"
         ;;
