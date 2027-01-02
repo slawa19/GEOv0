@@ -32,7 +32,38 @@ logger = logging.getLogger(__name__)
 # occurrence through a suspended one is skipped at execution, `F-028-28`). `closed` stays excluded. ONE tuple for
 # the planner's snapshot (`flow_planner.load_snapshot`) and for `_cycle_respects_auto_clearing`, so planning and
 # execution cannot disagree. (Until 035 A2b the SQL cycle detectors read it too; they are removed.)
-_CLEARABLE_TRUSTLINE_STATUSES = ("active",)
+CLEARABLE_TRUSTLINE_STATUSES = ("active",)
+
+
+def allows_auto_clearing(policy: dict | None) -> bool:
+    """Whether a trust line's policy consents to auto clearing (`policy.auto_clearing`, default `True`).
+
+    The ONE consent rule: the planner's snapshot (`flow_planner.load_snapshot`) and the execution
+    (`ClearingService._cycle_respects_auto_clearing`) both call it. The flag may arrive as a string;
+    common falsy string forms are treated as False.
+    """
+    if policy is None:
+        return True
+
+    value = policy.get("auto_clearing", True)
+    if value is None:
+        return True
+
+    if isinstance(value, bool):
+        return value
+
+    if isinstance(value, (int, float)):
+        return bool(value)
+
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in {"false", "0", "no", "off"}:
+            return False
+        if v in {"true", "1", "yes", "on"}:
+            return True
+        return True
+
+    return bool(value)
 
 
 class ClearingCommittedAfterCancellation(asyncio.CancelledError):
@@ -550,13 +581,10 @@ class ClearingService:
                 (r.from_participant_id, r.to_participant_id): r
                 for r in self._locked_lines
                 if r.equivalent_id == equivalent_id
-                and r.status in _CLEARABLE_TRUSTLINE_STATUSES
+                and r.status in CLEARABLE_TRUSTLINE_STATUSES
             }
             return all(
-                pair in tl_by_pair
-                and self._policy_flag(
-                    tl_by_pair[pair].policy, "auto_clearing", default=True
-                )
+                pair in tl_by_pair and allows_auto_clearing(tl_by_pair[pair].policy)
                 for pair in required_pairs
             )
 
@@ -566,7 +594,7 @@ class ClearingService:
                     select(TrustLine).where(
                         and_(
                             TrustLine.equivalent_id == equivalent_id,
-                            TrustLine.status.in_(_CLEARABLE_TRUSTLINE_STATUSES),
+                            TrustLine.status.in_(CLEARABLE_TRUSTLINE_STATUSES),
                             TrustLine.from_participant_id.in_(list(from_ids)),
                             TrustLine.to_participant_id.in_(list(to_ids)),
                         )
@@ -585,39 +613,10 @@ class ClearingService:
             tl = tl_by_pair.get((from_id, to_id))
             if tl is None:
                 return False
-            if not self._policy_flag(tl.policy, "auto_clearing", default=True):
+            if not allows_auto_clearing(tl.policy):
                 return False
 
         return True
-
-    @staticmethod
-    def _policy_flag(policy: dict | None, key: str, *, default: bool) -> bool:
-        """Parse a boolean flag from a policy JSON blob.
-
-        A flag may arrive as a string; common falsy string forms are treated as False.
-        """
-        if policy is None:
-            return default
-
-        value = policy.get(key, default)
-        if value is None:
-            return default
-
-        if isinstance(value, bool):
-            return value
-
-        if isinstance(value, (int, float)):
-            return bool(value)
-
-        if isinstance(value, str):
-            v = value.strip().lower()
-            if v in {"false", "0", "no", "off"}:
-                return False
-            if v in {"true", "1", "yes", "on"}:
-                return True
-            return default
-
-        return bool(value)
 
     async def _run_attempts(
         self, cycle: List[Dict], **attempt_kwargs

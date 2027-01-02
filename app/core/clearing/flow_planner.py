@@ -5,8 +5,8 @@ clearing runner (`app/core/clearing/runner.py`, which `/clearing/auto`, the peri
 plans every clearing pass with `load_snapshot` and `plan_clearing`. This module reads, it never writes.
 
 THE PROBLEM (decision 1). On the ELIGIBLE subgraph of one equivalent - `amount > 0`; the controlling trust line
-creditor -> debtor is active or frozen; consent is exactly `ClearingService._policy_flag(policy, "auto_clearing",
-default=True)`; with a perimeter, BOTH endpoints are in it (`None` = no perimeter, an empty perimeter admits
+creditor -> debtor is active; consent is exactly `service.allows_auto_clearing(policy)`;
+with a perimeter, BOTH endpoints are in it (`None` = no perimeter, an empty perimeter admits
 nobody) - maximise `Σ_e T_e` subject to `B·T = 0`, `0 <= T_e <= L_e`, where `L_e` is the debt in integer atoms
 (`amount · 10^8`, the `Numeric(20,8)` scale) and `T_e` is the reduction. Solved as the equivalent TRANSSHIPMENT
 problem on `M = L - T` (what stays): minimise `Σ_e M_e` subject to `B·M = B·L`, `0 <= M_e <= L_e`, cost +1 per
@@ -531,13 +531,16 @@ async def load_snapshot(
 ) -> list[PlanEdge]:
     """The eligible subgraph of one equivalent, read in one statement (plus the equivalent and the perimeter).
 
-    Consent is decided by the production parser itself, `ClearingService._policy_flag`, on the stored JSON, so
+    Consent is decided by the production rule itself, `service.allows_auto_clearing`, on the stored JSON, so
     admission cannot differ from execution's by construction (020 review P2-2). Statuses are the production
     constant. A missing equivalent raises `NotFoundException` (404/E009, the client's error - 054-E-5; it was a bare
     `GeoException`, so `/clearing/cycles` and `/clearing/auto` answered an unknown code with the internal 500/E010).
     """
 
-    from app.core.clearing.service import _CLEARABLE_TRUSTLINE_STATUSES, ClearingService
+    from app.core.clearing.service import (
+        CLEARABLE_TRUSTLINE_STATUSES,
+        allows_auto_clearing,
+    )
     from app.db.models.equivalent import Equivalent
     from app.db.models.participant import Participant
     from app.utils.exceptions import NotFoundException
@@ -551,7 +554,7 @@ async def load_snapshot(
         raise NotFoundException(f"Equivalent {equivalent_code} not found")
     params: dict = {
         "equivalent_id": equivalent_id,
-        "statuses": list(_CLEARABLE_TRUSTLINE_STATUSES),
+        "statuses": list(CLEARABLE_TRUSTLINE_STATUSES),
     }
     sql = _ELIGIBLE_EDGES_SQL
     if allowed_participant_pids is not None:
@@ -576,7 +579,7 @@ async def load_snapshot(
     edges = []
     for r in rows:
         policy = None if r.policy is None else json.loads(r.policy)
-        if ClearingService._policy_flag(policy, "auto_clearing", default=True):
+        if allows_auto_clearing(policy):
             edges.append(
                 PlanEdge(r.id, r.debtor_id, r.creditor_id, atoms_of(Decimal(r.amount)))
             )
