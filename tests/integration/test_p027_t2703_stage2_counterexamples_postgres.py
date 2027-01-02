@@ -32,7 +32,7 @@ from app.core.clearing.service import ClearingService
 from app.core.ledger.book import Book, operation_for
 from app.core.ledger.reconciliation import take_baseline, verify_journal_equals_change
 from app.core.money_boundary import MoneyBoundary
-from app.core.payments import service as payment_service_module
+from app.core.payments import posting as payment_posting
 from app.core.payments.router import PaymentRouter
 from app.core.payments.service import PaymentService
 from app.db.models.debt import Debt
@@ -104,14 +104,14 @@ async def _pay(rig: Rig, sender_id, receiver_pid: str, code: str, amount: str, t
 
 def _meet_before_commit(monkeypatch, barrier: _Barrier) -> None:
     """Payment: park AFTER its debt writes and checks, BEFORE its commit (the integrity audit row)."""
-    original = PaymentService._write_integrity_audit
+    original = payment_posting._write_integrity_audit
 
-    async def audit_then_meet(self, *args, **kwargs):
+    async def audit_then_meet(session, *args, **kwargs):
         if barrier.arrived < barrier.parties:
             await barrier.wait()
-        return await original(self, *args, **kwargs)
+        return await original(session, *args, **kwargs)
 
-    monkeypatch.setattr(PaymentService, "_write_integrity_audit", audit_then_meet)
+    monkeypatch.setattr(payment_posting, "_write_integrity_audit", audit_then_meet)
 
 
 def _overlapped(rig: Rig, barrier: _Barrier) -> None:
@@ -159,7 +159,7 @@ async def test_first_debt_race_leaves_one_winner_and_a_definitive_refusal(rig: R
     other: list[asyncio.Task] = []
     parked: list[bool] = []
     tx_ids = [str(uuid.uuid4()), str(uuid.uuid4())]
-    original = payment_service_module._read_payment_prestate
+    original = payment_posting._read_payment_prestate
 
     async def park_first(session, declared_flows):
         if not parked:
@@ -169,7 +169,7 @@ async def test_first_debt_race_leaves_one_winner_and_a_definitive_refusal(rig: R
             parked.append(other[0].done())
         return await original(session, declared_flows)
 
-    monkeypatch.setattr(payment_service_module, "_read_payment_prestate", park_first)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", park_first)
     first = asyncio.create_task(_pay(rig, x.id, y.pid, eq.code, "60.00", tx_ids[0]))
     try:
         outcomes = [await asyncio.wait_for(first, timeout=60), await asyncio.wait_for(other[0], timeout=60)]
@@ -241,7 +241,7 @@ async def test_clearing_and_payment_on_a_shared_edge(rig: Rig, monkeypatch) -> N
     a_id, b_id, c_id = seed["participant_ids"]
     clearing: list[asyncio.Task] = []
     parked: list[bool] = []
-    original = payment_service_module._read_payment_prestate
+    original = payment_posting._read_payment_prestate
 
     async def clear():
         async with rig.sessions() as session:
@@ -256,7 +256,7 @@ async def test_clearing_and_payment_on_a_shared_edge(rig: Rig, monkeypatch) -> N
             parked.append(clearing[0].done())
         return result
 
-    monkeypatch.setattr(payment_service_module, "_read_payment_prestate", park_payment)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", park_payment)
     try:
         paid = await asyncio.wait_for(_pay(rig, a_id, seed["participant_pids"][1], seed["equivalent_code"], "50.00"), 60)
         cleared = await asyncio.wait_for(clearing[0], timeout=60)

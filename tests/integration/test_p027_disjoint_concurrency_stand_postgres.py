@@ -62,6 +62,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.config import settings
 from app.core.clearing.runner import run_clearing_pass
 from app.core.money_boundary import MoneyBoundary
+from app.core.payments import posting as payment_posting
 from app.core.payments.router import PaymentRouter
 from app.core.payments.service import PaymentService, _conflict_cause, _payment_db_sqlstate
 from app.db.models.debt import Debt
@@ -203,12 +204,12 @@ async def stand(committed_database, monkeypatch):
         else:
             await asyncio.wait_for(shared["snap"].wait(), timeout=10)
 
-    original_audit = PaymentService._write_integrity_audit
+    original_audit = payment_posting._write_integrity_audit
     original_refuse = MoneyBoundary.refuse_inactive_equivalents
 
-    async def held_audit(self, *a, **k):
-        await original_audit(self, *a, **k)
-        await hold_here(self.session, "late")
+    async def held_audit(session, *a, **k):
+        await original_audit(session, *a, **k)
+        await hold_here(session, "late")
 
     async def held_refuse(self, *a, **k):
         await original_refuse(self, *a, **k)
@@ -218,7 +219,7 @@ async def stand(committed_database, monkeypatch):
     monkeypatch.setattr(PaymentRouter, "_build_graph_impl", counted_build)
     monkeypatch.setattr(PaymentService, "_pay_attempt", counted_attempt)
     monkeypatch.setattr(MoneyBoundary, "lock_pair_lines", timed_lines)
-    monkeypatch.setattr(PaymentService, "_write_integrity_audit", held_audit)
+    monkeypatch.setattr(payment_posting, "_write_integrity_audit", held_audit)
     factories = {k: async_sessionmaker(bind=e, class_=AsyncSession, expire_on_commit=False, autoflush=False)
                  for k, e in engines.items()}
     try:

@@ -16,6 +16,7 @@ from sqlalchemy import select, text, update
 
 from app.config import settings
 from app.core.balance.service import BalanceService
+from app.core.payments import posting as payment_posting
 from app.core.payments.router import PaymentRouter
 from app.core.payments.service import PaymentService
 from app.db.models.debt import Debt
@@ -70,8 +71,8 @@ async def _router(session, eq) -> PaymentRouter:
 
 
 async def _core_and_balance(session, eq, people) -> tuple[Decimal, Decimal]:
-    core = await PaymentService(session)._segment_capacity(
-        sender_id=people["A"].id, receiver_id=people["B"].id, equivalent_id=eq.id
+    core = await payment_posting._segment_capacity(
+        session, sender_id=people["A"].id, receiver_id=people["B"].id, equivalent_id=eq.id
     )
     summary = await BalanceService(session).get_summary(people["A"].id)
     spend = {e.code: Decimal(e.available_to_spend) for e in summary.equivalents}

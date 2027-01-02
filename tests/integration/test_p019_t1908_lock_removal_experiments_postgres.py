@@ -48,6 +48,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.clearing.service import ClearingService
+from app.core.payments import posting as payment_posting
 from app.core.payments import service as payment_service_module
 from app.core.payments.router import PaymentRouter
 from app.core.payments.service import PaymentService
@@ -236,7 +237,7 @@ async def test_a_lost_update_payment_vs_clearing(mode, parked, stand, monkeypatc
 
         monkeypatch.setattr(ClearingService, "_cycle_respects_auto_clearing", park_clearing)
     else:
-        original_prestate = payment_service_module._read_payment_prestate
+        original_prestate = payment_posting._read_payment_prestate
 
         async def park_payment(session, declared_flows):
             result = await original_prestate(session, declared_flows)
@@ -246,7 +247,7 @@ async def test_a_lost_update_payment_vs_clearing(mode, parked, stand, monkeypatc
                 await release.wait()
             return result
 
-        monkeypatch.setattr(payment_service_module, "_read_payment_prestate", park_payment)
+        monkeypatch.setattr(payment_posting, "_read_payment_prestate", park_payment)
 
     request = PaymentCreateRequest(
         tx_id=tx_id, to=seed["participant_pids"][1], equivalent=seed["equivalent_code"], amount="50.00",
@@ -453,7 +454,7 @@ async def test_the_bottleneck_loser_is_refused_after_admission(mode, stand, monk
         await s.commit()
     PaymentRouter.invalidate_cache(eq.code)
     barrier = _Barrier()
-    original_prestate = payment_service_module._read_payment_prestate
+    original_prestate = payment_posting._read_payment_prestate
 
     async def prestate_then_meet(session, declared_flows):
         result = await original_prestate(session, declared_flows)
@@ -461,7 +462,7 @@ async def test_the_bottleneck_loser_is_refused_after_admission(mode, stand, monk
             await barrier.wait()
         return result
 
-    monkeypatch.setattr(payment_service_module, "_read_payment_prestate", prestate_then_meet)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", prestate_then_meet)
     tx_ids = [str(uuid.uuid4()), str(uuid.uuid4())]
 
     async def pay(sender, tx_id):
