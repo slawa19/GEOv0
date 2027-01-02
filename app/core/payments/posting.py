@@ -463,7 +463,11 @@ async def apply_declaration(
        `MoneyBoundary.refuse_inactive_equivalents` takes it, and it alone orders this money against the operator
        stop and the integrity hold. What to answer a stopped equivalent is the caller's decision; the
        lock itself is not optional.
-    4. The `Transaction` row of `tx_id` is already inserted.
+    4. The `Transaction` row of `tx_id` is already inserted and flushed.
+
+    And after it: when this raises, the caller rolls back its transaction, or its own savepoint around BOTH the
+    `Transaction` row and this call. The operation savepoint below opens after that row and cannot undo it.
+    `payload` is the payment's: the audit row takes its participants from `from`, `to` and `routes[*].path`.
 
     It does not decide on the stop, inserts no `Transaction` and ends no transaction.
 
@@ -477,9 +481,8 @@ async def apply_declaration(
     THE CHECKS (`FORK-9`), after the writes and a flush, inside the operation's rollback boundary:
     `check_payment_delta` against the declared flows, `check_debt_growth` and `check_debt_symmetry`
     over the affected pairs (`Book.post` replaces none of them). Their refusal raises and the
-    operation savepoint rolls everything back, the `COMMITTED` row included. Then the integrity audit
-    row per equivalent, TRANSACTIONALLY: a database error writing it propagates; any other failure of
-    the audit is best-effort, as before.
+    operation savepoint rolls back everything written here. Then the integrity audit row per equivalent,
+    TRANSACTIONALLY: a database error writing it propagates; any other failure of the audit is best-effort.
     """
 
     tx_id = declaration.tx_id
