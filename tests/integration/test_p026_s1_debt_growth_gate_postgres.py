@@ -30,7 +30,7 @@ import pytest
 from app.config import settings
 from sqlalchemy import select, text
 
-import app.core.payments.service as payment_service
+import app.core.payments.posting as payment_posting
 from app.core.integrity import compute_integrity_checkpoint_for_equivalent
 from app.core.invariants import InvariantChecker
 from app.core.ledger.book import Book, PaymentFlow
@@ -199,12 +199,12 @@ async def test_a_payment_missing_the_prestate_of_a_touched_debt_is_refused_not_r
     eq, a, b = await _parties(db_session, ("A", "B", "100"))
     eq_id, eq_code, a_id, a_pid, b_id = eq.id, eq.code, a.id, a.pid, b.id
     await db_session.commit()
-    original = payment_service._read_payment_prestate
+    original = payment_posting._read_payment_prestate
 
     async def one_direction_dropped(session, flows):
         return (await original(session, flows))[1:]
 
-    monkeypatch.setattr(payment_service, "_read_payment_prestate", one_direction_dropped)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", one_direction_dropped)
     factory = sessionmaker_of(db_session)
     with pytest.raises(Exception) as refused:
         await _pay(factory, b_id, a_pid, eq_code, "5")

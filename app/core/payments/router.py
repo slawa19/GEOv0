@@ -115,7 +115,7 @@ class PaymentRouter:
         AFTER the refresh was asked - never the read in flight before it, nor the old cache when that build failed. Neither: build afresh for this instance only. Topology
         edits drop the cache; money commits do not - a cached capacity may be stale up to the rest of a build in
         flight when the edit committed plus the TTL (the stamp is the publish time), and the core's final check
-        re-reads the pair (`PaymentService._segment`). The default reads afresh in this router's
+        re-reads the pair (`payments.posting._segment`). The default reads afresh in this router's
         session: `/payments/capacity`, `/payments/max-flow` and the simulator's targets answer from the state as
         it is, never from a cache a payment did not drop. `reader`: a factory of the async context the
         build reads in (the payment's own read transaction), entered only when a build actually runs.

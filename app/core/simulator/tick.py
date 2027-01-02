@@ -753,8 +753,8 @@ class RealTick:
         What this gives up is freshness, not money: a competitor may commit between this read and the locks, and
         the plan may then ask for more than is left. The plan is advisory - the payment service takes the pair's
         lines, reads the debts behind them and checks capacity itself (`PaymentService._bind_payment`,
-        `._segment`), and answers such a payment with an honest refusal; planning with no snapshot at all was
-        always allowed for the same reason.
+        `payments.posting._segment`), and answers such a payment with an honest refusal; planning with no snapshot
+        at all was always allowed for the same reason.
 
         ONE WAIT FOR THE POOL: the connection is taken first, explicitly. If the pool has none, neither read is
         tried and the planner gets its fallbacks after one pool timeout, not two.

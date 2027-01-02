@@ -96,7 +96,7 @@ class MoneyBoundary:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    #: The columns a writer decides from, in the order `PaymentService._segment` unpacks them.
+    #: The columns a writer decides from, in the order `payments.posting._segment` unpacks them.
     _LINE = (
         TrustLine.from_participant_id,
         TrustLine.limit,

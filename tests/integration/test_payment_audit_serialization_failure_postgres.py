@@ -8,7 +8,7 @@ while the payment writes its integrity audit must not be swallowed - PostgreSQL 
 transaction, and a swallowed `40001` shows up only later as a misleading `25P02` that no retry predicate
 accepts. Until programme 019 stage 4 this was proved on `PaymentEngine.commit` of a seeded `PREPARED`
 row (the engine retried its unit of work). Since stage 4 the audit row is written inside the payment
-operation of `PaymentService` (`_write_integrity_audit`: a database error propagates, any other failure
+operation of `PaymentService` (`posting._write_integrity_audit`: a database error propagates, any other failure
 is best-effort), and `pay()` owns the retries: the whole attempt re-runs on a fresh session. This module
 holds the same property on that path (manifest `t1901`, 5.1, rows of the dropped engine module).
 
@@ -37,6 +37,7 @@ import pytest_asyncio
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.payments import posting as payment_posting
 from app.core.payments.service import PaymentService, _payment_db_sqlstate
 from app.db.models.audit_log import IntegrityAuditLog
 from app.db.models.participant import Participant
@@ -117,12 +118,12 @@ async def test_audit_serialization_failure_is_retried_by_pay_before_the_transact
             raise
 
     competitors: list[asyncio.Task] = []
-    original_audit = PaymentService._write_integrity_audit
+    original_audit = payment_posting._write_integrity_audit
 
-    async def audit_with_a_conflict(self, tx_id, **kwargs):
+    async def audit_with_a_conflict(session, tx_id, **kwargs):
         nonlocal audit_calls
         audit_calls += 1
-        call, session = audit_calls, self.session
+        call = audit_calls
         real_execute = session.execute
 
         async def first_statement(*args, **kw):
@@ -136,11 +137,11 @@ async def test_audit_serialization_failure_is_retried_by_pay_before_the_transact
 
         session.execute = first_statement
         try:
-            return await original_audit(self, tx_id, **kwargs)
+            return await original_audit(session, tx_id, **kwargs)
         finally:
             session.__dict__.pop("execute", None)
 
-    monkeypatch.setattr(PaymentService, "_write_integrity_audit", audit_with_a_conflict)
+    monkeypatch.setattr(payment_posting, "_write_integrity_audit", audit_with_a_conflict)
 
     request = PaymentCreateRequest(
         tx_id=str(uuid.uuid4()),

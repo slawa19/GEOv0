@@ -25,6 +25,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.clearing.runner import run_clearing_pass
 from app.core.money_boundary import MoneyBoundary
+from app.core.payments import posting as payment_posting
 from app.core.payments.service import PaymentService
 from app.core.trustlines.service import TrustLineService
 from app.db.models.trustline import TrustLine
@@ -158,21 +159,21 @@ async def test_a_second_repayment_waits_for_the_closing_one_and_retries_on_its_r
     code, p, line_id, line_key, factory = await _stand(client, db_session)
     async with factory() as s:
         assert await _close(s, line_id, p["A"]["id"]) == "active"
-    debt_amount, segment, who = PaymentService._debt_amount, MoneyBoundary.lock_pair_lines, contextvars.ContextVar("p")
+    debt_amount, segment, who = payment_posting._debt_amount, MoneyBoundary.lock_pair_lines, contextvars.ContextVar("p")
     p2_locked, release = asyncio.Event(), asyncio.Event()
 
-    async def debt_amount_of(self, *args):
+    async def debt_amount_of(session, *args):
         if who.get(None) == "p2" and not p2_locked.is_set():
             p2_locked.set()  # P2 has just read A -> B with its lock, before any upgrade or money
             await release.wait()
-        return await debt_amount(self, *args)
+        return await debt_amount(session, *args)
 
     async def segment_of(self, pairs, **kw):  # 027 stage 2: P1 asks for the lines P2 holds
         if who.get(None) == "p1":
             release.set()
         return await segment(self, pairs, **kw)
 
-    monkeypatch.setattr(PaymentService, "_debt_amount", debt_amount_of)
+    monkeypatch.setattr(payment_posting, "_debt_amount", debt_amount_of)
     monkeypatch.setattr(MoneyBoundary, "lock_pair_lines", segment_of)
 
     async def pay(tx_id: str) -> str:

@@ -40,6 +40,7 @@ async def test_concurrent_payments_shared_bottleneck_commit_once_postgres(
     from sqlalchemy import text
 
     from tests.p019_locks_off import blocked_by
+    from app.core.payments import posting as payment_posting
     from app.core.payments import service as payment_service_module
     from app.core.payments.service import PaymentService
     from app.config import settings
@@ -83,7 +84,7 @@ async def test_concurrent_payments_shared_bottleneck_commit_once_postgres(
     id_by_pid = {participant.pid: participant.id for participant in participants}
     a_pid, b_pid, c_pid, d_pid = pids
     tx_ids = [str(uuid.uuid4()), str(uuid.uuid4())]
-    original_prestate = payment_service_module._read_payment_prestate
+    original_prestate = payment_posting._read_payment_prestate
     prestate_calls = 0
     both_parked = asyncio.Event()
     release_both = asyncio.Event()
@@ -105,7 +106,7 @@ async def test_concurrent_payments_shared_bottleneck_commit_once_postgres(
         return result
 
     monkeypatch.setattr(
-        payment_service_module, "_read_payment_prestate", _park_after_prestate
+        payment_posting, "_read_payment_prestate", _park_after_prestate
     )
 
     retried_causes: list[str] = []

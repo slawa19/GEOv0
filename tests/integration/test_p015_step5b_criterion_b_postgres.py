@@ -38,7 +38,7 @@ from sqlalchemy.pool import NullPool
 
 import tests.unit.test_p015_step5b_criterion_b as unit
 from app.core.clearing.service import ClearingService
-from app.core.payments import service as payment_service
+from app.core.payments import posting as payment_posting
 from app.db.base import Base
 from app.db.models.debt import Debt
 from tests.p019_support import allow_below_serializable_for_a_diagnostic
@@ -246,8 +246,8 @@ async def _race_a_writer_into_the_prestate_window(factory, monkeypatch, payment_
     """Pause a payment right after its pre-state read; move a reverse debt 3 -> 4 from a TEST_FIXTURE
     operation (no owner lock) and commit it; resume. Returns what the payment recorded and did.
 
-    019 stage 4 (`T1906`): the seam is the service's `_read_payment_prestate` (the engine's until then),
-    called by its module-global name from `PaymentService._apply_payment`, once per attempt; the whole
+    019 stage 4 (`T1906`): the seam is `posting._read_payment_prestate` (the engine's until then),
+    called by its module-global name from `posting.apply_declaration`, once per attempt; the whole
     payment runs on `payment_sessions`, and its retry owner is `pay()` - a new attempt on a fresh snapshot.
     """
 
@@ -256,7 +256,7 @@ async def _race_a_writer_into_the_prestate_window(factory, monkeypatch, payment_
 
     paused, resume = asyncio.Event(), asyncio.Event()
     reads: list[list[dict]] = []
-    original = payment_service._read_payment_prestate
+    original = payment_posting._read_payment_prestate
 
     async def _read(session, declared_flows):
         result = await original(session, declared_flows)
@@ -266,7 +266,7 @@ async def _race_a_writer_into_the_prestate_window(factory, monkeypatch, payment_
             await asyncio.wait_for(resume.wait(), timeout=60)
         return result
 
-    monkeypatch.setattr(payment_service, "_read_payment_prestate", _read)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", _read)
     paid: list[str] = []
 
     async def _commit() -> None:
@@ -368,10 +368,10 @@ async def test_step5b_p_an_application_writer_waits_on_the_owner_lock_through_th
         debts = await _fixture_debts(factory, triangle, [("a", "b", "10"), ("b", "c", "10"), ("c", "a", "10")])
 
         paused, resume = asyncio.Event(), asyncio.Event()
-        original = payment_service._read_payment_prestate
+        original = payment_posting._read_payment_prestate
         reads: list[int] = []
 
-        # 019 stage 4: the service's pre-state read (the engine's until then) is the pause point; the
+        # 019 stage 4: the payment's pre-state read (the engine's until then) is the pause point; the
         # whole payment runs in the task.
         async def _read(session, declared_flows):
             result = await original(session, declared_flows)
@@ -380,7 +380,7 @@ async def test_step5b_p_an_application_writer_waits_on_the_owner_lock_through_th
             await asyncio.wait_for(resume.wait(), timeout=60)
             return result
 
-        monkeypatch.setattr(payment_service, "_read_payment_prestate", _read)
+        monkeypatch.setattr(payment_posting, "_read_payment_prestate", _read)
         paid: list[str] = []
 
         async def _commit() -> None:

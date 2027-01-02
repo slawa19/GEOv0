@@ -4,7 +4,7 @@ The capacity formula is protected: `limit(receiver -> sender) - debt(sender -> r
 -> sender)`, and several routes of ONE payment over one segment are summed against it. Until programme
 019 stage 4 this was measured on the engine's private `_get_segment_capacity_and_reserved_usage` and its
 `prepare`/`prepare_routes`; since stage 4 the payment path computes it in `PaymentService._bind_payment`
-(`_segment_capacity`), and this module measures it there (manifest t1901, 5.1, rows of this file). The
+(`posting._segment_capacity`), and this module measures it there (manifest t1901, 5.1, rows of this file). The
 single-route and multi-route entries are one function now, so the old "the two entries give identical
 details" comparison has no second entry to compare with; each refusal's details are asserted directly.
 
@@ -22,6 +22,7 @@ import uuid
 
 import pytest
 
+from app.core.payments import posting as payment_posting
 from app.core.payments.service import PaymentService
 from app.db.models.debt import Debt
 from app.db.models.equivalent import Equivalent
@@ -92,7 +93,8 @@ async def test_segment_capacity_is_the_limit_less_the_debt_plus_the_reverse_debt
 ):
     sender_id, receiver_id, equivalent_id = await _seed_capacity_policy_case(db_session)
 
-    available = await PaymentService(db_session)._segment_capacity(
+    available = await payment_posting._segment_capacity(
+        db_session,
         sender_id=sender_id,
         receiver_id=receiver_id,
         equivalent_id=equivalent_id,

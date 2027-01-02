@@ -40,7 +40,7 @@ from app.core.ledger.reconciliation import (
     verify_journal_equals_change,
 )
 from app.core.money_boundary import MoneyBoundary
-from app.core.payments import service as payment_service_module
+from app.core.payments import posting as payment_posting
 from app.core.payments.router import PaymentRouter
 from app.core.payments.service import PaymentService
 from app.core.trustlines.service import TrustLineService
@@ -167,14 +167,14 @@ class Park:
 
 
 def park_payment_after_prestate(monkeypatch, park: Park):
-    original = payment_service_module._read_payment_prestate
+    original = payment_posting._read_payment_prestate
 
     async def hooked(session, flows):
         result = await original(session, flows)
         await park.here(session)
         return result
 
-    monkeypatch.setattr(payment_service_module, "_read_payment_prestate", hooked)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", hooked)
 
 
 async def _race(rig, park: Park, first, second, *, wait_s=3.0):

@@ -383,9 +383,12 @@ async def test_rt_012_1_counter_check_widening_the_door_reproduces_the_finding_e
     monkeypatch.setattr(validation, "MONEY_MAX_SCALE", 18)
     # INTENTIONAL, 028 `F-028-23` (owner В-4): the accounting step is a second, independent door in front of the
     # storage one; it is opened too, so this counter-check still measures the storage door alone.
+    import app.core.payments.posting as payment_posting
     import app.core.payments.service as payment_service
 
+    # 064: it is checked twice - before routing (the service) and over the declared routes (the posting module).
     monkeypatch.setattr(payment_service, "require_money_step", lambda value, **_kw: value)
+    monkeypatch.setattr(payment_posting, "require_money_step", lambda value, **_kw: value)
 
     amount, measured_storage = UNSTORABLE_AMOUNTS[0]
     assert parse_money_amount(amount, require_positive=True) == Decimal(amount), (

@@ -78,7 +78,7 @@ class InvariantChecker:
         0 without one). A debt already above the limit may shrink or stay. Per DIRECTED debt, never
         per `abs(net)`: repaying one direction and creating the reverse lowers `|net|` and is still
         growth of the reverse debt. ONE SELECT over the named debts. The two write-path callers:
-        `PaymentService._apply_payment` (`before` = the payment's prestate) and `Book`'s completion
+        `payments.posting.apply_declaration` (`before` = the payment's prestate) and `Book`'s completion
         (`before` = the journal's first `amount_before`), which also covers direct `Book` calls.
 
         Returns the checked growth transitions (`debt_before`, `debt_amount`, `trust_limit` of every debt that

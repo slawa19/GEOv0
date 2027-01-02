@@ -32,6 +32,7 @@ import pytest
 from sqlalchemy import func, select, text
 
 from app.config import settings
+from app.core.payments import posting as payment_posting
 from app.core.payments import service as payment_service_module
 from app.core.payments.service import PaymentService
 from app.db.models.audit_log import IntegrityAuditLog
@@ -151,7 +152,7 @@ async def test_inverse_multisegment_commits_serialize_and_preserve_invariants_po
     holder_task = None
     waiter_task = None
 
-    original_prestate = payment_service_module._read_payment_prestate
+    original_prestate = payment_posting._read_payment_prestate
 
     async def prestate(session, declared_flows):
         result = await original_prestate(session, declared_flows)
@@ -173,7 +174,7 @@ async def test_inverse_multisegment_commits_serialize_and_preserve_invariants_po
         conflicts.append(payment_service_module._conflict_cause(exc))
         return original_retry(self, exc, **kwargs)
 
-    monkeypatch.setattr(payment_service_module, "_read_payment_prestate", prestate)
+    monkeypatch.setattr(payment_posting, "_read_payment_prestate", prestate)
     monkeypatch.setattr(PaymentService, "_retry_or_none", retry_or_none)
 
     async with (

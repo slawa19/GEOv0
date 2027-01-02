@@ -20,6 +20,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import settings
+from app.core.payments import posting as payment_posting
 from app.core.payments.router import PaymentRouter
 from app.core.payments.service import PaymentService
 from app.db.models.equivalent import Equivalent
@@ -112,13 +113,13 @@ async def test_one_reroute_per_request_on_a_fresh_graph(stand, monkeypatch, case
                                     "under_found": [("R", "S", "100")]}.get(case, []):
         await _set_limit(st, creditor, debtor, limit)
     if case == "never_twice":
-        original = PaymentService._segment
+        original = payment_posting._segment
 
-        async def refused(self, *a, **k):
-            _capacity, lines = await original(self, *a, **k)
+        async def refused(session, *a, **k):
+            _capacity, lines = await original(session, *a, **k)
             return Decimal("0"), lines
 
-        monkeypatch.setattr(PaymentService, "_segment", refused)
+        monkeypatch.setattr(payment_posting, "_segment", refused)
     request = _request(st)
     st["builds"].clear()
     try:
