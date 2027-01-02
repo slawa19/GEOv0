@@ -41,6 +41,7 @@ def test_simulator_actions_are_documented_regardless_of_the_feature_flag(monkeyp
     """
 
     import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as actions_module
 
     action_paths = {
         "/api/v1/simulator/runs/{run_id}/actions/trustline-create",
@@ -54,8 +55,10 @@ def test_simulator_actions_are_documented_regardless_of_the_feature_flag(monkeyp
     }
 
     for value in (False, True):
-        # include_in_schema was evaluated at import, so the flag is exercised by reloading the module.
+        # include_in_schema was evaluated at import, so the flag is exercised by reloading the module that declares the
+        # routes, then the one that includes them.
         monkeypatch.setattr(settings, "SIMULATOR_ACTIONS_ENABLE", value)
+        importlib.reload(actions_module)
         importlib.reload(simulator_module)
         app = FastAPI()
         app.include_router(simulator_module.router, prefix="/api/v1")
@@ -67,4 +70,5 @@ def test_simulator_actions_are_documented_regardless_of_the_feature_flag(monkeyp
         )
 
     monkeypatch.undo()
+    importlib.reload(actions_module)
     importlib.reload(simulator_module)

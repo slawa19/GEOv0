@@ -4,11 +4,11 @@ The public demo gives every visitor (an anonymous cookie actor) a run of their o
 decision 1). Two things are asked of two such runs side by side:
 
 1. ACCESS. One visitor cannot read, steer, subscribe to or act on the other's run (`_check_run_access`,
-   `app/api/v1/simulator.py`, deny-by-default). Measured here route by route.
+   `app/api/v1/simulator_actions.py`, deny-by-default). Measured here route by route.
 2. PERIMETER. A run's money - its payments, trust lines, clearing and snapshot - stays within ITS participants
    and does not touch the other run's debts. What the perimeter IS in the code was read before these assertions:
    it is the run scenario's participant list (`run_perimeter_pids`, `app/core/simulator/run_perimeter.py`; the
-   Interact routes' `_run_perimeter`, `app/api/v1/simulator.py`), resolved BY PID against the shared
+   Interact routes' `_run_perimeter`, `app/api/v1/simulator_actions.py`), resolved BY PID against the shared
    `participants` table (`RealScenarioSeeder.load_real_participants`, `real_scenario_seeder.py`). A pid already in
    the table with the simulator's pseudo key is ADOPTED with its lines and debts (`real_scenario_seeder.py`, the
    comment above `SIMULATOR_PID_TAKEN`). Nothing in the perimeter names the run or its owner.

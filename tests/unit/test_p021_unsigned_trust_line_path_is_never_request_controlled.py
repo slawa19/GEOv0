@@ -10,7 +10,7 @@ drift's internal entrance. The rule has three parts, each checked on the source 
    modules below (stage 1: the seeder and drift; stage 2: the inject executor and the Interact handlers);
 3. no request schema (`app/schemas/`) mentions `require_signature` at all, and an HTTP module (`app/api/`) names
    it ONLY as the literal keyword of an `execute_*` call - and only if it is a trusted module (stage 2: the
-   Interact handlers of `app/api/v1/simulator.py`). A field, an annotation, a parameter, a variable, a string or
+   Interact handlers of `app/api/v1/simulator_actions.py`). A field, an annotation, a parameter, a variable, a string or
    any other use there is refused: there is no field a client could set and no value a request could flow into.
 
 WHAT IT DOES NOT SEE. It reads call syntax: a call made through `getattr(service, name)`, a re-bound method, or
@@ -39,7 +39,7 @@ TRUSTED_UNSIGNED_MODULES = {
     "app/core/simulator/real_scenario_seeder.py",
     "app/core/simulator/trust_drift_engine.py",
     "app/core/simulator/inject_executor.py",
-    "app/api/v1/simulator.py",
+    "app/api/v1/simulator_actions.py",
 }
 SERVICE_MODULE = "app/core/trustlines/service.py"
 
@@ -155,7 +155,7 @@ def test_no_request_schema_or_http_module_can_carry_the_flag() -> None:
     offenders = request_surface_offenders(modules)
     assert not offenders, offenders
     # Anti-vacuum: the trusted HTTP module is scanned and does carry the literal flag (stage 2).
-    interact = dict(modules)["app/api/v1/simulator.py"]
+    interact = dict(modules)["app/api/v1/simulator_actions.py"]
     assert FLAG in interact, "premise: the Interact handlers call the internal path"
 
 
@@ -187,7 +187,7 @@ def test_counter_check_a_schema_field_is_seen() -> None:
 
 
 def test_counter_check_the_trusted_http_module_may_only_pass_the_literal() -> None:
-    module = "app/api/v1/simulator.py"
+    module = "app/api/v1/simulator_actions.py"
     literal = "async def h(svc, b, d):\n    await svc.execute_close(b, 1, 2, d, require_signature=False)\n"
     assert request_surface_offenders([(module, literal)]) == [], "the literal keyword of a trusted call was refused"
     planted = {

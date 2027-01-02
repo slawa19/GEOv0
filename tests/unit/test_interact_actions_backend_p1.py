@@ -37,7 +37,7 @@ from tests.conftest import MODE_B
 def interact_actions_enabled(monkeypatch):
     """Enable simulator interact actions on a registered, already seeded run."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     # 2026-08-22 / p009: a getter stub was not enough to make the run perimeter real.
@@ -113,7 +113,7 @@ async def test_action_trustline_close_seeds_when_run_paused(client, db_session, 
     and then close the requested trustline (no TRUSTLINE_NOT_FOUND).
     """
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
 
@@ -186,7 +186,7 @@ async def test_action_trustline_close_seeds_when_run_paused(client, db_session, 
 
 
 def test_build_clearing_done_cycle_edges_payload_merges_cycles_stable_and_dedup() -> None:
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     executed = [
         SimulatorActionClearingCycle(
@@ -446,7 +446,7 @@ async def test_action_participants_list_is_run_scoped_snapshot_only(
 ):
     """participants-list must be run/snapshot-scoped (ignore global Participant table)."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     # Arrange: DB has an extra "foreign" participant not present in run snapshot.
     await _seed_alice_bob_uah(db_session)
@@ -498,7 +498,7 @@ async def test_action_trustlines_list_is_run_scoped_and_filters_by_participant_p
 ):
     """trustlines-list must be run/snapshot-scoped and filter incoming+outgoing by pid."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     # Arrange
     alice, bob, uah = await _seed_alice_bob_uah(db_session)
@@ -688,7 +688,7 @@ async def test_action_payment_real_emits_tx_updated_with_edge_patch(
     (so UI can update incrementally without full refresh).
     """
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     # Arrange
     alice, bob, uah = await _seed_alice_bob_uah(db_session)
@@ -1197,7 +1197,7 @@ async def test_action_clearing_real_total_cleared_amount_is_actual_not_precalc(
         )
     await db_session.commit()
 
-    import app.api.v1.simulator as simulator_module_for_perimeter
+    import app.api.v1.simulator_actions as simulator_module_for_perimeter
 
     _register_run_perimeter(
         simulator_module_for_perimeter,
@@ -1423,7 +1423,7 @@ async def test_action_clearing_real_initial_failure_uses_flat_sanitized_error(
 async def test_action_trustlines_list_returns_array(
     client, db_session, interact_actions_enabled, monkeypatch
 ):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     # Arrange
     await _seed_alice_bob_uah(db_session)
@@ -1462,7 +1462,7 @@ async def test_action_trustlines_list_returns_array(
 async def test_trustline_create_used_read_error_returns_503_and_error_envelope(
     client, db_session, monkeypatch
 ):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     # Keep the test focused on the used_now failure path with an already seeded run.
@@ -1598,7 +1598,7 @@ async def test_mutating_action_is_run_scoped_like_its_read_sibling(
     Program 009, finding `F-009-1` (`C-A1a-003`, P1).
 
     `participants-list` is scoped to the run snapshot -- the sibling test above pins that.
-    But `_resolve_participant_or_error` (`app/api/v1/simulator.py`) resolves by
+    But `_resolve_participant_or_error` (`app/api/v1/simulator_actions.py`) resolves by
     `select(Participant).where(Participant.pid == ...)` over the GLOBAL table, with no run
     binding at all.  So a mutating interact action accepts a participant the run does not
     contain, while the read endpoint of the same family hides it.
@@ -1606,7 +1606,7 @@ async def test_mutating_action_is_run_scoped_like_its_read_sibling(
     Asymmetry between read and write inside one family is a defect, not a decision: the
     owner of a run can act on a participant that is not part of it.
     """
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     await _seed_alice_bob_uah(db_session)
     db_session.add(

@@ -260,7 +260,7 @@ async def test_seeding_still_takes_a_valid_policy_and_a_multiple(db_session) -> 
 
 @pytest.fixture
 async def sim_stand(db_session, monkeypatch):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     eq = Equivalent(code=f"E2{uuid.uuid4().hex[:6].upper()}", precision=2, is_active=True)

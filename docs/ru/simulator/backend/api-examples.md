@@ -122,7 +122,7 @@ Invoke-RestMethod -Method Get -Uri "$BaseUrl/simulator/scenarios" -Headers $Head
 
 OpenAPI ожидает: `{ "scenario": <scenario-json> }`.
 
-**Загрузка — только администратору** (`app/api/v1/simulator.py:2804-2816`: иначе 403): добавьте заголовок `X-Admin-Token` со значением `ADMIN_TOKEN` бэкенда — в примере ниже `-Headers $AdminHeaders`.
+**Загрузка — только администратору** (`app/api/v1/simulator.py`: иначе 403): добавьте заголовок `X-Admin-Token` со значением `ADMIN_TOKEN` бэкенда — в примере ниже `-Headers $AdminHeaders`.
 
 ```powershell
 $AdminHeaders = @{ 'X-Admin-Token' = '<значение ADMIN_TOKEN бэкенда>' }

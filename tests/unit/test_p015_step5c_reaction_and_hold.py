@@ -836,12 +836,12 @@ async def test_step5c_a_held_equivalent_refuses_clearing_and_another_equivalent_
 async def test_step5c_clearing_real_reports_the_hold_as_its_declared_409(client, db_session, monkeypatch) -> None:
     """The simulator's `clearing-real` route maps the hold to its declared 409, not `500 CLEARING_FAILED`.
 
-    MUTATION: match only `equivalent_inactive` in `app/api/v1/simulator.py` - 500, red.
+    MUTATION: match only `equivalent_inactive` in `app/api/v1/simulator_actions.py` - 500, red.
     """
     factory = sessionmaker_of(db_session)
     from tests.integration.test_p015_t1544_operator_stop_refuses_money import run_owning_the_cycle  # noqa: F401
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
     from app.core.simulator.models import RunRecord
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)

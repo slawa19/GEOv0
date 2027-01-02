@@ -1,7 +1,7 @@
 """034 S2 (F-034-3): `clearing.done.cleared_amount` is written in the equivalent's step on the tick's path too.
 
 Two orchestrations publish `clearing.done` around the same runner: the tick (`app/core/simulator/tick.py`,
-`RealTick._run_clearing`) and the interactive action (`app/api/v1/simulator.py`, `action_clearing_real`). They take
+`RealTick._run_clearing`) and the interactive action (`app/api/v1/simulator_actions.py`, `action_clearing_real`). They take
 the scale of `cleared_amount` from different places: the action from the equivalent's row (`eq.precision`), the tick
 from the `VizPatchHelper` cached on the run - and, when the run has no helper for the equivalent yet, from the
 constant 2 (`RealTick._cleared_amount_str`, before 034 S2b). On the tick's ordinary ending the helper was created just before the
@@ -14,7 +14,7 @@ event included, is written in the step of its equivalent.
 
 The stand is 023 (d)'s cancellation stand (`test_a_tick_cancelled_after_a_commit_keeps_its_progress`): the first
 occurrence commits, the second is held past the hard timeout. Only the equivalent's precision differs.
-Not checked here: the action's own event (it formats with `eq.precision`, read at `simulator.py`, `action_clearing_real`).
+Not checked here: the action's own event (it formats with `eq.precision`, read at `simulator_actions.py`, `action_clearing_real`).
 """
 
 from __future__ import annotations

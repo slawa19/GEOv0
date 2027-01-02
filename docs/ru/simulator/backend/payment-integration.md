@@ -259,7 +259,7 @@ MVP правило:
 ## 6) Clearing в симуляторе
 
 Если runner включает clearing (опционально на раннем MVP):
-- ~~инициировать `POST /api/v1/clearing/auto?equivalent=...` по политике~~ — исторический дизайн MVP. С программы 023 тик и Interact-действие `clearing-real` вызывают общий раннер `run_clearing_pass` **в периметре прогона** (`app/core/simulator/tick.py`, `app/api/v1/simulator.py`); `POST /clearing/auto` на сервере с прогонами отказывает (044 `T4406`, 2026-10-19).
+- ~~инициировать `POST /api/v1/clearing/auto?equivalent=...` по политике~~ — исторический дизайн MVP. С программы 023 тик и Interact-действие `clearing-real` вызывают общий раннер `run_clearing_pass` **в периметре прогона** (`app/core/simulator/tick.py`, `app/api/v1/simulator_actions.py`); `POST /clearing/auto` на сервере с прогонами отказывает (044 `T4406`, 2026-10-19).
 
 Визуализация:
 - по результату:

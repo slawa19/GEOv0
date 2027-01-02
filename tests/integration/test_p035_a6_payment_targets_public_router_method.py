@@ -1,11 +1,11 @@
 """035 A6 (`T3511`): `PaymentRouter` answers "whom can this participant pay" through PUBLIC names.
 
-The simulator's `payment-targets` route (`app/api/v1/simulator.py`, 034 `F-034-11`) computes it out of two private
+The simulator's `payment-targets` route (`app/api/v1/simulator_actions.py`, 034 `F-034-11`) computes it out of two private
 ones: it narrows the router with `PaymentService._confine_router_to_perimeter` and asks `PaymentRouter._bfs_single_path`
 for a path to every vertex, then sorts and cuts. 034 S2 may not reach into the payments core; the public names are
 made here and the route moves to them there.
 
-`_as_the_route_computes` below is that route's own loop, copied (`simulator.py`, the block after `build_graph`): the
+`_as_the_route_computes` below is that route's own loop, copied (`simulator_actions.py`, the block after `build_graph`): the
 public method must give the same targets, hops and paths, in the same order, for every source, depth, limit and
 perimeter of a populated graph. Routing and capacity are not changed - the method calls the same BFS.
 

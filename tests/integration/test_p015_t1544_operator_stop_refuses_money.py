@@ -373,7 +373,7 @@ _SIM_EQ = "T44SIM"
 @pytest.fixture
 def run_owning_the_cycle(monkeypatch):
     """A simulator run whose scenario holds s1/s2/s3, the participants of the cycle below."""
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     run = RunRecord(run_id="run-t1544", scenario_id="scn-t1544", mode="real", state="running")

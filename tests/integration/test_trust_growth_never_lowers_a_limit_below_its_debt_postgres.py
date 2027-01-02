@@ -3,7 +3,7 @@
 Found by the Codex fix-delta review of 019 stage 3 (`P1-B`, class 1, pre-existing). The growth step
 (`TrustDriftEngine.apply_trust_growth`) wrote `min(current * (1 + growth_rate), original * max_growth)`
 with no lower bound. When the limit had been raised above `original * max_growth` - the simulator's
-`trustline-update` action (`app/api/v1/simulator.py`, `tl.limit = new_limit_dec`) does exactly that and
+`trustline-update` action (`app/api/v1/simulator_actions.py`, `tl.limit = new_limit_dec`) does exactly that and
 does not touch the run's `original_limit` - the "growth" LOWERED it, below the committed debt. Serial,
 no race.
 

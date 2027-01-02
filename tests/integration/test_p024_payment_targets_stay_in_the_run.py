@@ -52,7 +52,7 @@ def _both_ways(a: Participant, b: Participant, eq: Equivalent) -> list[TrustLine
 
 @pytest.fixture
 def run_world(monkeypatch):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
 

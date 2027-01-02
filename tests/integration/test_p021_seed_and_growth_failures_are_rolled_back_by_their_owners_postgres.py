@@ -3,7 +3,7 @@
 R-021-4 holds the decay's owner in a real tick. The same rule has two more owners in stage 1:
 
 * growth - `TrustDriftEngine.apply_trust_growth` commits its own transaction, so it is the one that rolls back;
-* the HTTP seeder - `_ensure_run_seeded` (`app/api/v1/simulator.py`) commits the seeding on the REQUEST's
+* the HTTP seeder - `_ensure_run_seeded` (`app/api/v1/simulator_actions.py`) commits the seeding on the REQUEST's
   session, and translates a failure into a 503.
 
 Each test fails the batch AFTER an earlier mutation of the same transaction (the after-mutation checkpoint of
@@ -69,7 +69,7 @@ async def test_a_growth_failing_after_its_mutation_is_rolled_back_by_the_engine(
 
 @pytest.mark.asyncio
 async def test_a_failed_http_seeding_is_rolled_back_before_its_503(db_session, monkeypatch) -> None:
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     n = uuid.uuid4().hex[:6].upper()
     eq_code = f"P21H{n}"

@@ -1,8 +1,8 @@
 """R-021-1 (programme 021, stage 2, `T2103`): architecture guard - the simulator writes `trust_lines` only
 through `TrustLineService`, with one named exception.
 
-WHAT IT PINS (spec, Problem item 1; "Решения" items 4, 11 and 12). In `app/core/simulator/` and in
-`app/api/v1/simulator.py` there is:
+WHAT IT PINS (spec, Problem item 1; "Решения" items 4, 11 and 12). In `app/core/simulator/` and in every
+`app/api/v1/simulator*.py` (064 `T6406`: by pattern, so that a module split off the HTTP one stays covered) there is:
 
 1. no `TrustLine(...)` construction;
 2. no Core `insert(...)`/`update(...)`/`delete(...)` whose target mentions `TrustLine`;
@@ -37,7 +37,7 @@ from tests.p021_support import require_target
 REPO = Path(__file__).resolve().parents[2]
 
 SCANNED_DIR = "app/core/simulator"
-SCANNED_FILES = ("app/api/v1/simulator.py",)
+SCANNED_API_GLOB = "app/api/v1/simulator*.py"
 
 GUARDED_ATTRIBUTES = {"limit", "status", "policy"}
 
@@ -60,9 +60,9 @@ _RAW_TRUST_LINE_WRITE = re.compile(
 )
 
 
-def _scanned_modules() -> list[tuple[str, str]]:
-    paths = sorted((REPO / SCANNED_DIR).rglob("*.py")) + [REPO / f for f in SCANNED_FILES]
-    return [(p.relative_to(REPO).as_posix(), p.read_text(encoding="utf-8")) for p in paths]
+def _scanned_modules(root: Path = REPO) -> list[tuple[str, str]]:
+    paths = sorted((root / SCANNED_DIR).rglob("*.py")) + sorted(root.glob(SCANNED_API_GLOB))
+    return [(p.relative_to(root).as_posix(), p.read_text(encoding="utf-8")) for p in paths]
 
 
 def _call_name(node: ast.Call) -> str | None:
@@ -103,10 +103,10 @@ def writes_in(source: str, module: str) -> tuple[list[str], set[tuple[str, str]]
     return out, allowed_seen
 
 
-def _scan() -> tuple[list[str], set[tuple[str, str]]]:
+def _scan(root: Path = REPO) -> tuple[list[str], set[tuple[str, str]]]:
     found: list[str] = []
     seen: set[tuple[str, str]] = set()
-    for module, source in _scanned_modules():
+    for module, source in _scanned_modules(root):
         breaches, allowed = writes_in(source, module)
         found += breaches
         seen |= allowed
@@ -129,6 +129,7 @@ def test_every_named_exception_is_still_where_it_is_named() -> None:
 def test_the_scan_reaches_the_scanned_files() -> None:
     modules = dict(_scanned_modules())
     assert "app/core/simulator/inject_executor.py" in modules and "app/api/v1/simulator.py" in modules
+    assert "app/api/v1/simulator_actions.py" in modules  # the Interact writes (064 `T6406`)
     assert "app/core/simulator/real_scenario_seeder.py" in modules
 
 
@@ -142,6 +143,17 @@ def _breaches(source: str, module: str = "app/core/simulator/inject_executor.py"
 def test_counter_check_a_planted_constructor_is_seen() -> None:
     assert _breaches("session.add(TrustLine(from_participant_id=a, to_participant_id=b))\n")
     assert _breaches("row = models.TrustLine(limit=1)\n", "app/api/v1/simulator.py")
+
+
+def test_counter_check_a_write_planted_in_any_simulator_http_module_is_seen(tmp_path: Path) -> None:
+    """The pattern reaches a module split off `simulator.py`, not only the file it was split from."""
+
+    api = tmp_path / "app/api/v1"
+    api.mkdir(parents=True)
+    (api / "simulator.py").write_text("x = 1\n", encoding="utf-8")
+    (api / "simulator_actions.py").write_text("session.add(TrustLine(limit=1))\n", encoding="utf-8")
+    (api / "trustlines.py").write_text("session.add(TrustLine(limit=1))\n", encoding="utf-8")  # not the simulator's
+    assert _scan(tmp_path)[0] == ["app/api/v1/simulator_actions.py:1: TrustLine(...)"]
 
 
 def test_counter_check_a_planted_policy_limit_or_second_status_write_is_seen() -> None:

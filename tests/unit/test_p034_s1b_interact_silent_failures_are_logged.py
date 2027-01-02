@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import app.api.v1.simulator as simulator_module
+import app.api.v1.simulator_actions as simulator_module
 from app.core.simulator.models import RunRecord
 
 

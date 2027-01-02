@@ -239,7 +239,7 @@ async def test_seed_refresh_waits_for_the_older_read_before_opening_money(factor
 @pytest.mark.parametrize("owner", ["tick", "interact"])
 @pytest.mark.parametrize("fault", ["failure", "cancellation"])
 async def test_postcommit_refresh_retry_preserves_seed_and_executes_opening_once(factory, monkeypatch, owner, fault):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
     import app.core.simulator.tick as tick_module
 
     code, own, scenario, run, runner = await _cached_seed_world(factory, monkeypatch)
@@ -286,7 +286,7 @@ async def test_postcommit_refresh_retry_preserves_seed_and_executes_opening_once
 @pytest.mark.asyncio
 @pytest.mark.parametrize("owner", ["tick", "interact"])
 async def test_refused_seed_rolls_back_without_publishing_its_topology(factory, monkeypatch, owner):
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     code, own, scenario, run, runner = await _cached_seed_world(factory, monkeypatch)
     cached = PaymentRouter._graph_cache[code]
@@ -595,7 +595,7 @@ async def test_an_inject_freezing_a_real_participant_fails_the_run(factory, monk
 async def test_interact_seeding_of_a_real_participant_is_409_with_code_pid_and_request_id(
     client, db_session, monkeypatch
 ) -> None:
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)
     real = _real_row()
@@ -660,7 +660,7 @@ async def test_read_actions_that_seed_answer_the_declared_409(
 
     import yaml
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
     from app.main import app as fastapi_app
 
     monkeypatch.setattr("app.config.settings.SIMULATOR_ACTIONS_ENABLE", True)

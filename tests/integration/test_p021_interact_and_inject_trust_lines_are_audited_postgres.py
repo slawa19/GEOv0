@@ -102,7 +102,7 @@ def _simulated_key(pid: str) -> str:
 def interact(monkeypatch, db_session):
     """A run whose perimeter is two fresh participants in a fresh equivalent; actions enabled."""
 
-    import app.api.v1.simulator as simulator_module
+    import app.api.v1.simulator_actions as simulator_module
 
     n = uuid.uuid4().hex[:6].upper()
     w = SimpleNamespace(run_id=f"p021-i-{n}", a=f"P21I_A_{n}", b=f"P21I_B_{n}", eq=f"P21I{n}")

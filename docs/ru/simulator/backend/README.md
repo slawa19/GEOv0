@@ -11,7 +11,7 @@
 ## Авторитетность
 
 - REST paths, request/response fields и wire schema: [`api/openapi.yaml`](../../../../api/openapi.yaml).
-- Текущая реализация API: [`app/api/v1/simulator.py`](../../../../app/api/v1/simulator.py).
+- Текущая реализация API: [`app/api/v1/simulator.py`](../../../../app/api/v1/simulator.py), действия Interact и их списки — [`app/api/v1/simulator_actions.py`](../../../../app/api/v1/simulator_actions.py).
 - Наблюдаемое поведение runner: код, runtime и сфокусированные backend/simulator tests.
 - Документы ниже объясняют принятые решения или target design; они не заменяют проверку реализации.
 
