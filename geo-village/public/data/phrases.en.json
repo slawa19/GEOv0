@@ -1,0 +1,97 @@
+{
+  "about": "Localized English scene moments and 50 idle villager lines.",
+  "moments": {
+    "pay": [
+      "Put {amount} on my tab, {to}!",
+      "Bringing {amount} over to {to}!",
+      "Paying {amount} on neighbourly trust",
+      "Heading to {to} for {amount}!",
+      "Write {amount} in the ledger!"
+    ],
+    "thanks": [
+      "Thank you, {from}! Noted {amount}",
+      "Come back anytime, {from}!",
+      "Trust beats cash, {from}!",
+      "Received {amount} from {from}"
+    ],
+    "relay": [
+      "Passing {amount} onward to {to}",
+      "Happy to vouch for {from}!",
+      "Routing {amount} right through!"
+    ],
+    "refused": [
+      "No trust path reaches them yet…",
+      "Route unavailable — not enough trust",
+      "Nobody can vouch along that path yet"
+    ],
+    "clearing": [
+      "The circle of debts cleared!",
+      "Round the ring and back to zero!",
+      "Mutual clearing did the magic!"
+    ],
+    "arrive": [
+      "Hello neighbours! Just moved in.",
+      "Glad to join the village!"
+    ],
+    "frozen": [
+      "Pausing my shop for a while…",
+      "Stepping away from the network"
+    ]
+  },
+  "phrases": [
+    { "for": "any", "text": "Who needs cash when neighbours trust each other?" },
+    { "for": "any", "text": "Trust is our main currency here" },
+    { "for": "any", "text": "A handshake and a ledger keep us moving" },
+    { "for": "any", "text": "Everyone can see how trust flows" },
+    { "for": "any", "text": "A network is just neighbours backing one another" },
+    { "for": "any", "text": "An honest IOU keeps the village trading" },
+    { "for": "any", "text": "Debts love to travel in circles" },
+    { "for": "any", "text": "Cycle clearing is the best bookkeeper in town" },
+    { "for": "any", "text": "Zero interest, pure community trust" },
+    { "for": "any", "text": "A trust limit is like a neat garden fence" },
+    { "for": "any", "text": "No bank in our village, and we thrive" },
+    { "for": "any", "text": "Today you help me, tomorrow I help you" },
+    { "for": "any", "text": "Payments find their own road through friends" },
+    { "for": "any", "text": "Every path on the map is a promise" },
+    { "for": "any", "text": "More trust lines mean shorter walks" },
+    { "for": "any", "text": "Lovely weather for local trade!" },
+    { "for": "any", "text": "Haven't seen a banknote since spring" },
+    { "for": "any", "text": "The coin is just a symbol — obligations move!" },
+    { "for": "any", "text": "My debt is simply someone's trust in me" },
+    { "for": "any", "text": "Once the loop closes, everyone settles up" },
+
+    { "for": "debtor", "text": "I owe a bit, and I'm grateful they trust me" },
+    { "for": "debtor", "text": "I'll settle up right after harvest" },
+    { "for": "debtor", "text": "It's in the ledger, fair and square" },
+    { "for": "debtor", "text": "Small debt, big neighbourly trust" },
+    { "for": "debtor", "text": "Time to bake or mend something in return" },
+    { "for": "debtor", "text": "My minus is a neighbour's plus — balanced!" },
+    { "for": "debtor", "text": "Best keep some room below my credit limit" },
+    { "for": "debtor", "text": "Maybe a clearing cycle will cancel my tab!" },
+    { "for": "debtor", "text": "I'll earn it back soon enough" },
+
+    { "for": "creditor", "text": "Neighbours owe me, and I sleep easy" },
+    { "for": "creditor", "text": "A positive balance means I helped the village" },
+    { "for": "creditor", "text": "Let the credit circulate around the square" },
+    { "for": "creditor", "text": "Extending trust makes the whole village richer" },
+    { "for": "creditor", "text": "Some owe me, I owe others — smooth sailing" },
+    { "for": "creditor", "text": "My surplus keeps local stalls busy" },
+    { "for": "creditor", "text": "Since folks owe me, I can shop easily too" },
+    { "for": "creditor", "text": "No rush for my neighbours to pay back" },
+    { "for": "creditor", "text": "Good credit starts with a good neighbour" },
+
+    { "for": "business", "text": "Fresh goods, trusted neighbours!" },
+    { "for": "business", "text": "Open for business — pay with trust!" },
+    { "for": "business", "text": "Every loaf and sack is noted neatly" },
+    { "for": "business", "text": "Without trust lines, trade would stand still" },
+    { "for": "business", "text": "Plenty of customers even without coins" },
+    { "for": "business", "text": "Our shop runs on community credit" },
+
+    { "for": "lonely", "text": "Nobody has opened a trust line to me yet…" },
+    { "for": "lonely", "text": "Wish someone would tread a path to my door" },
+    { "for": "lonely", "text": "Without a trust road, payments can't reach me" },
+    { "for": "lonely", "text": "Waiting for a neighbour to vouch for me" },
+    { "for": "lonely", "text": "Reliability is the first step to trust" },
+    { "for": "lonely", "text": "Just one trust line puts me on the map!" }
+  ]
+}
