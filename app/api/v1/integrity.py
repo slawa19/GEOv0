@@ -2,14 +2,17 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
-from app.core.integrity import compute_integrity_checkpoint_for_equivalent
-from app.core.invariants import InvariantChecker
+from app.core.integrity import (
+    compute_integrity_checkpoint_for_equivalent,
+    evaluate_invariants,
+)
 from app.core.ledger import reconciliation as _reconciliation
 from app.core.ledger.reconciliation import (
     FAILED,
@@ -37,70 +40,36 @@ from app.schemas.integrity import (
     InvariantResult,
     TrustLimitsResult,
 )
-from app.utils.exceptions import (
-    IntegrityViolationException,
-    NotFoundException,
-)
+from app.utils.exceptions import NotFoundException
 from app.utils.validation import validate_equivalent_code
 
 router = APIRouter()
 
 
-async def _trust_limits(checker: InvariantChecker, equivalent_id) -> TrustLimitsResult:
-    """026 `T2601`: only a structural violation fails; an over-limit debt is listed as allowed."""
-
-    try:
-        allowed = await checker.check_trust_limits(equivalent_id=equivalent_id)
-    except IntegrityViolationException as exc:
-        violations = (exc.details or {}).get("violations") or []
-        allowed = getattr(exc, "over_limit_allowed", [])
-        return TrustLimitsResult(
-            passed=False,
-            violations=len(violations),
-            details=exc.details,
-            over_limit_allowed=allowed,
-        )
-    return TrustLimitsResult(passed=True, violations=0, over_limit_allowed=allowed)
+_ALERT_TEXT = {
+    "trust_limits": "Trust limit violations",
+    "debt_symmetry": "Debt symmetry violations",
+}
 
 
-async def _evaluate_invariants(
-    checker: InvariantChecker, eq: Equivalent
-) -> tuple[str, dict[str, InvariantOutcome], list[str]]:
-    """The invariant checks of one equivalent, as `status` and `verify` both report them (035 A5, `F-035-4`: the two
-    routes carried a copy each): its status by these checks alone, the outcome per invariant, and the alerts in the
-    order the checks run. A trust-limit violation is `critical`, a debt-symmetry violation `warning`.
+def _invariants_view(
+    eq: Equivalent, verdict: dict[str, Any]
+) -> tuple[dict[str, InvariantOutcome], list[str]]:
+    """The verdict of `evaluate_invariants` as `status` and `verify` both report it: the outcome per invariant and
+    the alert texts. Nothing is checked and no severity is decided here.
     """
 
-    status = "healthy"
-    alerts: list[str] = []
-    invariants: dict[str, InvariantOutcome] = {}
-
-    # zero-sum: WITHDRAWN by T1402 of programme 014. Not called, no verdict published.
-    # `check_zero_sum` (removed, 024 `T2411`) telescoped to zero for any `Debt` rows, so could not fail on
-    # corruption; `passed=True, value="0"` was a measurement of nothing. The key stays so the
-    # response keeps naming every protocol invariant, and `unverified` keeps the gap
-    # visible in the summary rather than implied by a missing key.
-    invariants["zero_sum"] = InvariantWithdrawn()
-
-    invariants["trust_limits"] = trust = await _trust_limits(checker, eq.id)
-    if not trust.passed:
-        status = "critical"
-        alerts.append(f"Trust limit violations in {eq.code}: {trust.violations}")
-
-    try:
-        await checker.check_debt_symmetry(equivalent_id=eq.id)
-        invariants["debt_symmetry"] = InvariantResult(passed=True, violations=0)
-    except IntegrityViolationException as exc:
-        violations = (exc.details or {}).get("violations") or []
-        invariants["debt_symmetry"] = InvariantResult(
-            passed=False,
-            violations=len(violations),
-            details=exc.details,
-        )
-        status = _worse(status, "warning")
-        alerts.append(f"Debt symmetry violations in {eq.code}: {len(violations)}")
-
-    return status, invariants, alerts
+    checks = verdict["checks"]
+    invariants: dict[str, InvariantOutcome] = {
+        "zero_sum": InvariantWithdrawn(**checks["zero_sum"]),
+        "trust_limits": TrustLimitsResult(**checks["trust_limits"]),
+        "debt_symmetry": InvariantResult(**checks["debt_symmetry"]),
+    }
+    alerts = [
+        f"{_ALERT_TEXT[name]} in {eq.code}: {checks[name]['violations']}"
+        for name in verdict["alerts"]
+    ]
+    return invariants, alerts
 
 
 def _unverified_names(invariants: dict[str, InvariantOutcome]) -> list[str]:
@@ -278,8 +247,6 @@ async def get_integrity_status(
     db: AsyncSession = Depends(deps.get_db),
     _actor=Depends(deps.require_admin),
 ) -> IntegrityStatusResponse:
-    checker = InvariantChecker(db)
-
     equivalents = (await db.execute(select(Equivalent))).scalars().all()
     latest_results = await _latest_reconciliation_results(db)
     equivalents_status: dict[str, EquivalentIntegrityStatus] = {}
@@ -292,7 +259,9 @@ async def get_integrity_status(
         checksum = checkpoint.checksum if checkpoint else ""
         last_verified = checkpoint.created_at if checkpoint else None
 
-        status, invariants, invariant_alerts = await _evaluate_invariants(checker, eq)
+        verdict = await evaluate_invariants(db, equivalent_id=eq.id)
+        status = verdict["status"]
+        invariants, invariant_alerts = _invariants_view(eq, verdict)
         alerts.extend(invariant_alerts)
 
         reconciliation_severity, reconciliation_alerts = _reconciliation_view(
@@ -379,8 +348,6 @@ async def verify_integrity(
     stored result and the hold are what `GET /integrity/status` reports.
     """
 
-    checker = InvariantChecker(db)
-
     equivalents_query = select(Equivalent)
     if body.equivalent:
         validate_equivalent_code(body.equivalent)
@@ -397,7 +364,9 @@ async def verify_integrity(
     checked_at = _now()
 
     for eq in equivalents:
-        status, invariants, invariant_alerts = await _evaluate_invariants(checker, eq)
+        verdict = await evaluate_invariants(db, equivalent_id=eq.id)
+        status = verdict["status"]
+        invariants, invariant_alerts = _invariants_view(eq, verdict)
         overall_status = _worse(overall_status, status)
         alerts.extend(invariant_alerts)
 
@@ -414,6 +383,7 @@ async def verify_integrity(
         computed = await compute_integrity_checkpoint_for_equivalent(
             db,
             equivalent_id=eq.id,
+            verdict=verdict,
         )
         checksum = computed.checksum
 

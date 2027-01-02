@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -25,6 +26,7 @@ async def compute_integrity_checkpoint_for_equivalent(
     session: AsyncSession,
     *,
     equivalent_id,
+    verdict: dict[str, Any] | None = None,
 ) -> IntegrityCheckpoint:
     debts = (
         await session.execute(
@@ -73,7 +75,28 @@ async def compute_integrity_checkpoint_for_equivalent(
         "debts_negative_count": debt_negative,
     }
 
-    # FIX-010: protocol-aligned invariant checks recorded in the checkpoint.
+    # Not given (the periodic job): evaluated here. Given (`POST /integrity/verify`): the caller's, not run again.
+    if verdict is None:
+        verdict = await evaluate_invariants(session, equivalent_id=equivalent_id)
+    invariants_status.update(verdict)
+
+    return IntegrityCheckpoint(
+        equivalent_id=equivalent_id,
+        checksum=sha.hexdigest(),
+        invariants_status=invariants_status,
+    )
+
+
+async def evaluate_invariants(
+    session: AsyncSession, *, equivalent_id
+) -> dict[str, Any]:
+    """The one evaluation of an equivalent's invariants: every check runs once, and its severity is decided here.
+
+    The verdict - `status`, `checks`, `alerts` (names of the failed checks, in the order they ran), `passed`,
+    `unverified` - is stored in a checkpoint as it is; the admin API (`app/api/v1/integrity.py`) shapes its answers from it.
+    """
+
+    # FIX-010: protocol-aligned invariant checks.
     # Expected invariant violations are recorded for operators. An unavailable
     # checker is not a successful verification and must fail the owning UoW.
     from app.core.invariants import GROWTH_NOT_VERIFIED_BY_SNAPSHOT, InvariantChecker
@@ -139,19 +162,15 @@ async def compute_integrity_checkpoint_for_equivalent(
             overall_status = "warning"
         alerts.append("debt_symmetry")
 
-    invariants_status["status"] = overall_status
-    invariants_status["checks"] = checks
-    invariants_status["alerts"] = alerts
-    # Scoped to the checks that were actually evaluated. `unverified` is what keeps that scoping
-    # visible to a reader instead of implied by absence.
-    invariants_status["passed"] = overall_status == "healthy"
-    invariants_status["unverified"] = list(unverified)
-
-    return IntegrityCheckpoint(
-        equivalent_id=equivalent_id,
-        checksum=sha.hexdigest(),
-        invariants_status=invariants_status,
-    )
+    return {
+        "status": overall_status,
+        "checks": checks,
+        "alerts": alerts,
+        # Scoped to the checks that were actually evaluated. `unverified` is what keeps that scoping
+        # visible to a reader instead of implied by absence.
+        "passed": overall_status == "healthy",
+        "unverified": unverified,
+    }
 
 
 async def compute_and_store_integrity_checkpoints(session: AsyncSession) -> int:
