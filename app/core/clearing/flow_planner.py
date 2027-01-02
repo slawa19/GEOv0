@@ -5,7 +5,7 @@ clearing runner (`app/core/clearing/runner.py`, which `/clearing/auto`, the peri
 plans every clearing pass with `load_snapshot` and `plan_clearing`. This module reads, it never writes.
 
 THE PROBLEM (decision 1). On the ELIGIBLE subgraph of one equivalent - `amount > 0`; the controlling trust line
-creditor -> debtor is active or frozen; consent is exactly `service.allows_auto_clearing(policy)`;
+creditor -> debtor is active; consent is exactly `service.allows_auto_clearing(policy)`;
 with a perimeter, BOTH endpoints are in it (`None` = no perimeter, an empty perimeter admits
 nobody) - maximise `Σ_e T_e` subject to `B·T = 0`, `0 <= T_e <= L_e`, where `L_e` is the debt in integer atoms
 (`amount · 10^8`, the `Numeric(20,8)` scale) and `T_e` is the reduction. Solved as the equivalent TRANSSHIPMENT
