@@ -183,6 +183,99 @@ class ClearingOccurrence:
         }
 
 
+def _clearing_payload_and_intent(
+    occurrence: ClearingOccurrence,
+    cycle: List[Dict],
+    debts: List[Debt],
+    equivalent: Equivalent | None,
+    pid_by_id: Dict[uuid.UUID, str],
+) -> tuple[dict, dict]:
+    """`Transaction.payload` and the operation intent of one clearing. Pure: reads its arguments, no SQL.
+
+    `debts` are the locked rows in the occurrence's order, BEFORE any of them is reduced: the intent records
+    their pre-amounts. The audit record takes its edges from the payload's `edges`.
+    """
+    # 012, second round.  THE PAYLOAD AMOUNT IS A REPRESENTATION, NOT A STORAGE FORMAT, and
+    # that was checked before it was changed rather than assumed.  `transactions.payload` is
+    # re-parsed on replay by `_read_committed_execution_amount` (`:203`) as
+    # `Decimal(str(payload["amount"]))`, and `Decimal("1E-8") == Decimal("0.00000001")` is
+    # the same value of the same type - the round trip is exact either way.  Nothing else in
+    # the repository reads this field: it is in no hash (`compute_integrity_checkpoint_for_
+    # equivalent` digests `debts` and `trust_lines` rows, never a payload), in no signature
+    # (CLEARING rows are not signed), and in no key (`idempotency_key` is
+    # `clearing:{tx_id}`, and `tx_id` is the occurrence id - a uuid5 of plan, equivalent and ordinal), and the
+    # only other CLEARING-payload readers at the time - the admin participant activity (removed by 032 S5) and
+    # the admin graph's transactions collection - read `equivalent` and `edges[].debtor/creditor`.
+    # `to_money_str` never drops a digit the value carries, so the amount a replay hands
+    # back still equals the amount that was applied to the debts.  Rows written before this
+    # change keep their old string and parse identically, so no backfill and no migration.
+    #
+    # The reason to change it at all is the T1201 rollout condition: the audit that has to
+    # run over `transactions.payload->>'amount'` looking for `scale >= 9`.  Measured here:
+    # a `cast(... as numeric)` audit reads `'1E-8'` correctly (scale 8), but any audit that
+    # counts digits in the TEXT - the obvious way to write it, and the only way that also
+    # catches a value `numeric` cannot hold - sees no fraction digits at all in `1E-8` and
+    # silently passes the row. An exponential literal in the audited column is a trap laid
+    # for the audit, whichever way it is eventually written.
+    payload_precision = 2
+    if equivalent is not None:
+        try:
+            payload_precision = int(equivalent.precision)
+        except (TypeError, ValueError):
+            payload_precision = 2
+    clear_amount_str = to_money_str(occurrence.amount, payload_precision)
+
+    debts_by_id: Dict[uuid.UUID, Debt] = {d.id: d for d in debts}
+    edges_payload: List[Dict[str, str]] = []
+    for edge in cycle:
+        try:
+            edge_debt_id = uuid.UUID(str(edge.get("debt_id")))
+        except Exception:
+            continue
+
+        debt = debts_by_id.get(edge_debt_id)
+        if debt is None:
+            continue
+
+        edges_payload.append(
+            {
+                "debt_id": str(debt.id),
+                "debtor": str(pid_by_id.get(debt.debtor_id, debt.debtor_id)),
+                "creditor": str(pid_by_id.get(debt.creditor_id, debt.creditor_id)),
+                "amount": clear_amount_str,
+            }
+        )
+
+    tx_payload = {
+        # Backward-compatible fields.
+        "cycle": [str(e["debt_id"]) for e in cycle],
+        "amount": clear_amount_str,
+        # Enriched fields for audit/debugging.
+        "equivalent": str(equivalent.code if equivalent else debts[0].equivalent_id),
+        "edges": edges_payload,
+    }
+    intent_cycle = [
+        {
+            "debt_id": str(debt.id),
+            "amount": f"{debt.amount.quantize(Decimal('1E-8')):f}",
+            "debtor_id": str(debt.debtor_id),
+            "creditor_id": str(debt.creditor_id),
+        }
+        for debt in debts
+    ]
+    intent = {
+        "tx_id": occurrence.occurrence_id,
+        "clear_amount": f"{occurrence.amount.quantize(Decimal('1E-8')):f}",
+        "equivalent_id": str(debts[0].equivalent_id),
+        "cycle": intent_cycle,
+    }
+    # 023 slice (b), decision 5 (4): ONE descriptor in the intent and the transaction row; the
+    # verifier (`reconciliation._clearing_v2`) and the replay check read it from both.
+    tx_payload["occurrence"] = occurrence.descriptor()
+    intent["occurrence"] = occurrence.descriptor()
+    return tx_payload, intent
+
+
 class RetryableClearingConflictException(ConflictException):
     """The clearing's retry budget was spent on transaction-level conflicts; nothing was committed.
 
@@ -1050,57 +1143,6 @@ class ClearingService:
                 exc, execution_tx_id, allowed_participant_pids=allowed_participant_pids
             )
 
-        # 012, second round.  THE PAYLOAD AMOUNT IS A REPRESENTATION, NOT A STORAGE FORMAT, and
-        # that was checked before it was changed rather than assumed.  `transactions.payload` is
-        # re-parsed on replay by `_read_committed_execution_amount` (`:203`) as
-        # `Decimal(str(payload["amount"]))`, and `Decimal("1E-8") == Decimal("0.00000001")` is
-        # the same value of the same type - the round trip is exact either way.  Nothing else in
-        # the repository reads this field: it is in no hash (`compute_integrity_checkpoint_for_
-        # equivalent` digests `debts` and `trust_lines` rows, never a payload), in no signature
-        # (CLEARING rows are not signed), and in no key (`idempotency_key` is
-        # `clearing:{tx_id}`, and `tx_id` is the occurrence id - a uuid5 of plan, equivalent and ordinal), and the
-        # only other CLEARING-payload readers at the time - the admin participant activity (removed by 032 S5) and
-        # the admin graph's transactions collection - read `equivalent` and `edges[].debtor/creditor`.
-        # `to_money_str` never drops a digit the value carries, so the amount a replay hands
-        # back still equals the amount that was applied to the debts.  Rows written before this
-        # change keep their old string and parse identically, so no backfill and no migration.
-        #
-        # The reason to change it at all is the T1201 rollout condition: the audit that has to
-        # run over `transactions.payload->>'amount'` looking for `scale >= 9`.  Measured here:
-        # a `cast(... as numeric)` audit reads `'1E-8'` correctly (scale 8), but any audit that
-        # counts digits in the TEXT - the obvious way to write it, and the only way that also
-        # catches a value `numeric` cannot hold - sees no fraction digits at all in `1E-8` and
-        # silently passes the row. An exponential literal in the audited column is a trap laid
-        # for the audit, whichever way it is eventually written.
-        payload_precision = 2
-        if equivalent is not None:
-            try:
-                payload_precision = int(equivalent.precision)
-            except (TypeError, ValueError):
-                payload_precision = 2
-        clear_amount_str = to_money_str(clear_amount, payload_precision)
-
-        debts_by_id: Dict[uuid.UUID, Debt] = {d.id: d for d in debts}
-        edges_payload: List[Dict[str, str]] = []
-        for edge in cycle:
-            try:
-                edge_debt_id = uuid.UUID(str(edge.get("debt_id")))
-            except Exception:
-                continue
-
-            debt = debts_by_id.get(edge_debt_id)
-            if debt is None:
-                continue
-
-            edges_payload.append(
-                {
-                    "debt_id": str(debt.id),
-                    "debtor": str(pid_by_id.get(debt.debtor_id, debt.debtor_id)),
-                    "creditor": str(pid_by_id.get(debt.creditor_id, debt.creditor_id)),
-                    "amount": clear_amount_str,
-                }
-            )
-
         try:
             positions_before: Dict[uuid.UUID, Decimal] = {}
             for pid in participant_ids:
@@ -1117,35 +1159,9 @@ class ClearingService:
         tx_uuid = uuid.UUID(execution_tx_id)
         tx_id_str = execution_tx_id
 
-        tx_payload = {
-            # Backward-compatible fields.
-            "cycle": [str(e["debt_id"]) for e in cycle],
-            "amount": clear_amount_str,
-            # Enriched fields for audit/debugging.
-            "equivalent": str(
-                equivalent.code if equivalent else debts[0].equivalent_id
-            ),
-            "edges": edges_payload,
-        }
-        intent_cycle = [
-            {
-                "debt_id": str(debt.id),
-                "amount": f"{debt.amount.quantize(Decimal('1E-8')):f}",
-                "debtor_id": str(debt.debtor_id),
-                "creditor_id": str(debt.creditor_id),
-            }
-            for debt in debts
-        ]
-        intent = {
-            "tx_id": tx_id_str,
-            "clear_amount": f"{clear_amount.quantize(Decimal('1E-8')):f}",
-            "equivalent_id": str(debts[0].equivalent_id),
-            "cycle": intent_cycle,
-        }
-        # 023 slice (b), decision 5 (4): ONE descriptor in the intent and the transaction row; the
-        # verifier (`reconciliation._clearing_v2`) and the replay check read it from both.
-        tx_payload["occurrence"] = occurrence.descriptor()
-        intent["occurrence"] = occurrence.descriptor()
+        tx_payload, intent = _clearing_payload_and_intent(
+            occurrence, cycle, debts, equivalent, pid_by_id
+        )
 
         new_tx = Transaction(
             id=tx_uuid,
@@ -1220,7 +1236,7 @@ class ClearingService:
                                 "participants": [
                                     str(pid_by_id.get(p, p)) for p in participant_ids
                                 ],
-                                "edges": edges_payload,
+                                "edges": tx_payload["edges"],
                             },
                             invariants_checked={},
                             verification_passed=None,
