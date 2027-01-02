@@ -100,3 +100,41 @@ async def test_cycle_allowed_when_all_edges_auto_clearing_true_or_default():
 
     service = ClearingService(_Session(trustlines=trustlines))
     assert await service._cycle_respects_auto_clearing(debts) is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("inside_attempt", [False, True])  # reads the lines itself / uses the locked ones
+@pytest.mark.parametrize(
+    "policy, expected",
+    [
+        (None, True),
+        ({}, True),
+        ({"auto_clearing": None}, True),
+        ({"auto_clearing": True}, True),
+        ({"auto_clearing": False}, False),
+        ({"auto_clearing": 0}, False),
+        ({"auto_clearing": 1}, True),
+        ({"auto_clearing": "no"}, False),
+        ({"auto_clearing": "yes"}, True),
+    ],
+)
+async def test_execution_answers_each_policy_value_as_written(policy, expected, inside_attempt):
+    """064 F3, the execution half. The planner half over the same values, and every string form, is
+    `_CONSENT_CATALOGUE` in `tests/integration/test_p023_flow_planner_snapshot_postgres.py`."""
+    eq = uuid.uuid4()
+    a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    pairs = [(a, b), (b, c), (c, a)]  # debtor -> creditor
+    debts = [
+        _Debt(debtor_id=debtor, creditor_id=creditor, equivalent_id=eq, amount=Decimal("10"))
+        for debtor, creditor in pairs
+    ]
+    policies = [{"auto_clearing": True}, policy, {"auto_clearing": True}]
+    trustlines = [
+        _TrustLine(from_participant_id=creditor, to_participant_id=debtor, equivalent_id=eq, policy=p)
+        for (debtor, creditor), p in zip(pairs, policies)
+    ]
+
+    service = ClearingService(_Session(trustlines=[] if inside_attempt else trustlines))
+    if inside_attempt:
+        service._locked_lines = trustlines
+    assert await service._cycle_respects_auto_clearing(debts) is expected

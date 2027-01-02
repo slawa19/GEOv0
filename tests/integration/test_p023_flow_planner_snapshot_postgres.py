@@ -2,7 +2,7 @@
 
 Spec decision 1 and Verification plan §2 ("балансы только по допустимому подграфу"):
 
-* ELIGIBILITY PARITY - consent is `ClearingService._policy_flag(policy, "auto_clearing", default=True)`
+* ELIGIBILITY PARITY - consent is `app.core.clearing.service.allows_auto_clearing(policy)`
   exactly, over every encoding the JSON column can hold (the catalogue moved here from the 020 detector stand,
   025 gap 4): default `true` when there is no policy, no key or a JSON null (`docs/ru/02-protocol-spec.md`
   policy table, `docs/ru/09-decisions-and-defaults.md`); a boolean is itself; a number is non-zero; a string is
