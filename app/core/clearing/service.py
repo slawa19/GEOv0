@@ -940,7 +940,7 @@ class ClearingService:
         #
         # A violation is a fail-closed internal refusal, not a `None`.  `None` is the
         # caller's signal for "candidate skipped" and would let the request finish as a
-        # successful zero result (`app/api/v1/simulator.py`), which is precisely
+        # successful zero result (`app/api/v1/simulator_actions.py`), which is precisely
         # the silent outcome this finding is about.
         if allowed_participant_ids is not None:
             touched = {

@@ -190,7 +190,7 @@ classDiagram
 - Snapshot builder: [../../../app/core/simulator/snapshot_builder.py](../../../app/core/simulator/snapshot_builder.py)
 - Artifacts (events.ndjson и др.): [../../../app/core/simulator/artifacts.py](../../../app/core/simulator/artifacts.py)
 
-API слой (control plane): [../../../app/api/v1/simulator.py](../../../app/api/v1/simulator.py)
+API слой (control plane): [../../../app/api/v1/simulator.py](../../../app/api/v1/simulator.py), действия Interact: [../../../app/api/v1/simulator_actions.py](../../../app/api/v1/simulator_actions.py)
 
 ### 2.3 Поток данных: от scenario до UI
 

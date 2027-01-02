@@ -978,7 +978,7 @@ class PaymentService:
         """Unsigned in-process payment, committed on this service's session.
 
         It bypasses signature verification, so only trusted in-process code may call it. Its one
-        production caller is the simulator's Interact action (`api/v1/simulator.py`,
+        production caller is the simulator's Interact action (`api/v1/simulator_actions.py`,
         `action_payment_real`), behind the simulator actor and the run perimeter - never a public
         payment endpoint. Staged work that the caller commits itself goes through
         `create_payment_internal_staged()`.
