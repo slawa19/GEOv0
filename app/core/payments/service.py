@@ -305,6 +305,92 @@ def _log_routing_timeout(stage: str, equivalent: str) -> None:
     _count_routing_failure(f"timeout_{stage}")
 
 
+@dataclass(frozen=True)
+class _RouteLimits:
+    """The limits one payment's route search runs with (`_route_limits`)."""
+
+    max_hops: int
+    max_paths: int
+    timeout_ms: int
+    avoid: list[str] | None
+
+
+def _route_limits(
+    constraints: PaymentConstraints | None,
+    *,
+    multipath_enabled: bool,
+    server_max_hops: int,
+    server_max_paths: int,
+    server_timeout_ms: int,
+) -> _RouteLimits:
+    """Effective routing constraints (signed client request is the source of truth;
+    hub settings may cap it from above). Pure: the caller reads the settings."""
+
+    if not multipath_enabled:
+        server_max_paths = 1
+
+    def _effective_int(*, client_value: int | None, server_default: int) -> int:
+        if client_value is None:
+            return int(server_default)
+        return int(min(int(client_value), int(server_default)))
+
+    avoid: list[str] | None = None
+    if constraints is not None and constraints.avoid:
+        avoid = [str(x) for x in constraints.avoid if isinstance(x, str) and x]
+
+    return _RouteLimits(
+        max_hops=_effective_int(
+            client_value=(constraints.max_hops if constraints else None),
+            server_default=server_max_hops,
+        ),
+        max_paths=_effective_int(
+            client_value=(constraints.max_paths if constraints else None),
+            server_default=server_max_paths,
+        ),
+        timeout_ms=_effective_int(
+            client_value=(constraints.timeout_ms if constraints else None),
+            server_default=server_timeout_ms,
+        ),
+        avoid=avoid,
+    )
+
+
+def _committed_result(
+    tx_id: str,
+    *,
+    sender_pid: str,
+    receiver_pid: str,
+    equivalent_code: str,
+    amount: Decimal,
+    routes_found: list[tuple[list[str], Decimal]],
+    tx_row,
+) -> PaymentResult:
+    """The result of a payment this call executed. Pure: `tx_row` is the already read
+    `(state, created_at, updated_at)` of its `Transaction`, or None."""
+
+    created_at = None
+    committed_at = None
+    if tx_row is not None:
+        state, created_at, updated_at = tx_row
+        if state == "COMMITTED":
+            committed_at = updated_at
+
+    return PaymentResult(
+        tx_id=tx_id,
+        status="COMMITTED",
+        **{"from": sender_pid},
+        to=receiver_pid,
+        equivalent=equivalent_code,
+        amount=str(amount),
+        routes=[
+            PaymentRoute(path=path, amount=str(route_amount))
+            for path, route_amount in routes_found
+        ],
+        created_at=created_at,
+        committed_at=committed_at,
+    )
+
+
 def _refusal_error_payload(
     reason: str | None, code: str | None, details: dict | None
 ) -> dict:
@@ -1322,46 +1408,14 @@ class PaymentService:
         # 2. Routing
         tx_uuid = uuid.uuid4()
 
-        # Effective routing constraints (signed client request is the source of truth;
-        # hub settings may cap it from above).
-        client_constraints: PaymentConstraints | None = request.constraints
-
-        multipath_enabled = settings.FEATURE_FLAGS_MULTIPATH_ENABLED
-
-        server_max_hops = int(settings.ROUTING_MAX_HOPS or 6)
-        server_max_paths = int(settings.ROUTING_MAX_PATHS or 3)
-        if not multipath_enabled:
-            server_max_paths = 1
-
-        server_timeout_ms = int(settings.ROUTING_PATH_FINDING_TIMEOUT_MS or 500)
-
-        def _effective_int(*, client_value: int | None, server_default: int) -> int:
-            if client_value is None:
-                return int(server_default)
-            return int(min(int(client_value), int(server_default)))
-
-        effective_max_hops = _effective_int(
-            client_value=(client_constraints.max_hops if client_constraints else None),
-            server_default=server_max_hops,
+        limits = _route_limits(
+            request.constraints,
+            multipath_enabled=settings.FEATURE_FLAGS_MULTIPATH_ENABLED,
+            server_max_hops=int(settings.ROUTING_MAX_HOPS or 6),
+            server_max_paths=int(settings.ROUTING_MAX_PATHS or 3),
+            server_timeout_ms=int(settings.ROUTING_PATH_FINDING_TIMEOUT_MS or 500),
         )
-        effective_max_paths = _effective_int(
-            client_value=(client_constraints.max_paths if client_constraints else None),
-            server_default=server_max_paths,
-        )
-        effective_timeout_ms = _effective_int(
-            client_value=(
-                client_constraints.timeout_ms if client_constraints else None
-            ),
-            server_default=server_timeout_ms,
-        )
-
-        effective_avoid: list[str] | None = None
-        if client_constraints is not None and client_constraints.avoid:
-            effective_avoid = [
-                str(x) for x in client_constraints.avoid if isinstance(x, str) and x
-            ]
-
-        routing_timeout_s = float(max(1, effective_timeout_ms)) / 1000.0
+        routing_timeout_s = float(max(1, limits.timeout_ms)) / 1000.0
         prepare_timeout_s = float(settings.PREPARE_TIMEOUT_SECONDS or 3)
         commit_timeout_s = float(settings.COMMIT_TIMEOUT_SECONDS or 5)
         total_timeout_s = float(settings.PAYMENT_TOTAL_TIMEOUT_SECONDS or 10)
@@ -1409,10 +1463,10 @@ class PaymentService:
                             sender_pid,
                             receiver_pid,
                             amount,
-                            max_hops=effective_max_hops,
-                            max_paths=effective_max_paths,
-                            timeout_ms=effective_timeout_ms,
-                            avoid_participants=effective_avoid,
+                            max_hops=limits.max_hops,
+                            max_paths=limits.max_paths,
+                            timeout_ms=limits.timeout_ms,
+                            avoid_participants=limits.avoid,
                         ),
                         timeout=routing_timeout_s,
                     )
@@ -1550,8 +1604,6 @@ class PaymentService:
         # IMPORTANT: with SQLAlchemy AsyncSession, accessing expired ORM attributes may
         # trigger implicit IO and raise MissingGreenlet. Avoid relying on identity-map
         # instances here.
-        created_at = None
-        committed_at = None
         tx_row = (
             await self.session.execute(
                 select(
@@ -1559,25 +1611,14 @@ class PaymentService:
                 ).where(Transaction.id == tx_uuid)
             )
         ).one_or_none()
-        if tx_row is not None:
-            state, created_at, updated_at = tx_row
-            if state == "COMMITTED":
-                committed_at = updated_at
-
-        routes = [
-            PaymentRoute(path=path, amount=str(route_amount))
-            for path, route_amount in routes_found
-        ]
-        result = PaymentResult(
-            tx_id=tx_id_str,
-            status="COMMITTED",
-            **{"from": sender_pid},
-            to=receiver_pid,
-            equivalent=equivalent_code,
-            amount=str(amount),
-            routes=routes,
-            created_at=created_at,
-            committed_at=committed_at,
+        result = _committed_result(
+            tx_id_str,
+            sender_pid=sender_pid,
+            receiver_pid=receiver_pid,
+            equivalent_code=equivalent_code,
+            amount=amount,
+            routes_found=routes_found,
+            tx_row=tx_row,
         )
         # Post-commit effects are the CALLER's: they are valid only after its transaction commits,
         # and `apply_once` publishes them - including `PAYMENT_EVENTS_TOTAL{commit,success}` - once
