@@ -895,26 +895,6 @@ async def _trustline_used_amount(
         return Decimal("0")
 
 
-async def _trustline_reverse_used_amount(
-    session, *, from_id: uuid.UUID, to_id: uuid.UUID, equivalent_id: uuid.UUID
-) -> Decimal:
-    reverse_used = (
-        await session.execute(
-            select(func.coalesce(func.sum(Debt.amount), 0)).where(
-                and_(
-                    Debt.debtor_id == from_id,
-                    Debt.creditor_id == to_id,
-                    Debt.equivalent_id == equivalent_id,
-                )
-            )
-        )
-    ).scalar_one()
-    try:
-        return Decimal(str(reverse_used or 0))
-    except Exception:
-        return Decimal("0")
-
-
 _INTERACT_ROUTING_CODE = {
     "no_route": "NO_ROUTE",
     "insufficient_capacity": "INSUFFICIENT_CAPACITY",
@@ -1203,12 +1183,12 @@ async def _live_trustline(db, parties: _ActionParties) -> Optional[TrustLine]:
 
 
 async def _pair_debts_or_error(
-    *, run_id: str, action: str, db, parties: _ActionParties, with_reverse: bool
-) -> tuple[Decimal, Decimal, Optional[JSONResponse]]:
-    """(used, reverse_used) of the triple, or the 503 `TRUSTLINE_USED_UNAVAILABLE` answer.
+    *, run_id: str, action: str, db, parties: _ActionParties
+) -> tuple[Decimal, Optional[JSONResponse]]:
+    """`used` of the triple, or the 503 `TRUSTLINE_USED_UNAVAILABLE` answer.
 
-    `used` is the debt `to -> from` the line covers; `reverse_used` (read only `with_reverse`, else 0) the debt the
-    other way. A failed read is NOT taken as 0: that could create or keep a line whose limit is below its debt.
+    `used` is the debt `to -> from` the line covers. A failed read is NOT taken as 0: that could create or keep a
+    line whose limit is below its debt.
     """
 
     ids = {
@@ -1218,11 +1198,6 @@ async def _pair_debts_or_error(
     }
     try:
         used = await _trustline_used_amount(db, **ids)
-        reverse_used = (
-            await _trustline_reverse_used_amount(db, **ids)
-            if with_reverse
-            else Decimal("0")
-        )
     except Exception:
         logger.error(
             "Failed to read used amount for %s: run_id=%s equivalent=%s from_pid=%s to_pid=%s",
@@ -1235,7 +1210,6 @@ async def _pair_debts_or_error(
         )
         return (
             Decimal("0"),
-            Decimal("0"),
             _action_error(
                 status_code=503,
                 code="TRUSTLINE_USED_UNAVAILABLE",
@@ -1247,7 +1221,7 @@ async def _pair_debts_or_error(
                 },
             ),
         )
-    return used, reverse_used, None
+    return used, None
 
 
 async def _publish_trustline_change_best_effort(
@@ -1446,12 +1420,11 @@ async def action_trustline_create(
 
     # If there is already debt, the new limit may not be below it: the action's own check, STRONGER than the
     # service's create (spec, "Решения" item 5).
-    used_now, _, err = await _pair_debts_or_error(
+    used_now, err = await _pair_debts_or_error(
         run_id=run_id,
         action="trustline-create",
         db=db,
         parties=parties,
-        with_reverse=False,
     )
     if err is not None:
         return err
